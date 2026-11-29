@@ -1,3 +1,4 @@
+import "./DesignGuide.css";
 import ClassTypeWeekEditor from "./ClassTypeWeekEditor.jsx";
 import KeyDescription from "./KeyDescription.jsx";
 import TimetableEditor from "./TimetableEditor.jsx";
@@ -58,21 +59,61 @@ function DesignGuides() {
     }
   }
 
+  const foundation = guides.find((guide) => guide.is_foundation);
+  const library = guides.filter((guide) => !guide.is_foundation);
+
   return (
-    <section className="g-card g-key-description" aria-label="관리자 전용 프로그램 설계 가이드">
-      <details>
-        <summary><strong>놀토짐 프로그램 설계 원칙</strong> · 관리자 전용</summary>
+    <section className="g-design-guide" aria-label="관리자 전용 프로그램 설계 가이드">
+      <header className="g-design-guide-header">
+        <div>
+          <span>관리자 전용</span>
+          <h3>프로그램 설계 원칙</h3>
+        </div>
+        {!loading && !adding && <button type="button" onClick={() => { setError(""); setAdding(true); }}>+ 가이드 추가</button>}
+      </header>
+      <ol className="g-design-guide-grid">
+        <li>
+          <span>01 · 운동량</span>
+          <strong>36–40분</strong>
+          <p>세션에 배정한 시간의 합계</p>
+        </li>
+        <li>
+          <span>02 · 수업 흐름</span>
+          <strong className="g-guide-flow">
+            <span>웜업</span><b aria-hidden="true">→</b>
+            <span>에듀케이션</span><b aria-hidden="true">→</b>
+            <span>메인</span>
+          </strong>
+          <p>배운 기술과 페이스를 메인에서 적용</p>
+        </li>
+        <li>
+          <span>03 · 마지막 세션</span>
+          <strong>기록 또는 경쟁</strong>
+          <p>시작 전에 목표를, 끝나면 결과를 확인</p>
+        </li>
+      </ol>
+      <div className="g-design-guide-library">
         {loading && <p role="status">가이드를 불러오는 중이에요.</p>}
-        {error && <p className="g-error" role="alert">{error} {!adding && <button onClick={() => setReload((v) => v + 1)}>다시 불러오기</button>}</p>}
-        {guides.map((guide) => guide.is_foundation ? (
-          <p key={guide.id}>{guide.body}</p>
-        ) : (
+        {error && <p className="g-error" role="alert">{error} {!adding && <button type="button" onClick={() => setReload((v) => v + 1)}>다시 불러오기</button>}</p>}
+        {foundation && (
+          <details>
+            <summary>설계 원칙 원문</summary>
+            <div className="g-guide-body">
+              {foundation.body.split("\n\n").map((section, index) => {
+                const [heading, ...paragraph] = section.split("\n");
+                return paragraph.length ? (
+                  <div key={index}><h4>{heading}</h4><p>{paragraph.join("\n")}</p></div>
+                ) : <p key={index}>{section}</p>;
+              })}
+            </div>
+          </details>
+        )}
+        {library.map((guide) => (
           <details key={guide.id}>
             <summary>{guide.title}</summary>
-            <p>{guide.body}</p>
+            <div className="g-guide-body"><p>{guide.body}</p></div>
           </details>
         ))}
-        {!loading && !adding && <button type="button" onClick={() => { setError(""); setAdding(true); }}>설계 가이드 추가</button>}
         {adding && (
           <form onSubmit={save}>
             <label className="g-key-description-field">제목<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} disabled={saving} /></label>
@@ -83,12 +124,7 @@ function DesignGuides() {
             </div>
           </form>
         )}
-      </details>
-      <ol className="g-key-summary">
-        <li>운동 시간 36~40분</li>
-        <li>웜업 → 에듀케이션 → 메인</li>
-        <li>마지막은 기록 또는 경쟁</li>
-      </ol>
+      </div>
     </section>
   );
 }
