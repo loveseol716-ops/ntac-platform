@@ -14,6 +14,85 @@ import BlockGoalsEditor from "./BlockGoalsEditor.jsx";
 import useBlockGoals from "./useBlockGoals.js";
 import { cleanProgram, goalsForDate } from "./blockGoals.js";
 import { trainingClass } from "./trainingCycle.js";
+function DesignGuides() {
+  const [guides, setGuides] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const lock = useRef(false);
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError("");
+    checked(supabase.from("group_design_guides").select("id,title,body,is_foundation").order("is_foundation", { ascending: false }).order("created_at", { ascending: false }))
+      .then((rows) => live && setGuides(rows))
+      .catch(() => live && setError("설계 가이드를 불러오지 못했어요."))
+      .finally(() => live && setLoading(false));
+    return () => { live = false; };
+  }, [reload]);
+
+  async function save(event) {
+    event.preventDefault();
+    if (lock.current || !title.trim() || !body.trim()) return;
+    lock.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const guide = await checked(supabase.from("group_design_guides")
+        .insert({ title: title.trim(), body: body.trim() })
+        .select("id,title,body,is_foundation").single());
+      setGuides((rows) => [...rows.filter((r) => r.is_foundation), guide, ...rows.filter((r) => !r.is_foundation)]);
+      setAdding(false);
+      setTitle("");
+      setBody("");
+    } catch {
+      setError("가이드를 저장하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="g-card g-key-description" aria-label="관리자 전용 프로그램 설계 가이드">
+      <details>
+        <summary><strong>놀토짐 프로그램 설계 원칙</strong> · 관리자 전용</summary>
+        {loading && <p role="status">가이드를 불러오는 중이에요.</p>}
+        {error && <p className="g-error" role="alert">{error} {!adding && <button onClick={() => setReload((v) => v + 1)}>다시 불러오기</button>}</p>}
+        {guides.map((guide) => guide.is_foundation ? (
+          <p key={guide.id}>{guide.body}</p>
+        ) : (
+          <details key={guide.id}>
+            <summary>{guide.title}</summary>
+            <p>{guide.body}</p>
+          </details>
+        ))}
+        {!loading && !adding && <button type="button" onClick={() => { setError(""); setAdding(true); }}>설계 가이드 추가</button>}
+        {adding && (
+          <form onSubmit={save}>
+            <label className="g-key-description-field">제목<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} disabled={saving} /></label>
+            <label className="g-key-description-field">내용<textarea required maxLength={8000} rows={5} value={body} onChange={(e) => setBody(e.target.value)} disabled={saving} /></label>
+            <div className="g-actions">
+              <button className="g-primary" disabled={saving || !title.trim() || !body.trim()}>{saving ? "저장 중…" : "가이드 저장"}</button>
+              <button type="button" disabled={saving} onClick={() => { setAdding(false); setError(""); }}>닫기</button>
+            </div>
+          </form>
+        )}
+      </details>
+      <ol className="g-key-summary">
+        <li>운동 시간 36~40분</li>
+        <li>웜업 → 에듀케이션 → 메인</li>
+        <li>마지막은 기록 또는 경쟁</li>
+      </ol>
+    </section>
+  );
+}
+
 export default function WeeklyPrograms({
   day,
   onDay,
@@ -110,6 +189,7 @@ export default function WeeklyPrograms({
         </button>
         </div>
       </div>
+      {["owner", "admin"].includes(profile.role) && <DesignGuides key={profile.id} />}
       <div className="g-week-nav">
         <button onClick={() => onDay(addDays(start, -7))}>← 이전 주</button>
         <label>
