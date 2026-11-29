@@ -15,6 +15,7 @@ export default function WeeklyOverview({
   day,
   onDay,
   weeks,
+  classes,
   exercises,
   onSchedule,
   loading,
@@ -28,6 +29,15 @@ export default function WeeklyOverview({
       (!minDay || w.week_start >= minDay),
   );
   const [selected, setSelected] = useState(null);
+  const hasSchedule = (program, date) => {
+    const type = trainingClass(program);
+    return classes.some((c) =>
+      !c.archived_at &&
+      !["draft", "cancelled"].includes(c.status) &&
+      seoulDate(c.starts_at) === date &&
+      (type ? trainingClass(c) === type : c.title === program.title)
+    );
+  };
   return (
     <section className="g-week-overview" aria-label="요일별 주간 프로그램">
       <div className="g-calendar-toolbar">
@@ -82,6 +92,7 @@ export default function WeeklyOverview({
                     onClick={() => setSelected({ program: p, date })}
                   >
                     <strong>{p.title}</strong>
+                    {!hasSchedule(p, date) && <small>수업 일정 없음</small>}
                     <small>
                       {p.movements?.length
                         ? movementLabel(p.movements[0], exercises)
@@ -113,7 +124,7 @@ export default function WeeklyOverview({
         >
           <TrainingContext date={selected.date} classType={trainingClass(selected.program)} label="이 프로그램의 위치" />
           <Program c={selected.program} exercises={exercises} />
-          <button
+          {hasSchedule(selected.program, selected.date) ? <button
             className="g-primary g-full"
             onClick={() => {
               onDay(selected.date);
@@ -122,7 +133,9 @@ export default function WeeklyOverview({
             }}
           >
             이 날짜 수업 보기
-          </button>
+          </button> : (
+            <p className="g-muted">이 날짜에 이 프로그램으로 등록된 수업이 없어요.</p>
+          )}
         </Dialog>
       )}
     </section>
