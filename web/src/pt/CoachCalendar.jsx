@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { checked } from "./api.js";
 import { today, statusLabels } from "./model.js";
+import { periodFor } from "./tracking.js";
 import { Calendar } from "./Calendar.jsx";
 import AvailabilityEditor from "./AvailabilityEditor.jsx";
 import "./PT.css";
@@ -24,13 +25,17 @@ export default function CoachCalendar({
     [message, setMessage] = useState(""),
     [adding, setAdding] = useState(false);
   const admin = ["owner", "admin"].includes(profile.role);
+  const { first, last } = periodFor(day, "month");
   useEffect(() => {
     let live = true;
+    setSlots([]);
     checked(
       supabase
         .from("pt_slots")
         .select("*")
         .eq("coach_id", coach)
+        .gte("starts_at", `${first}T00:00:00+09:00`)
+        .lte("starts_at", `${last}T23:59:59+09:00`)
         .order("starts_at"),
     )
       .then((v) => live && setSlots(v))
@@ -38,7 +43,7 @@ export default function CoachCalendar({
     return () => {
       live = false;
     };
-  }, [coach, version]);
+  }, [coach, version, first, last]);
   const own = sessions.filter(
       (s) =>
         (s.coach_id || members.find((m) => m.id === s.member_id)?.coach_id) ===
@@ -193,21 +198,20 @@ export default function CoachCalendar({
           <AvailabilityEditor
             key={coach}
             coach={coach}
-            day={day}
             onApplied={() => setVersion((v) => v + 1)}
           />
           <div className="slot-settings">
-            <h3>이 날짜에 열린 시간</h3>
+            <h3>이 날짜의 예약 시간</h3>
 
             {slots
-              .filter((s) => s.is_open && koreaDate(s.starts_at) === day)
+              .filter((s) => s.recurrence_state !== "retired" && koreaDate(s.starts_at) === day)
               .map((s) => (
                 <div key={s.id}>
                   <span>
                     {koreaTime(s.starts_at)}–{koreaTime(s.ends_at)}
                   </span>
                   <button
-                    disabled={busy || new Date(s.ends_at) < new Date()}
+                    disabled={busy || new Date(s.starts_at) <= new Date()}
                     onClick={() =>
                       act(() =>
                         checked(
