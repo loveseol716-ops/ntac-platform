@@ -400,6 +400,7 @@ export default function GroupMember({ profile }) {
           day={day}
           onDay={setDay}
           weeks={weeks}
+          classes={classes}
           exercises={exercises}
           onSchedule={() => setTab("today")}
           loading={loading}
