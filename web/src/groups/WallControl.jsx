@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase.js";
-import { checked, rpc } from "./api.js";
+import { useClassClock } from "./classClock.js";
+import { classTime, movementLabel, seoulDate } from "./model.js";
+import { checked, listClasses, rpc } from "./api.js";
 export default function WallControl() {
   const [walls, setWalls] = useState([]),
     [wall, setWall] = useState(""),
@@ -8,13 +10,34 @@ export default function WallControl() {
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const now = useClassClock();
+  const [classes, setClasses] = useState([]);
+  const [classId, setClassId] = useState("");
+  const [seconds, setSeconds] = useState(60);
+  const currentWall = walls.find((entry) => entry.id === wall);
+  const available = classes.filter((entry) => {
+    const start = Date.parse(entry.starts_at);
+    return ["published", "open", "live"].includes(entry.status)
+      && now >= start - 30 * 60_000 && now < start + entry.duration_minutes * 60_000;
+  });
+  const currentClass = classes.find((entry) => entry.id === currentWall?.class_id);
+  const isLive = Date.parse(currentWall?.live_until) > now;
+  const selectedClass = available.some((entry) => entry.id === classId) ? classId : available[0]?.id || "";
+  const command = (action) => act(() => rpc("group_live_wall", {
+    wid: wall,
+    cid: action === "start" ? selectedClass : currentWall.class_id,
+    action,
+    seconds: action === "timer" ? Number(seconds) : 0,
+  }));
   async function load() {
-    const data = await checked(
+    const [data, upcoming] = await Promise.all([checked(
       supabase
         .from("group_walls")
         .select("*")
         .order("updated_at", { ascending: false }),
-    );
+    ), listClasses(seoulDate(), "week")]);
+    setClasses(upcoming);
     setWalls(data);
     setWall((w) => w || data[0]?.id || "");
   }
@@ -22,7 +45,8 @@ export default function WallControl() {
     load().catch((e) => setError(e.message));
   }, []);
   async function act(fn) {
-    if (busy) return;
+    if (lock.current) return;
+    lock.current = true;
     setBusy(true);
     setError("");
     setMessage("");
@@ -32,6 +56,7 @@ export default function WallControl() {
     } catch (e) {
       setError(e.message);
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
@@ -64,8 +89,7 @@ export default function WallControl() {
         }
       </div>
       <p className="g-muted">
-        TV 1은 추천 중량, TV 2는 멤버 기록을 보여줘요. 처음 한 번 연결해 두면
-        시간표에 맞춰 수업이 자동으로 바뀌어요.
+        TV 1은 현재 운동과 추천 중량, TV 2는 수업 타이머를 보여줘요.
       </p>
       {error && (
         <p role="alert" className="g-error">
@@ -85,7 +109,7 @@ export default function WallControl() {
           </p>
           {[
             ["recommendations", "TV 1 · 추천 중량"],
-            ["results", "TV 2 · 결과 보드"],
+            ["results", "TV 2 · 타이머"],
           ].map(([k, label]) => (
             <div key={k}>
               <strong>{label}</strong>
@@ -126,10 +150,36 @@ export default function WallControl() {
               ))}
             </select>
           </label>
-          <p className="g-auto-flow">
-            자동 송출 중 · 시작 30분 전 입장 명단 · 정시 수업 전환 · 핵심 운동
-            자동 순환
-          </p>
+          <label>
+            송출할 수업
+            <select value={selectedClass} onChange={(event) => setClassId(event.target.value)}>
+              <option value="">송출 가능한 수업을 선택하세요</option>
+              {available.map((entry) => (
+                <option key={entry.id} value={entry.id}>{classTime(entry.starts_at)} · {entry.title}</option>
+              ))}
+            </select>
+          </label>
+          <div className="g-actions">
+            <button disabled={busy || !selectedClass} onClick={() => command("start")}>수업 송출 시작</button>
+            <button disabled={busy || !isLive} onClick={() => command("stop")}>송출 종료</button>
+          </div>
+          {isLive && (
+            <>
+              <p role="status">{currentClass?.title || "수업 송출 중"} · {currentClass?.movements?.[currentWall.live_movement] ? movementLabel(currentClass.movements[currentWall.live_movement]) : "운동 안내"}</p>
+              <div className="g-actions">
+                <button disabled={busy || currentWall.live_movement === 0} onClick={() => command("previous")}>이전 운동</button>
+                <button disabled={busy || currentWall.live_movement + 1 >= (currentClass?.movements?.length || 0)} onClick={() => command("next")}>다음 운동</button>
+              </div>
+              <label>타이머(초)
+                <input type="number" min="1" max="7200" step="1" value={seconds} onChange={(event) => setSeconds(event.target.value)} />
+              </label>
+              <div className="g-actions">
+                <button disabled={busy || !Number.isInteger(Number(seconds)) || seconds < 1 || seconds > 7200} onClick={() => command("timer")}>타이머 시작</button>
+                <button disabled={busy || !currentWall.timer_end} onClick={() => command("pause")}>일시정지</button>
+                <button disabled={busy || !(currentWall.timer_remaining > 0)} onClick={() => command("resume")}>재개</button>
+              </div>
+            </>
+          )}
           <details className="g-class-options">
             <summary>연결 관리</summary>
             <div className="g-actions">
@@ -163,9 +213,7 @@ export default function WallControl() {
       )}
       {
         <p className="g-muted">
-          다음 수업 입장이 시작되기 전까지 이전 수업의 화면을 유지해요. 핵심
-          운동이 여러 개면 20초마다 순환하고, 참가·기록은 약 5초마다 갱신돼요.
-          TV 공개 설정을 켠 회원의 이름과 기록만 표시돼요.
+          TV에는 공개에 동의한 멤버의 별명과 추천 중량이 표시돼요.
         </p>
       }
     </section>

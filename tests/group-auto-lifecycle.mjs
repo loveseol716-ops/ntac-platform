@@ -318,6 +318,39 @@ ok(
     0,
   "no pass ledger touched",
 );
+await db.exec(fs.readFileSync("supabase/migrations/20261130080000_group_live_wall.sql", "utf8"));
+await db.query("update group_classes set starts_at=$1 where id=$2", [at(-5), running]);
+await as("admin");
+const liveWall = await rpc("group_create_wall", ["Live test"]);
+await denied(() => rpc("group_live_wall", [liveWall.id, next, "start", 0]), /30분/);
+await as("coach");
+await denied(() => rpc("group_live_wall", [liveWall.id, running, "start", 0]), /관리자만/);
+await as("admin");
+await rpc("group_live_wall", [liveWall.id, running, "start", 0]);
+await rpc("group_live_wall", [liveWall.id, running, "next", 0]);
+await rpc("group_live_wall", [liveWall.id, running, "timer", 30]);
+await rpc("group_live_wall", [liveWall.id, running, "pause", 0]);
+await as("anon");
+const read = (token) => rpc("group_live_display", [token]);
+const weights = await read(liveWall.recommendations);
+const timer = await read(liveWall.results);
+ok(weights.class.id === running && timer.class.id === running, "both links follow the broadcast class");
+ok(weights.movement_id === "second" && timer.movement_id === "second", "coach advances both screens");
+ok(timer.timer_remaining > 0 && !timer.timer_end, "pause persists across display reloads");
+ok(timer.participants.length === 0, "timer screen does not fetch member data");
+ok(weights.participants.length === 1, "the wall only shows members who opted in");
+await as("member");
+await rpc("group_set_privacy", ["member", false]);
+await as("anon");
+ok((await read(liveWall.recommendations)).participants.length === 0, "privacy changes apply to the next refresh");
+await as("admin");
+await rpc("group_live_wall", [liveWall.id, running, "resume", 0]);
+await as("anon");
+ok(Boolean((await read(liveWall.results)).timer_end), "resumed timer publishes a deadline");
+await as("admin");
+await rpc("group_live_wall", [liveWall.id, running, "stop", 0]);
+await as("anon");
+ok((await read(liveWall.recommendations)).class === null, "stop returns both displays to idle");
 console.log(
   `PASS: ${checks} automatic lifecycle, screen selection, joining, record window, privacy and permissions checks`,
 );

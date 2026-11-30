@@ -1,3 +1,5 @@
+import WallControl from "./WallControl.jsx";
+import { GROUP_TV_ENABLED } from "./features.js";
 import GroupNotices from "./GroupNotices.jsx";
 import MemberTrainingHistory from "./MemberTrainingHistory.jsx";
 import ClassFloorRoster from "./ClassFloorRoster.jsx";
@@ -164,6 +166,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                 ["programs", "주간 프로그램"],
                 ["archive", "운동 DB"],
                 ["members", "회원 · 운동 기록"],
+                ...(GROUP_TV_ENABLED ? [["wall", "TV 수업 제어"]] : []),
               ]
             : []),
         ].map(([k, v]) => (
@@ -192,6 +195,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
         </p>
       )}
       {tab === "notices" && <GroupNotices canManage={admin} />}
+      {admin && GROUP_TV_ENABLED && tab === "wall" && <WallControl />}
       {tab === "classes" && (
         <>
           {selected ? (
