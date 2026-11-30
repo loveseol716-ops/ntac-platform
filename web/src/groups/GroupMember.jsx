@@ -1,4 +1,3 @@
-import { GROUP_TV_ENABLED } from "./features.js";
 import GroupNotices from "./GroupNotices.jsx";
 import MemberTrainingHistory from "./MemberTrainingHistory.jsx";
 import LastSetRecord, { quickLifts } from "./LastSetRecord.jsx";
@@ -199,24 +198,6 @@ export default function GroupMember({ profile }) {
           </button>
         ))}
       </nav>
-      {!selected && tab === "today" && GROUP_TV_ENABLED && membership?.active && (
-        <details className="g-class-options">
-          <summary>벽 화면 공개 설정</summary>
-          <form key={version} onSubmit={(event) => {
-            event.preventDefault();
-            const values = new FormData(event.currentTarget);
-            act(() => rpc("group_set_privacy", {
-              display_name: String(values.get("nickname")).trim(),
-              visible: values.has("visible"),
-            }), "벽 화면 설정을 저장했어요.");
-          }}>
-            <p>동의하면 수업 중 벽 화면에 별명과 추천 중량이 표시돼요.</p>
-            <label>표시할 별명 <input name="nickname" maxLength={30} defaultValue={membership.nickname} /></label>
-            <label><input name="visible" type="checkbox" defaultChecked={membership.show_on_tv} /> 벽 화면에 공개</label>
-            <button disabled={busy}>저장</button>
-          </form>
-        </details>
-      )}
       {!selected && tab === "today" && <GroupNotices compact onOpen={()=>openTab("notices")} />}
       {error && (
         <div className="g-error" role="alert">
