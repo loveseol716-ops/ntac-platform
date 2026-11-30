@@ -5,8 +5,6 @@ import {
   levels,
   movementLabel,
   loadLabel,
-  resultText,
-  resultRows,
   sourceLabels,
   prescriptionText,
 } from "./model.js";
@@ -29,36 +27,42 @@ export default function GroupDisplay({ token }) {
     [error, setError] = useState(""),
     [updated, setUpdated] = useState(null),
     [page, setPage] = useState(0),
-    [now, setNow] = useState(Date.now());
+    [now, setNow] = useState(Date.now()),
+    [clockOffset, setClockOffset] = useState(0);
   useEffect(() => {
     let live = true,
       timer,
-      request;
+      request,
+      lastSuccess = 0;
     const poll = async () => {
       const controller = new AbortController();
       request = controller;
       const timeout = setTimeout(() => controller.abort(), 8000);
+      const sent = Date.now();
       try {
         const { data, error } = await client
-          .rpc("group_display", { display_token: token })
+          .rpc("group_live_display", { display_token: token })
           .abortSignal(controller.signal);
         if (error) throw error;
         if (live) {
           setData(data);
-          setUpdated(Date.now());
+          const received = Date.now();
+          lastSuccess = received;
+          setUpdated(received);
+          setClockOffset(Date.parse(data.updated_at) - (sent + received) / 2);
           setError("");
         }
       } catch (e) {
         if (live) {
           setError(e.message || "연결을 확인하고 있어요.");
-          if (e.code === "P0001") {
+          if (e.code === "P0001" || Date.now() - lastSuccess > 15000) {
             setData(null);
             setUpdated(null);
           }
         }
       } finally {
         clearTimeout(timeout);
-        if (live) timer = setTimeout(poll, 5000);
+        if (live) timer = setTimeout(poll, 2000);
       }
     };
     poll();
@@ -70,29 +74,30 @@ export default function GroupDisplay({ token }) {
   }, [token]);
   useEffect(() => {
     const timer = setInterval(() => {
-      setNow(Date.now());
       setPage((p) => p + 1);
     }, 8000);
-    return () => clearInterval(timer);
+    const clock = setInterval(() => setNow(Date.now()), 250);
+    return () => { clearInterval(timer); clearInterval(clock); };
   }, []);
   const c = data?.class,
     m = c?.movements.find((x) => x.id === data.movement_id) || c?.movements[0],
-    results = data?.kind === "results",
-    rows = results
-      ? resultRows(data.participants || [], m)
-      : data?.participants || [],
+    timerScreen = data?.kind === "results",
+    rows = data?.participants || [],
+    remaining = data?.timer_end
+      ? Math.max(0, Math.ceil((Date.parse(data.timer_end) - now - clockOffset) / 1000))
+      : data?.timer_remaining,
     pages = Math.max(1, Math.ceil(rows.length / 9)),
     index = page % pages,
     stale = updated && now - updated > 20000;
   return (
     <main
-      className={`group-display ${results ? "results" : "recommendations"}`}
+      className={`group-display ${timerScreen ? "results" : "recommendations"}`}
     >
       <header>
         <div>
-          <span className="tv-brand">NTAC</span>
+          <span className="tv-brand">NOLTO GYM</span>
           <span className="tv-mode">
-            {results ? "TODAY’S RESULTS" : "TRAINING GUIDE"}
+            {timerScreen ? "CLASS TIMER" : "TRAINING GUIDE"}
           </span>
         </div>
         <div className="tv-header-right">
@@ -116,12 +121,7 @@ export default function GroupDisplay({ token }) {
           <section className="tv-title">
             <div>
               <p>
-                {classTime(c.starts_at)} ·{" "}
-                {c.status === "ended"
-                  ? "오늘의 기록"
-                  : c.status === "open"
-                    ? "입장 중 · 곧 시작해요"
-                    : "수업 진행 중"}
+                {classTime(c.starts_at)} · 수업 진행 중
               </p>
               <h1>{c.title}</h1>
             </div>
@@ -130,12 +130,20 @@ export default function GroupDisplay({ token }) {
               <p>
                 {m?.kind === "weight"
                   ? `${prescriptionText(m)} · ${loadLabel(m)} (${m.unit})`
-                  : results
-                    ? "확정된 동일 조건 기록만 난이도별 순위를 표시해요."
+                  : timerScreen
+                    ? "코치가 타이머를 제어해요."
                     : "코치의 안내를 확인하세요."}
               </p>
             </div>
           </section>
+          {timerScreen ? (
+            <section className="tv-empty">
+              <h1 style={{ fontVariantNumeric: "tabular-nums", fontSize: "clamp(5rem, 20vw, 18rem)" }}>
+                {remaining == null ? "–:––" : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`}
+              </h1>
+              <p>{remaining == null ? "타이머 대기" : remaining === 0 ? "시간 종료" : data.timer_end ? "진행 중" : "일시정지"}</p>
+            </section>
+          ) : (
           <section className="tv-grid">
             {rows.slice(index * 9, index * 9 + 9).map((p) => (
               <article key={p.id}>
@@ -143,45 +151,6 @@ export default function GroupDisplay({ token }) {
                   <h2>{p.name}</h2>
                   <span>{levels[p.difficulty]}</span>
                 </div>
-                {results ? (
-                  <>
-                    <strong
-                      className={`tv-value ${m?.training_type === "strength" ? "tv-strength" : ""}`}
-                    >
-                      {m
-                        ? m.training_type === "strength"
-                          ? !(p.results?.[m.id]?.sets || []).some(
-                              (s) =>
-                                !s.dnf && s.weight != null && s.reps != null,
-                            )
-                            ? "기록 대기"
-                            : `${(p.results?.[m.id]?.sets || []).filter((s) => !s.dnf && s.weight != null && s.reps != null).length}/${m.sets.length}세트 · ${(
-                                p.results?.[m.id]?.sets || []
-                              )
-                                .filter(
-                                  (s) =>
-                                    !s.dnf &&
-                                    s.weight != null &&
-                                    s.reps != null,
-                                )
-                                .reduce((sum, s) => sum + s.weight * s.reps, 0)
-                                .toLocaleString()} ${m.unit}·회`
-                          : resultText(m, p.results?.[m.id])
-                        : p.status === "completed"
-                          ? "운동 완료"
-                          : "운동 중"}
-                    </strong>
-                    <p>
-                      {p.rank
-                        ? `${levels[p.difficulty]} ${p.rank}위`
-                        : p.status === "completed"
-                          ? p.finalized
-                            ? "운동 완료"
-                            : "코치 확인 전"
-                          : "운동 중"}
-                    </p>
-                  </>
-                ) : (
                   <>
                     <strong
                       className={`tv-value ${m?.training_type === "strength" ? "tv-strength" : ""}`}
@@ -218,16 +187,14 @@ export default function GroupDisplay({ token }) {
                         : "코치 안내에 따라 진행하세요."}
                     </p>
                   </>
-                )}
               </article>
             ))}
           </section>
-          {!rows.length && (
+          )}
+          {!timerScreen && !rows.length && (
             <div className="tv-empty">
-              {results
-                ? "오늘의 운동 결과를 기다리고 있어요."
-                : "수업 참여를 누르면 이름과 추천 중량이 표시돼요."}
-              <p>TV 공개에 동의한 회원의 별명과 기록이 표시돼요.</p>
+              수업 참여를 누르면 별명과 추천 중량이 표시돼요.
+              <p>TV 공개에 동의한 회원의 별명과 추천 중량이 표시돼요.</p>
             </div>
           )}
         </>
@@ -237,19 +204,17 @@ export default function GroupDisplay({ token }) {
           <p>
             {error
               ? "연결 상태를 확인해 주세요."
-              : "시간표에 맞춰 자동으로 시작해요. 수업 30분 전부터 입장 명단이 표시돼요."}
+              : "코치가 수업 화면을 시작할 때까지 기다려 주세요."}
           </p>
         </div>
       )}
       <footer>
         <span>
           {c?.movements.length > 1
-            ? `운동 ${(data.movement_index ?? 0) + 1}/${c.movements.length} · 20초마다 자동 전환 · `
+            ? `운동 ${(data.movement_index ?? 0) + 1}/${c.movements.length} · `
             : ""}
-          {results
-            ? m?.training_type === "strength"
-              ? "모든 세트의 반복 수를 완료한 확정 기록 · 총 수행량 기준"
-              : "나의 어제보다 한 걸음 더."
+          {timerScreen
+            ? "놀토짐 그룹수업"
             : "추천 중량은 코치와 확인하고 시작하세요."}
         </span>
         <span>
