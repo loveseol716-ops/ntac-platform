@@ -22,7 +22,61 @@ const client = createClient(
     },
   },
 );
+function HeartRateTest() {
+  const [participants, setParticipants] = useState([]);
+  const [error, setError] = useState("");
+
+  function addParticipant(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const name = String(fields.get("name")).trim();
+    const input = String(fields.get("widget")).trim();
+    const widget = URL.canParse(input) ? new URL(input) : null;
+    if (!name || widget?.origin !== "https://pulsoid.net"
+      || !/^\/widget\/view\/[a-zA-Z0-9_-]+\/?$/.test(widget.pathname)
+      || widget.username || widget.password) {
+      setError("닉네임과 Pulsoid에서 복사한 위젯 링크를 입력해 주세요.");
+      return;
+    }
+    const url = widget.origin + widget.pathname;
+    if (participants.some((participant) => participant.url === url)) {
+      setError("이미 추가한 위젯이에요.");
+      return;
+    }
+    setParticipants([...participants, { name, url }]);
+    setError("");
+    event.currentTarget.reset();
+  }
+
+  return (
+    <section className="g-panel">
+      <h2>실시간 심박 테스트</h2>
+      <p>휴대폰에서 Pulsoid를 연결한 다음, 심박 숫자 위젯 링크를 추가하세요.</p>
+      <form className="g-actions" onSubmit={addParticipant}>
+        <label>닉네임 <input name="name" maxLength={24} required /></label>
+        <label>위젯 링크 <input name="widget" type="url" autoComplete="off" required /></label>
+        <button type="submit" disabled={participants.length >= 9}>추가</button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+        {participants.map(({ name, url }) => (
+          <article key={url} className="g-panel">
+            <h3>{name}</h3>
+            <iframe title={`${name} 실시간 심박`} src={url}
+              referrerPolicy="no-referrer" style={{ border: 0, width: "100%", height: 120 }} />
+            <button type="button" onClick={() => {
+              setParticipants((current) => current.filter((participant) => participant.url !== url));
+              setError("");
+            }}>제거</button>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function GroupDisplay({ token }) {
+  const [heartRateTest, setHeartRateTest] = useState(false);
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [updated, setUpdated] = useState(null),
@@ -102,6 +156,11 @@ export default function GroupDisplay({ token }) {
         </div>
         <div className="tv-header-right">
           <span>{data?.wall || "GROUP TRAINING"}</span>
+          {timerScreen && (
+            <button onClick={() => setHeartRateTest((open) => !open)}>
+              {heartRateTest ? "심박 테스트 닫기" : "심박 테스트"}
+            </button>
+          )}
           <button
             onClick={() => document.documentElement.requestFullscreen?.()}
           >
@@ -109,6 +168,7 @@ export default function GroupDisplay({ token }) {
           </button>
         </div>
       </header>
+      {timerScreen && heartRateTest && <HeartRateTest />}
       {error && (
         <div className="tv-warning" role="alert">
           {stale
