@@ -248,7 +248,7 @@ export default function GroupDisplay({ token }) {
           )}
           {!timerScreen && !rows.length && (
             <div className="tv-empty">
-              TV 공개를 켠 멤버가 수업에 참여하면 추천 중량이 표시돼요.
+              수업에 참여한 멤버의 추천 중량이 표시돼요.
             </div>
           )}
         </>

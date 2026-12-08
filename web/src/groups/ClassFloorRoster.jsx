@@ -48,7 +48,6 @@ export default function ClassFloorRoster({c,participants,exercises,directory=[],
           {delta!=null&&<strong className={`g-floor-change${direction}`} aria-label={delta===0 ? "이전 세트와 같은 중량" : `이전 세트보다 ${Math.abs(delta)} kg ${delta>0 ? "증가" : "감소"}`}>{delta===0 ? "= 유지" : `${delta>0 ? "↑ +" : "↓ −"}${Math.abs(delta)} kg`}</strong>}
         </div>;})}</div>
         {rec?.sets?.some((s)=>loadingText(s))&&<details className="g-floor-loading"><summary>바벨 · 플레이트 구성</summary>{(uniform ? rec.sets.slice(0,1) : rec.sets).map((s,i)=><p key={i}>{!uniform&&`${i+1}세트 · `}{loadingText(s)||"기준 데이터 없음"}</p>)}<small>개별 바벨 기준 · 공용 재고 자동 배분 제외</small></details>}
-        {!p.show_on_tv && <p className="g-muted">TV 비공개 · 멤버가 프로필에서 TV 공개를 켤 수 있어요.</p>}
         <div className="g-floor-card-actions">
           {onCancel && !c.archived_at && !["draft", "cancelled"].includes(c.status) && ["planned", "active"].includes(p.status) && (
             <button type="button" disabled={busy} onClick={() => {

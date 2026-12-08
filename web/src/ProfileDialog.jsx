@@ -46,7 +46,7 @@ export default function ProfileDialog({
     checked(supabase.rpc("group_bootstrap"))
       .then((ctx) => {
         if (!live) return;
-        // Privacy belongs to the signed-in member, never an admin's target.
+        // Members edit their own TV nickname.
         if (ctx.member?.user_id !== targetId) {
           setTvError("그룹 참가 정보를 확인해 주세요.");
           return;
@@ -210,8 +210,8 @@ export default function ProfileDialog({
           </form>
           {GROUP_TV_ENABLED && !isAdmin && showGroupSettings && (
             <details className="profile-settings">
-              <summary>벽 화면 공개 설정</summary>
-              <p className="muted">TV 공개를 켜면 추천 중량이 표시돼요. 별명이 비어 있으면 참가자 번호가 떠요.</p>
+              <summary>TV 별명 설정</summary>
+              <p className="muted">수업 중 TV에 추천 중량과 회원 이름이 표시돼요. 별명을 등록하면 TV에 별명이 표시돼요.</p>
               {tvError ? <div role="alert"><p>{tvError}</p><button type="button" onClick={() => setTvVersion((v) => v + 1)}>다시 불러오기</button></div> : !tvSettings ? <p role="status">설정을 불러오는 중…</p> : (
                 <form onSubmit={async (e) => {
                   e.preventDefault();
@@ -222,7 +222,6 @@ export default function ProfileDialog({
                 }}>
                   <fieldset disabled={busy}>
                     <label>TV에 표시할 별명 (선택)<input maxLength={30} value={tvSettings.nickname} onChange={(e) => setTvSettings({ ...tvSettings, nickname: e.target.value })} placeholder="운동할 때 불릴 이름" /></label>
-                    <label className="check-line"><input type="checkbox" checked={tvSettings.visible} onChange={(e) => setTvSettings({ ...tvSettings, visible: e.target.checked })} />벽 화면에 내 추천 중량 표시</label>
                     <button className="primary full">TV 설정 저장</button>
                   </fieldset>
                 </form>

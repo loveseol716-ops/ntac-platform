@@ -253,7 +253,7 @@ export default function WallControl() {
       )}
       {
         <p className="g-muted">
-          TV에는 공개를 켠 멤버의 추천 중량과 별명 또는 참가자 번호가 표시돼요.
+          TV에는 수업에 참여한 멤버의 추천 중량과 이름이 표시돼요. 별명이 있으면 별명을 표시해요.
         </p>
       }
     </section>
