@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { useClassClock } from "./classClock.js";
 import { classTime, movementLabel, seoulDate } from "./model.js";
@@ -21,29 +21,38 @@ export default function WallControl() {
     return ["published", "open", "live"].includes(entry.status)
       && now >= start - 30 * 60_000 && now < start + entry.duration_minutes * 60_000;
   });
-  const currentClass = classes.find((entry) => entry.id === currentWall?.class_id);
-  const isLive = Date.parse(currentWall?.live_until) > now;
+  const scheduledClass = available.filter((entry) => Date.parse(entry.starts_at) <= now)
+    .sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at) || b.id.localeCompare(a.id))[0];
+  const manualClass = Date.parse(currentWall?.live_until) > now
+    ? available.find((entry) => entry.id === currentWall.class_id)
+    : null;
+  const activeClass = manualClass || scheduledClass;
+  const currentClass = currentWall && activeClass?.id !== currentWall.stopped_class_id ? activeClass : null;
+  const isLive = Boolean(currentClass);
+  const controls = currentClass?.id === currentWall?.class_id ? currentWall : null;
+  const movementIndex = controls?.live_movement ?? 0;
   const selectedClass = available.some((entry) => entry.id === classId) ? classId : available[0]?.id || "";
   const command = (action) => act(() => rpc("group_live_wall", {
     wid: wall,
-    cid: action === "start" ? selectedClass : currentWall.class_id,
+    cid: action === "start" ? selectedClass : currentClass.id,
     action,
     seconds: action === "timer" ? Number(seconds) : 0,
   }));
-  async function load() {
+  const day = seoulDate(now);
+  const load = useCallback(async () => {
     const [data, upcoming] = await Promise.all([checked(
       supabase
         .from("group_walls")
         .select("*")
         .order("updated_at", { ascending: false }),
-    ), listClasses(seoulDate(), "week")]);
+    ), listClasses(day, "week")]);
     setClasses(upcoming);
     setWalls(data);
     setWall((w) => w || data[0]?.id || "");
-  }
+  }, [day]);
   useEffect(() => {
     load().catch((e) => setError(e.message));
-  }, []);
+  }, [load]);
   async function act(fn) {
     if (lock.current) return;
     lock.current = true;
@@ -89,7 +98,7 @@ export default function WallControl() {
         }
       </div>
       <p className="g-muted">
-        TV 1은 현재 운동과 추천 중량, TV 2는 수업 타이머를 보여줘요.
+        수업 시작과 종료 시간에 맞춰 TV 화면이 자동으로 바뀌어요.
       </p>
       {error && (
         <p role="alert" className="g-error">
@@ -160,23 +169,23 @@ export default function WallControl() {
             </select>
           </label>
           <div className="g-actions">
-            <button disabled={busy || !selectedClass} onClick={() => command("start")}>수업 송출 시작</button>
+            <button disabled={busy || !selectedClass} onClick={() => command("start")}>수동 송출 시작</button>
             <button disabled={busy || !isLive} onClick={() => command("stop")}>송출 종료</button>
           </div>
           {isLive && (
             <>
-              <p role="status">{currentClass?.title || "수업 송출 중"} · {currentClass?.movements?.[currentWall.live_movement] ? movementLabel(currentClass.movements[currentWall.live_movement]) : "운동 안내"}</p>
+              <p role="status">{currentClass?.title || "수업 송출 중"} · {currentClass?.movements?.[movementIndex] ? movementLabel(currentClass.movements[movementIndex]) : "운동 안내"}</p>
               <div className="g-actions">
-                <button disabled={busy || currentWall.live_movement === 0} onClick={() => command("previous")}>이전 운동</button>
-                <button disabled={busy || currentWall.live_movement + 1 >= (currentClass?.movements?.length || 0)} onClick={() => command("next")}>다음 운동</button>
+                <button disabled={busy || movementIndex === 0} onClick={() => command("previous")}>이전 운동</button>
+                <button disabled={busy || movementIndex + 1 >= (currentClass?.movements?.length || 0)} onClick={() => command("next")}>다음 운동</button>
               </div>
               <label>타이머(초)
                 <input type="number" min="1" max="7200" step="1" value={seconds} onChange={(event) => setSeconds(event.target.value)} />
               </label>
               <div className="g-actions">
                 <button disabled={busy || !Number.isInteger(Number(seconds)) || seconds < 1 || seconds > 7200} onClick={() => command("timer")}>타이머 시작</button>
-                <button disabled={busy || !currentWall.timer_end} onClick={() => command("pause")}>일시정지</button>
-                <button disabled={busy || !(currentWall.timer_remaining > 0)} onClick={() => command("resume")}>재개</button>
+                <button disabled={busy || !controls?.timer_end} onClick={() => command("pause")}>일시정지</button>
+                <button disabled={busy || !(controls?.timer_remaining > 0)} onClick={() => command("resume")}>재개</button>
               </div>
             </>
           )}

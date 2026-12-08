@@ -161,11 +161,6 @@ export default function GroupDisplay({ token }) {
               {heartRateTest ? "심박 테스트 닫기" : "심박 테스트"}
             </button>
           )}
-          <button
-            onClick={() => document.documentElement.requestFullscreen?.()}
-          >
-            전체 화면
-          </button>
         </div>
       </header>
       {timerScreen && heartRateTest && <HeartRateTest />}
@@ -264,7 +259,7 @@ export default function GroupDisplay({ token }) {
           <p>
             {error
               ? "연결 상태를 확인해 주세요."
-              : "코치가 수업 화면을 시작할 때까지 기다려 주세요."}
+              : "수업 시작 시간에 화면이 자동으로 열려요."}
           </p>
         </div>
       )}
