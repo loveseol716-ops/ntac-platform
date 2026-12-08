@@ -200,10 +200,10 @@ export default function GroupDisplay({ token }) {
             </section>
           ) : (
           <section className="tv-grid">
-            {rows.slice(index * 9, index * 9 + 9).map((p) => (
+            {rows.slice(index * 9, index * 9 + 9).map((p, rowIndex) => (
               <article key={p.id}>
                 <div className="tv-person-heading">
-                  <h2>{p.name}</h2>
+                  <h2>{p.name?.trim() || `참가자 ${index * 9 + rowIndex + 1}`}</h2>
                   <span>{levels[p.difficulty]}</span>
                 </div>
                   <>
@@ -248,8 +248,7 @@ export default function GroupDisplay({ token }) {
           )}
           {!timerScreen && !rows.length && (
             <div className="tv-empty">
-              수업 참여를 누르면 별명과 추천 중량이 표시돼요.
-              <p>TV 공개에 동의한 회원의 별명과 추천 중량이 표시돼요.</p>
+              TV 공개를 켠 멤버가 수업에 참여하면 추천 중량이 표시돼요.
             </div>
           )}
         </>
