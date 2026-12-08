@@ -7,7 +7,7 @@ export function memberMetadata(person={}) {
   const sex={male:"남",female:"여",M:"남",F:"여",남성:"남",여성:"여"}[person.sex] || (["남","여"].includes(person.sex) ? person.sex : null);
   return [sex,person.age!=null&&person.age>=0 ? `${person.age}세` : null,person.phone_suffix ? `연락처 ····${person.phone_suffix}` : null].filter(Boolean).join(" · ");
 }
-export default function ClassFloorRoster({c,participants,exercises,directory=[],isAdmin=false,busy,error,onAdd,onJoin,onRecord}) {
+export default function ClassFloorRoster({c,participants,exercises,directory=[],isAdmin=false,busy,error,onAdd,onJoin,onRecord,onCancel}) {
   const [query,setQuery]=useState(""),[exception,setException]=useState(false),[adding,setAdding]=useState(!participants.some((p)=>["planned","active","completed"].includes(p.status))),[exerciseId,setExerciseId]=useState(""),[page,setPage]=useState(0);
   const movements=quickLifts(c);
   const people=participants.filter((p)=>["planned","active","completed"].includes(p.status));
@@ -48,7 +48,13 @@ export default function ClassFloorRoster({c,participants,exercises,directory=[],
           {delta!=null&&<strong className={`g-floor-change${direction}`} aria-label={delta===0 ? "이전 세트와 같은 중량" : `이전 세트보다 ${Math.abs(delta)} kg ${delta>0 ? "증가" : "감소"}`}>{delta===0 ? "= 유지" : `${delta>0 ? "↑ +" : "↓ −"}${Math.abs(delta)} kg`}</strong>}
         </div>;})}</div>
         {rec?.sets?.some((s)=>loadingText(s))&&<details className="g-floor-loading"><summary>바벨 · 플레이트 구성</summary>{(uniform ? rec.sets.slice(0,1) : rec.sets).map((s,i)=><p key={i}>{!uniform&&`${i+1}세트 · `}{loadingText(s)||"기준 데이터 없음"}</p>)}<small>개별 바벨 기준 · 공용 재고 자동 배분 제외</small></details>}
+        {(!p.show_on_tv || !p.nickname?.trim()) && <p className="g-muted">TV 비공개 · 멤버가 프로필에서 별명과 TV 공개를 설정할 수 있어요.</p>}
         <div className="g-floor-card-actions">
+          {onCancel && !c.archived_at && !["draft", "cancelled"].includes(c.status) && ["planned", "active"].includes(p.status) && (
+            <button type="button" disabled={busy} onClick={() => {
+              if (window.confirm(`${p.name || person.name || "이 멤버"} 님의 수업 참여를 취소할까요?`)) onCancel(p);
+            }}>참여 취소</button>
+          )}
           {p.status==="planned"&&["open","live","ended"].includes(c.status)&&canAdd&&onJoin&&<button disabled={busy} onClick={()=>add(p.user_id)}>참여 처리</button>}
           {!!movements.length&&(isAdmin ? !["draft","cancelled"].includes(c.status) : p.status!=="planned"&&["live","ended"].includes(c.status))&&<button disabled={busy} onClick={()=>onRecord(p)}>{movements.some((m)=>lastRecordedSet(m,p)) ? "기록 수정" : "기록 입력"}</button>}
         </div>

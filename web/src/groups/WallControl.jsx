@@ -7,6 +7,7 @@ export default function WallControl() {
   const [walls, setWalls] = useState([]),
     [wall, setWall] = useState(""),
     [links, setLinks] = useState(null),
+    [linksVersion, setLinksVersion] = useState(0),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
@@ -16,6 +17,7 @@ export default function WallControl() {
   const [classId, setClassId] = useState("");
   const [seconds, setSeconds] = useState(60);
   const currentWall = walls.find((entry) => entry.id === wall);
+  const storedLinks = currentWall && links?.id === wall ? links : null;
   const available = classes.filter((entry) => {
     const start = Date.parse(entry.starts_at);
     return ["published", "open", "live"].includes(entry.status)
@@ -39,7 +41,7 @@ export default function WallControl() {
     seconds: action === "timer" ? Number(seconds) : 0,
   }));
   const day = seoulDate(now);
-  const load = useCallback(async () => {
+  const load = useCallback(async (selectedWall) => {
     const [data, upcoming] = await Promise.all([checked(
       supabase
         .from("group_walls")
@@ -48,11 +50,21 @@ export default function WallControl() {
     ), listClasses(day, "week")]);
     setClasses(upcoming);
     setWalls(data);
-    setWall((w) => w || data[0]?.id || "");
+    setWall((w) => selectedWall || (data.some((entry) => entry.id === w) ? w : data[0]?.id || ""));
   }, [day]);
   useEffect(() => {
     load().catch((e) => setError(e.message));
   }, [load]);
+  useEffect(() => {
+    if (!wall) return;
+    let live = true;
+    rpc("group_wall_links", { wid: wall }).then((result) => {
+      if (live) setLinks(result);
+    }).catch((e) => {
+      if (live) setError(e.message);
+    });
+    return () => { live = false; };
+  }, [wall, linksVersion]);
   async function act(fn) {
     if (lock.current) return;
     lock.current = true;
@@ -60,8 +72,8 @@ export default function WallControl() {
     setError("");
     setMessage("");
     try {
-      await fn();
-      await load();
+      const selectedWall = await fn();
+      await load(typeof selectedWall === "string" ? selectedWall : undefined);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -88,8 +100,7 @@ export default function WallControl() {
                 const result = await rpc("group_create_wall", {
                   wall_title: title,
                 });
-                setLinks(result);
-                setWall(result.id);
+                return result.id;
               })
             }
           >
@@ -110,48 +121,11 @@ export default function WallControl() {
           {message}
         </p>
       )}
-      {links && (
-        <div className="g-tv-links">
-          <p>
-            아래 링크를 각 TV의 브라우저·웹 앱 실행 기기에 한 번씩 열어 주세요.
-            링크는 이 화면에서만 제공되며 90일 동안 유효해요.
-          </p>
-          {[
-            ["recommendations", "TV 1 · 추천 중량"],
-            ["results", "TV 2 · 타이머"],
-          ].map(([k, label]) => (
-            <div key={k}>
-              <strong>{label}</strong>
-              <div className="g-actions">
-                <a href={url(links[k])} target="_blank" rel="noreferrer">
-                  화면 열기 ↗
-                </a>
-                <button
-                  onClick={() =>
-                    navigator.clipboard
-                      .writeText(url(links[k]))
-                      .then(() => setMessage(`${label} 링크를 복사했어요.`))
-                      .catch(() => setError("아래 링크를 직접 복사해 주세요."))
-                  }
-                >
-                  링크 복사
-                </button>
-              </div>
-              <input
-                readOnly
-                aria-label={`${label} 링크`}
-                value={url(links[k])}
-                onFocus={(e) => e.target.select()}
-              />
-            </div>
-          ))}
-        </div>
-      )}
       {walls.length ? (
         <>
           <label>
             TV 묶음
-            <select value={wall} onChange={(e) => setWall(e.target.value)}>
+            <select value={wall} disabled={busy} onChange={(e) => { setLinks(null); setWall(e.target.value); }}>
               {walls.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.title}
@@ -159,6 +133,52 @@ export default function WallControl() {
               ))}
             </select>
           </label>
+          {storedLinks && (
+            <div className="g-tv-links">
+              <p>
+                아래 링크를 각 TV의 브라우저·웹 앱 실행 기기에 한 번씩 열어 주세요.
+                이 화면에서 링크를 다시 확인할 수 있어요.
+              </p>
+              {[
+                ["recommendations", "TV 1 · 추천 중량"],
+                ["results", "TV 2 · 타이머"],
+              ].filter(([k]) => storedLinks[k]).map(([k, label]) => (
+                <div key={k}>
+                  <strong>{label}</strong>
+                  <small> · {seoulDate(storedLinks[k + "_expires_at"])}까지</small>
+                  <div className="g-actions">
+                    <a href={url(storedLinks[k])} target="_blank" rel="noreferrer">
+                      화면 열기 ↗
+                    </a>
+                    <button
+                      onClick={() =>
+                        navigator.clipboard
+                          .writeText(url(storedLinks[k]))
+                          .then(() => setMessage(`${label} 링크를 복사했어요.`))
+                          .catch(() => setError("아래 링크를 직접 복사해 주세요."))
+                      }
+                    >
+                      링크 복사
+                    </button>
+                  </div>
+                  <input
+                    readOnly
+                    aria-label={`${label} 링크`}
+                    value={url(storedLinks[k])}
+                    onFocus={(e) => e.target.select()}
+                  />
+                </div>
+              ))}
+              {(!storedLinks.recommendations || !storedLinks.results) && (
+                <>
+                  <p>확인할 수 있는 링크가 없거나 만료된 경우 새로 발급할 수 있어요.</p>
+                  <button disabled={busy} onClick={() => act(async () => {
+                    setLinks(await rpc("group_wall_links", { wid: wall, issue_missing: true }));
+                  })}>TV 링크 발급</button>
+                </>
+              )}
+            </div>
+          )}
           <label>
             송출할 수업
             <select value={selectedClass} onChange={(event) => setClassId(event.target.value)}>
@@ -207,6 +227,8 @@ export default function WallControl() {
                           cid: null,
                           revoke_link: true,
                         });
+                        setLinks(null);
+                        setLinksVersion((version) => version + 1);
                         setMessage("TV 연결을 해제했어요.");
                       });
                   }}
@@ -214,6 +236,15 @@ export default function WallControl() {
                   연결 해제
                 </button>
               }
+              <button disabled={busy} onClick={() => {
+                if (confirm(`‘${currentWall.title}’ TV 묶음을 삭제할까요? 연결된 TV의 링크도 만료돼요.`)) {
+                  act(async () => {
+                    await rpc("group_delete_wall", { wid: wall });
+                    setLinks(null);
+                    setMessage("TV 묶음을 삭제했어요.");
+                  });
+                }
+              }}>TV 묶음 삭제</button>
             </div>
           </details>
         </>

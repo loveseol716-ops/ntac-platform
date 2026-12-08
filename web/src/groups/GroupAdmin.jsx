@@ -689,7 +689,9 @@ export default function GroupAdmin({ profile, onManageMembers }) {
       )}
       {floorOpen && c && <Dialog fullScreen title={`${classTime(c.starts_at)} · ${c.title} · 추천 중량`} onClose={() => !busy && setFloorOpen(false)}>
         <p className="g-floor-date">{seoulDate(c.starts_at)} · {c.duration_minutes}분</p>
-        <ClassFloorRoster c={c} participants={detail.participants} exercises={exercises} directory={directory} isAdmin={admin} busy={busy} error={error} onRecord={setRecord} onJoin={(id,exception) => act(() => rpc("group_join", {cid:c.id,user_ids:[id],allow_exception:exception}), "멤버를 추가했어요.")} />
+        <ClassFloorRoster c={c} participants={detail.participants} exercises={exercises} directory={directory} isAdmin={admin} busy={busy} error={error} onRecord={setRecord}
+          onCancel={(p) => act(() => rpc("group_cancel_participation", { pid: p.id, expected_revision: p.revision }), "멤버 참여를 취소했어요.")}
+          onJoin={(id,exception) => act(() => rpc("group_join", {cid:c.id,user_ids:[id],allow_exception:exception}), "멤버를 추가했어요.")} />
       </Dialog>}
       {record && c && (quickLifts(c).length ? <LastSetRecord participant={record} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && setRecord(null)} onSave={async (entries) => {
         if (await act(() => rpc("group_save_last_sets", {pid:record.id,expected_revision:record.revision,entries}), "마지막 세트 기록을 저장했어요.")) setRecord(null);
