@@ -1852,3 +1852,42 @@
 @container (max-width:380px) {
  .groups .g-member-tabs, .groups.g-admin > .g-admin-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+.tv-heart-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tv-heart-grid article {
+  min-height: 28vh;
+  align-items: center;
+  background: #11241f;
+  border-color: #325048;
+}
+
+.tv-heart-grid h2 {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1rem, 2.4vw, 3rem);
+}
+
+.tv-heart-grid iframe {
+  display: block;
+  width: 100%;
+  height: clamp(92px, 16vh, 200px);
+  border: 0;
+}
+
+.tv-heart-grid article > span {
+  color: #d8f589;
+  font-size: clamp(.7rem, 1.2vw, 1.35rem);
+  letter-spacing: .15em;
+}
+
+.group-display.heart-rate .tv-title > div {
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  .tv-heart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

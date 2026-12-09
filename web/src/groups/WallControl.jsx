@@ -15,7 +15,6 @@ export default function WallControl() {
   const now = useClassClock();
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState("");
-  const [seconds, setSeconds] = useState(60);
   const currentWall = walls.find((entry) => entry.id === wall);
   const storedLinks = currentWall && links?.id === wall ? links : null;
   const available = classes.filter((entry) => {
@@ -38,7 +37,6 @@ export default function WallControl() {
     wid: wall,
     cid: action === "start" ? selectedClass : currentClass.id,
     action,
-    seconds: action === "timer" ? Number(seconds) : 0,
   }));
   const day = seoulDate(now);
   const load = useCallback(async (selectedWall) => {
@@ -141,7 +139,7 @@ export default function WallControl() {
               </p>
               {[
                 ["recommendations", "TV 1 · 추천 중량"],
-                ["results", "TV 2 · 타이머"],
+                ["results", "TV 2 · 실시간 심박"],
               ].filter(([k]) => storedLinks[k]).map(([k, label]) => (
                 <div key={k}>
                   <strong>{label}</strong>
@@ -198,14 +196,6 @@ export default function WallControl() {
               <div className="g-actions">
                 <button disabled={busy || movementIndex === 0} onClick={() => command("previous")}>이전 운동</button>
                 <button disabled={busy || movementIndex + 1 >= (currentClass?.movements?.length || 0)} onClick={() => command("next")}>다음 운동</button>
-              </div>
-              <label>타이머(초)
-                <input type="number" min="1" max="7200" step="1" value={seconds} onChange={(event) => setSeconds(event.target.value)} />
-              </label>
-              <div className="g-actions">
-                <button disabled={busy || !Number.isInteger(Number(seconds)) || seconds < 1 || seconds > 7200} onClick={() => command("timer")}>타이머 시작</button>
-                <button disabled={busy || !controls?.timer_end} onClick={() => command("pause")}>일시정지</button>
-                <button disabled={busy || !(controls?.timer_remaining > 0)} onClick={() => command("resume")}>재개</button>
               </div>
             </>
           )}

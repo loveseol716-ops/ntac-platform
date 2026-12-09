@@ -22,67 +22,12 @@ const client = createClient(
     },
   },
 );
-function HeartRateTest() {
-  const [participants, setParticipants] = useState([]);
-  const [error, setError] = useState("");
-
-  function addParticipant(event) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const name = String(fields.get("name")).trim();
-    const input = String(fields.get("widget")).trim();
-    const widget = URL.canParse(input) ? new URL(input) : null;
-    if (!name || widget?.origin !== "https://pulsoid.net"
-      || !/^\/widget\/view\/[a-zA-Z0-9_-]+\/?$/.test(widget.pathname)
-      || widget.username || widget.password) {
-      setError("닉네임과 Pulsoid에서 복사한 위젯 링크를 입력해 주세요.");
-      return;
-    }
-    const url = widget.origin + widget.pathname;
-    if (participants.some((participant) => participant.url === url)) {
-      setError("이미 추가한 위젯이에요.");
-      return;
-    }
-    setParticipants([...participants, { name, url }]);
-    setError("");
-    event.currentTarget.reset();
-  }
-
-  return (
-    <section className="g-panel">
-      <h2>실시간 심박 테스트</h2>
-      <p>휴대폰에서 Pulsoid를 연결한 다음, 심박 숫자 위젯 링크를 추가하세요.</p>
-      <form className="g-actions" onSubmit={addParticipant}>
-        <label>닉네임 <input name="name" maxLength={24} required /></label>
-        <label>위젯 링크 <input name="widget" type="url" autoComplete="off" required /></label>
-        <button type="submit" disabled={participants.length >= 9}>추가</button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
-        {participants.map(({ name, url }) => (
-          <article key={url} className="g-panel">
-            <h3>{name}</h3>
-            <iframe title={`${name} 실시간 심박`} src={url}
-              referrerPolicy="no-referrer" style={{ border: 0, width: "100%", height: 120 }} />
-            <button type="button" onClick={() => {
-              setParticipants((current) => current.filter((participant) => participant.url !== url));
-              setError("");
-            }}>제거</button>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export default function GroupDisplay({ token }) {
-  const [heartRateTest, setHeartRateTest] = useState(false);
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [updated, setUpdated] = useState(null),
     [page, setPage] = useState(0),
-    [now, setNow] = useState(Date.now()),
-    [clockOffset, setClockOffset] = useState(0);
+    [now, setNow] = useState(Date.now());
   useEffect(() => {
     let live = true,
       timer,
@@ -92,7 +37,6 @@ export default function GroupDisplay({ token }) {
       const controller = new AbortController();
       request = controller;
       const timeout = setTimeout(() => controller.abort(), 8000);
-      const sent = Date.now();
       try {
         const { data, error } = await client
           .rpc("group_live_display", { display_token: token })
@@ -103,7 +47,6 @@ export default function GroupDisplay({ token }) {
           const received = Date.now();
           lastSuccess = received;
           setUpdated(received);
-          setClockOffset(Date.parse(data.updated_at) - (sent + received) / 2);
           setError("");
         }
       } catch (e) {
@@ -130,40 +73,33 @@ export default function GroupDisplay({ token }) {
     const timer = setInterval(() => {
       setPage((p) => p + 1);
     }, 8000);
-    const clock = setInterval(() => setNow(Date.now()), 250);
+    const clock = setInterval(() => setNow(Date.now()), 1000);
     return () => { clearInterval(timer); clearInterval(clock); };
   }, []);
   const c = data?.class,
     m = c?.movements.find((x) => x.id === data.movement_id) || c?.movements[0],
-    timerScreen = data?.kind === "results",
-    rows = data?.participants || [],
-    remaining = data?.timer_end
-      ? Math.max(0, Math.ceil((Date.parse(data.timer_end) - now - clockOffset) / 1000))
-      : data?.timer_remaining,
-    pages = Math.max(1, Math.ceil(rows.length / 9)),
+    heartScreen = data?.kind === "results",
+    rows = (heartScreen ? data?.heart_rates : data?.participants) || [],
+    pageSize = heartScreen ? 6 : 9,
+    pages = Math.max(1, Math.ceil(rows.length / pageSize)),
+    visibleRows = rows.slice((page % pages) * pageSize, (page % pages + 1) * pageSize),
     index = page % pages,
     stale = updated && now - updated > 20000;
   return (
     <main
-      className={`group-display ${timerScreen ? "results" : "recommendations"}`}
+      className={`group-display ${heartScreen ? "heart-rate" : "recommendations"}`}
     >
       <header>
         <div>
           <span className="tv-brand">NOLTO GYM</span>
           <span className="tv-mode">
-            {timerScreen ? "CLASS TIMER" : "TRAINING GUIDE"}
+            {heartScreen ? "HEART RATE" : "TRAINING GUIDE"}
           </span>
         </div>
         <div className="tv-header-right">
           <span>{data?.wall || "GROUP TRAINING"}</span>
-          {timerScreen && (
-            <button onClick={() => setHeartRateTest((open) => !open)}>
-              {heartRateTest ? "심박 테스트 닫기" : "심박 테스트"}
-            </button>
-          )}
         </div>
       </header>
-      {timerScreen && heartRateTest && <HeartRateTest />}
       {error && (
         <div className="tv-warning" role="alert">
           {stale
@@ -180,27 +116,35 @@ export default function GroupDisplay({ token }) {
               </p>
               <h1>{c.title}</h1>
             </div>
-            <div>
+            {!heartScreen && <div>
               <h2>{m ? movementLabel(m) : "함께하는 오늘 운동"}</h2>
               <p>
                 {m?.kind === "weight"
                   ? `${prescriptionText(m)} · ${loadLabel(m)} (${m.unit})`
-                  : timerScreen
-                    ? "코치가 타이머를 제어해요."
-                    : "코치의 안내를 확인하세요."}
+                  : "코치의 안내를 확인하세요."}
               </p>
-            </div>
+            </div>}
           </section>
-          {timerScreen ? (
-            <section className="tv-empty">
-              <h1 style={{ fontVariantNumeric: "tabular-nums", fontSize: "clamp(5rem, 20vw, 18rem)" }}>
-                {remaining == null ? "–:––" : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`}
-              </h1>
-              <p>{remaining == null ? "타이머 대기" : remaining === 0 ? "시간 종료" : data.timer_end ? "진행 중" : "일시정지"}</p>
-            </section>
+          {heartScreen ? (
+            rows.length ? (
+              <section className="tv-grid tv-heart-grid" aria-label="멤버별 실시간 심박">
+                {visibleRows.map((person) => (
+                  <article key={person.id}>
+                    <h2>{person.name}</h2>
+                    <iframe
+                      title={`${person.name} 실시간 심박`}
+                      src={person.widget_url}
+                      referrerPolicy="no-referrer"
+                      sandbox="allow-scripts allow-same-origin"
+                    />
+                    <span>BPM</span>
+                  </article>
+                ))}
+              </section>
+            ) : <p className="tv-empty">심박 공개를 켠 참여 멤버가 여기에 표시돼요.</p>
           ) : (
           <section className="tv-grid">
-            {rows.slice(index * 9, index * 9 + 9).map((p, rowIndex) => (
+            {visibleRows.map((p, rowIndex) => (
               <article key={p.id}>
                 <div className="tv-person-heading">
                   <h2>{p.name?.trim() || `참가자 ${index * 9 + rowIndex + 1}`}</h2>
@@ -246,7 +190,7 @@ export default function GroupDisplay({ token }) {
             ))}
           </section>
           )}
-          {!timerScreen && !rows.length && (
+          {!heartScreen && !rows.length && (
             <div className="tv-empty">
               수업에 참여한 멤버의 추천 중량이 표시돼요.
             </div>
@@ -264,10 +208,10 @@ export default function GroupDisplay({ token }) {
       )}
       <footer>
         <span>
-          {c?.movements.length > 1
+          {!heartScreen && c?.movements.length > 1
             ? `운동 ${(data.movement_index ?? 0) + 1}/${c.movements.length} · `
             : ""}
-          {timerScreen
+          {heartScreen
             ? "놀토짐 그룹수업"
             : "추천 중량은 코치와 확인하고 시작하세요."}
         </span>
