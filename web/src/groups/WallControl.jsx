@@ -20,7 +20,7 @@ export default function WallControl() {
   const available = classes.filter((entry) => {
     const start = Date.parse(entry.starts_at);
     return ["published", "open", "live"].includes(entry.status)
-      && now >= start - 30 * 60_000 && now < start + entry.duration_minutes * 60_000;
+      && now >= start - 30 * 60_000 && now < start + Math.max(entry.duration_minutes, 60) * 60_000;
   });
   const scheduledClass = available.filter((entry) => Date.parse(entry.starts_at) <= now)
     .sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at) || b.id.localeCompare(a.id))[0];
@@ -107,7 +107,7 @@ export default function WallControl() {
         }
       </div>
       <p className="g-muted">
-        수업 시작과 종료 시간에 맞춰 TV 화면이 자동으로 바뀌어요.
+        TV 화면은 수업 시작부터 60분간 표시돼요. 60분보다 긴 수업은 예정 종료 시간까지 표시돼요.
       </p>
       {error && (
         <p role="alert" className="g-error">

@@ -107,14 +107,14 @@ export default function GroupDisplay({ token }) {
             : error}
         </div>
       )}
-      {c ? (
+      {(c || heartScreen) ? (
         <>
           <section className="tv-title">
             <div>
               <p>
-                {classTime(c.starts_at)} · 수업 진행 중
+                {c ? `${classTime(c.starts_at)} · 수업 진행 중` : "자유 운동"}
               </p>
-              <h1>{c.title}</h1>
+              <h1>{c?.title || "실시간 심박"}</h1>
             </div>
             {!heartScreen && <div>
               <h2>{m ? movementLabel(m) : "함께하는 오늘 운동"}</h2>
@@ -141,7 +141,7 @@ export default function GroupDisplay({ token }) {
                   </article>
                 ))}
               </section>
-            ) : <p className="tv-empty">심박 공개를 켠 참여 멤버가 여기에 표시돼요.</p>
+            ) : <p className="tv-empty">{c ? "심박 공개를 켠 참여 멤버가 여기에 표시돼요." : "수업 외 심박 공개를 켠 멤버가 여기에 표시돼요."}</p>
           ) : (
           <section className="tv-grid">
             {visibleRows.map((p, rowIndex) => (
