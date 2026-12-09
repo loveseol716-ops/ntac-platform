@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NTAC 블루투스 심박 테스트</title>
+<style>
+  body { margin: 0; padding: 6vw; background: #071a14; color: #f4f7ef; font: 1rem system-ui,sans-serif }
+  main { max-width: 65rem; margin: auto }
+  p { line-height: 1.55 }
+  button { padding: .8rem 1rem; border: 0; border-radius: .5rem; font: inherit; color: #071a14; background: #c3e4b1 }
+  button:disabled { opacity: .5 }
+  article { background: #113327; border-radius: 1rem; margin-top: 1rem; padding: 1.25rem; transition: background .3s }
+  strong { display: block; font-size: clamp(3rem, 12vw, 8rem); font-variant-numeric: tabular-nums }
+  h2 { margin: 0 }
+</style>
+<main>
+  <h1>NTAC 블루투스 심박 테스트</h1>
+  <p>워치에서 블루투스 심박 전송을 켠 뒤 연결하세요. 여러 대를 시험할 때는 워치마다 한 대씩 전송을 켜고 추가하세요.</p>
+  <button id="connect">워치 연결</button>
+  <p id="status" role="status"></p>
+  <section id="cards" aria-label="연결한 워치"></section>
+</main>
+<script type="module" src="./heart-rate-test.js"></script>
+</html>
