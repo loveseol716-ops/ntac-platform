@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { rpc } from "./api.js";
 
-const machines = [["RowErg", "/500m"], ["SkiErg", "/500m"], ["BikeErg", "/1,000m"], ["트레드밀", "/km"]];
+const machines = [["RowErg", "/500m", "2,000m", 4], ["SkiErg", "/500m", "2,000m", 4], ["BikeErg", "/1,000m", "4,000m", 4], ["트레드밀", "/km", "30분 TT 평균", 1]];
+
+function benchmarkFactor(machine, source) {
+  if (source === "steady") return 1;
+  return machines.find(([name]) => name === machine)?.[3] ?? 1;
+}
 
 export function SweatPaceRule({ description, onChange }) {
   const [machine, setMachine] = useState("RowErg");
@@ -33,7 +38,7 @@ export function SweatPaceSettings() {
     let live = true;
     rpc("group_my_sweat_paces").then((data) => {
       if (live) setRecords(Object.fromEntries(data.map(({ machine, seconds, source }) =>
-        [machine, { pace: formatPace(seconds), source }])));
+        [machine, { pace: formatPace(seconds * benchmarkFactor(machine, source)), source }])));
     }).catch((e) => { if (live) setFeedback(e.message); });
     return () => { live = false; };
   }, []);
@@ -49,7 +54,7 @@ export function SweatPaceSettings() {
       const rows = Object.entries(records).filter(([, r]) => r.pace.trim()).map(([machine, r]) => {
         const match = /^(\d{1,2}):([0-5]\d)$/.exec(r.pace.trim());
         if (!match) throw new Error(`${machine} 기록을 분:초로 입력해 주세요.`);
-        return { machine, seconds: Number(match[1]) * 60 + Number(match[2]), source: r.source };
+        return { machine, seconds: (Number(match[1]) * 60 + Number(match[2])) / benchmarkFactor(machine, r.source), source: r.source };
       });
       await rpc("group_save_sweat_paces", { records: rows });
       setFeedback("페이스 기록을 저장했어요.");
@@ -61,13 +66,16 @@ export function SweatPaceSettings() {
   }
   return <details className="profile-settings">
     <summary>젠틀 스웻 페이스 기록</summary>
-    <p className="muted">장비 모니터의 평균 페이스를 분:초로 입력하세요. TT 기록이 없으면 같은 장비에서 대화 가능한 강도로 6분간 유지한 평균 페이스를 임시 기준으로 저장할 수 있어요. 트레드밀을 비워두면 기존 러닝 30분 TT를 사용해요.</p>
+    <p className="muted">RowErg·SkiErg는 2,000m, BikeErg는 4,000m 완주 시간을 분:초로 입력하세요. 추산 기록도 저장할 수 있어요. 트레드밀은 30분 TT 평균 페이스(/km)를 입력하거나 비워서 기존 러닝 TT를 사용하세요.</p>
     {records && <form onSubmit={save}>
       <fieldset disabled={busy}>
-        {machines.map(([machine, unit]) => <div className="g-fields" key={machine}>
-          <label>{machine} {unit}<input value={records[machine]?.pace || ""} placeholder="2:10" onChange={(e) => change(machine, { pace: e.target.value })} /></label>
-          <label>{machine} 기준<select value={records[machine]?.source || "tt"} onChange={(e) => change(machine, { source: e.target.value })}>
-            <option value="tt">TT 평균</option><option value="steady">6분 유지 페이스 · 임시</option>
+        {machines.map(([machine, unit, test, factor]) => <div className="g-fields" key={machine}>
+          <label>{machine} {records[machine]?.source === "steady" ? `기존 임시 페이스 ${unit}` : factor === 4 ? `${test} 완주 시간` : `${test} ${unit}`}<input value={records[machine]?.pace || ""} placeholder={factor === 4 ? "8:24" : "5:00"} onChange={(e) => change(machine, { pace: e.target.value })} /></label>
+          <label>{machine} 기준<select value={records[machine]?.source || "tt"} onChange={(e) => change(machine, {
+            source: e.target.value,
+            ...(records[machine]?.source === "steady" ? { pace: "" } : {}),
+          })}>
+            <option value="tt">실측 TT</option><option value="estimated">추산 TT</option>{records[machine]?.source === "steady" && <option value="steady">기존 임시 페이스</option>}
           </select></label>
         </div>)}
         <button className="primary full">페이스 기록 저장</button>
@@ -78,7 +86,8 @@ export function SweatPaceSettings() {
 }
 
 function formatPace(seconds) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 export function PaceTargets({ targets }) {
@@ -88,6 +97,7 @@ export function PaceTargets({ targets }) {
       <p>{target.label} · {target.machine}</p>
       {target.seconds ? <strong>{formatPace(target.seconds)} <small>{unit}{target.machine === "트레드밀" ? ` · ${(3600 / target.seconds).toFixed(1)} km/h` : ""}</small></strong> : <strong>대화 가능한 강도</strong>}
       {target.source === "steady" && <small>임시 페이스</small>}
+      {target.source === "estimated" && <small>추산 TT 기준</small>}
     </div>;
   })}</div>;
 }
