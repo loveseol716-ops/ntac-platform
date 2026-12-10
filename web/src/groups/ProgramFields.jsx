@@ -1,4 +1,3 @@
-import { SweatPaceRule } from "./SweatPace.jsx";
 import DesignGuard, { useDesignReference } from "./DesignGuard.jsx";
 import { designRule, defaultDesignMovement, percentRange, designPrescriptionMode, technicalLift } from "./designRules.js";
 import { coreExercises, coreMovement, setRpe, isPercentPrescription } from "./coreLifts.js";
@@ -38,7 +37,11 @@ export default function ProgramFields({
           placeholder={"Warm-up\nMain\nFinisher"}
         />
       </label>
-      {type === "gentle_sweat" && <SweatPaceRule description={form.description || ""} onChange={(value) => set("description", value)} />}
+      {type === "gentle_sweat" && <p className="g-muted">
+        프로그램 본문에 <code>row 1,000m @ -5s Threshold</code>처럼 쓰면 개인별 목표 페이스를 계산해요.
+        <code> @+10</code>은 TT보다 10초 느리게, <code>@+5~+10</code>은 5~10초 느리게예요.
+        장비나 처방이 같으면 <code>ski / row / bike 4min @+5~+10</code>처럼 한 줄에 쓸 수 있어요.
+      </p>}
       {showKeyDescription && <label className="g-key-description-field">
         Key Description · 관리자 전용
         <small>수업의 의도, 훈련 목적, 목표 강도와 코칭 포인트를 적어 주세요. 멤버에게는 공개되지 않아요.</small>

@@ -8,64 +8,6 @@ function benchmarkFactor(machine, source) {
   return machines.find(([name]) => name === machine)?.[3] ?? 1;
 }
 
-function intervalSeconds(value) {
-  const match = /^(\d{1,2}):([0-5]\d)$/.exec(value.trim());
-  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-}
-
-export function SweatPaceRule({ description, onChange }) {
-  const [selected, setSelected] = useState(["RowErg"]);
-  const [label, setLabel] = useState("");
-  const [work, setWork] = useState("4:00");
-  const [rest, setRest] = useState("2:00");
-  const [sets, setSets] = useState("2");
-  const [first, setFirst] = useState("5");
-  const [last, setLast] = useState("");
-  const erg = ["SkiErg", "RowErg", "BikeErg"];
-  const workSeconds = intervalSeconds(work);
-  const restSeconds = intervalSeconds(rest);
-  const count = description.split("\n").filter((line) => line.startsWith("페이스 · ")).length;
-  const offsetPattern = /^[+-]?\d{1,2}$/;
-  const signed = (value) => Number(value) >= 0 ? `+${Number(value)}` : String(Number(value));
-  const low = Math.min(Number(first), Number(last || first));
-  const high = Math.max(Number(first), Number(last || first));
-  const offset = low === high ? signed(low) : `${signed(low)}~${signed(high)}`;
-  const groupLines = selected.map((machine) =>
-    `페이스 · ${label.trim()} · ${machine} · TT ${offset}초 · ${formatPace(workSeconds)} ON / ${formatPace(restSeconds)} OFF × ${sets}`);
-  const nextDescription = [description.trimEnd(), ...groupLines].filter(Boolean).join("\n");
-  const valid = count + selected.length <= 8 && nextDescription.length <= 10000
-    && selected.length > 0 && label.trim() && !/[·\n\r]/.test(label)
-    && workSeconds > 0 && restSeconds !== null && /^[1-9]$|^1[0-2]$/.test(sets)
-    && offsetPattern.test(first) && (!last || offsetPattern.test(last));
-
-  return <fieldset>
-    <legend>젠틀 스웻 · 개인별 페이스</legend>
-    <label>구간 이름<input maxLength={44} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="예: GS 1" /></label>
-    <div className="g-actions">
-      {machines.map(([name, unit]) => (
-        <label className="g-check" key={name}>
-          <input type="checkbox" checked={selected.includes(name)} onChange={(e) => setSelected((items) =>
-            e.target.checked ? [...items, name] : items.filter((item) => item !== name))} />{name} {unit}
-        </label>
-      ))}
-      <button type="button" onClick={() => setSelected(erg)}>에르그 3종 선택</button>
-    </div>
-    <div className="g-fields">
-      <label>운동 시간 (분:초)<input value={work} onChange={(e) => setWork(e.target.value)} /></label>
-      <label>휴식 시간 (분:초)<input value={rest} onChange={(e) => setRest(e.target.value)} /></label>
-      <label>장비당 세트<input type="number" min="1" max="12" step="1" value={sets} onChange={(e) => setSets(e.target.value)} /></label>
-      <label>TT 대비 초<input type="number" min="-99" max="99" step="1" value={first} onChange={(e) => setFirst(e.target.value)} /></label>
-      <label>범위 끝 (선택)<input type="number" min="-99" max="99" step="1" value={last} onChange={(e) => setLast(e.target.value)} placeholder="예: +10" /></label>
-    </div>
-    <p className="g-muted">같은 처방은 장비를 여러 개 선택하세요. 장비나 시간이 다르면 구간을 따로 추가하세요. +5~+10은 TT보다 표시 단위당 5~10초 느리게, −5는 5초 빠르게예요.</p>
-    <button type="button" disabled={!valid} onClick={() => {
-      onChange(nextDescription);
-      setLabel("");
-    }}>선택한 장비에 페이스 구간 추가</button>
-    <small>최대 8구간 · 추가한 구간은 프로그램 본문에서 수정하거나 지울 수 있어요.</small>
-  </fieldset>;
-}
-
 export function SweatPaceSettings() {
   const [records, setRecords] = useState(null);
   const [feedback, setFeedback] = useState("");
