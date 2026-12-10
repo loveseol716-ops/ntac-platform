@@ -1,3 +1,4 @@
+import { MySweatPaces } from "./SweatPace.jsx";
 import GroupNotices from "./GroupNotices.jsx";
 import MemberTrainingHistory from "./MemberTrainingHistory.jsx";
 import LastSetRecord, { quickLifts } from "./LastSetRecord.jsx";
@@ -356,6 +357,7 @@ export default function GroupMember({ profile }) {
                 label="이 수업의 위치"
               /></details>
               <Program c={c} exercises={exercises} />
+              {c.class_type_id === "gentle_sweat" && <MySweatPaces classId={c.id} description={c.description} />}
               {editing && p && (quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && setEditing(null)} onSave={async (entries) => {
                 if (await act(() => rpc("group_save_last_sets", {pid:editing.id,expected_revision:editing.revision,entries}), "마지막 세트 기록을 저장했어요.")) setEditing(null);
               }} /> : <RecordEditor

@@ -1,3 +1,4 @@
+import { SweatPaceRule } from "./SweatPace.jsx";
 import DesignGuard, { useDesignReference } from "./DesignGuard.jsx";
 import { designRule, defaultDesignMovement, percentRange, designPrescriptionMode, technicalLift } from "./designRules.js";
 import { coreExercises, coreMovement, setRpe, isPercentPrescription } from "./coreLifts.js";
@@ -37,6 +38,7 @@ export default function ProgramFields({
           placeholder={"Warm-up\nMain\nFinisher"}
         />
       </label>
+      {type === "gentle_sweat" && <SweatPaceRule description={form.description || ""} onChange={(value) => set("description", value)} />}
       {showKeyDescription && <label className="g-key-description-field">
         Key Description · 관리자 전용
         <small>수업의 의도, 훈련 목적, 목표 강도와 코칭 포인트를 적어 주세요. 멤버에게는 공개되지 않아요.</small>

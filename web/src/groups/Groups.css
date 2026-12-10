@@ -1912,3 +1912,8 @@
 @media (max-width: 640px) {
   .tv-heart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.tv-pace-targets { display: grid; gap: .8vh; }
+.tv-pace-targets > div { display: grid; gap: .25vh; }
+.tv-pace-targets strong { color: #d8f589; font-size: clamp(1rem, 2vw, 2.5rem); }
+.tv-pace-targets small { font-size: .65em; }

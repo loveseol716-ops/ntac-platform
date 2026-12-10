@@ -1,3 +1,4 @@
+import { SweatPaceSettings } from "./groups/SweatPace.jsx";
 import HeartRateSettings from "./groups/HeartRateSettings.jsx";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase.js";
@@ -230,6 +231,7 @@ export default function ProfileDialog({
             </details>
           )}
           {GROUP_TV_ENABLED && !isAdmin && showGroupSettings && <HeartRateSettings key={targetId} />}
+          {!isAdmin && showGroupSettings && <SweatPaceSettings key={targetId} />}
           {(!isAdmin || profile.role === "member") && (
             <details className="password-settings">
               <summary>비밀번호 변경</summary>

@@ -1,3 +1,4 @@
+import { PaceTargets } from "./SweatPace.jsx";
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -117,7 +118,7 @@ export default function GroupDisplay({ token }) {
               <h1>{c?.title || "실시간 심박"}</h1>
             </div>
             {!heartScreen && <div>
-              <h2>{m ? movementLabel(m) : "함께하는 오늘 운동"}</h2>
+              <h2>{c?.has_pace_targets ? "개인별 목표 페이스" : m ? movementLabel(m) : "함께하는 오늘 운동"}</h2>
               <p>
                 {m?.kind === "weight"
                   ? `${prescriptionText(m)} · ${loadLabel(m)} (${m.unit})`
@@ -150,7 +151,7 @@ export default function GroupDisplay({ token }) {
                   <h2>{p.name?.trim() || `참가자 ${index * 9 + rowIndex + 1}`}</h2>
                   <span>{levels[p.difficulty]}</span>
                 </div>
-                  <>
+                  {p.pace_targets?.length ? <PaceTargets targets={p.pace_targets} /> : <>
                     <strong
                       className={`tv-value ${m?.training_type === "strength" ? "tv-strength" : ""}`}
                     >
@@ -185,7 +186,7 @@ export default function GroupDisplay({ token }) {
                         ? sourceLabels[p.recommendations?.[m.id]?.source]
                         : "코치 안내에 따라 진행하세요."}
                     </p>
-                  </>
+                  </>}
               </article>
             ))}
           </section>
