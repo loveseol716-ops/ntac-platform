@@ -151,7 +151,7 @@ export default function GroupDisplay({ token }) {
                   <h2>{p.name?.trim() || `참가자 ${index * 9 + rowIndex + 1}`}</h2>
                   <span>{levels[p.difficulty]}</span>
                 </div>
-                  {p.pace_targets?.length ? <PaceTargets targets={p.pace_targets} /> : <>
+                  {p.pace_targets?.length ? <PaceTargets targets={p.pace_targets} tv /> : <>
                     <strong
                       className={`tv-value ${m?.training_type === "strength" ? "tv-strength" : ""}`}
                     >

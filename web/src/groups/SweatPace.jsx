@@ -68,18 +68,58 @@ function formatPace(seconds) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export function PaceTargets({ targets }) {
-  return <div className="tv-pace-targets">{targets.map((target, i) => {
-    const unit = machines.find(([name]) => name === target.machine)?.[1];
-    return <div key={i}>
-      <p>{target.label} · {target.machine}</p>
-      {target.interval && <small>{target.interval}</small>}
-      {target.seconds ? <strong>{formatPace(target.seconds)}
-        {target.seconds_high && Math.round(target.seconds_high) !== Math.round(target.seconds) ? `–${formatPace(target.seconds_high)}` : ""} <small>{unit}{target.machine === "트레드밀" ? ` · ${(3600 / (target.seconds_high || target.seconds)).toFixed(1)}${target.seconds_high > target.seconds ? `–${(3600 / target.seconds).toFixed(1)}` : ""} km/h` : ""}</small></strong> : <strong>대화 가능한 강도</strong>}
-      {target.source === "steady" && <small>임시 페이스</small>}
-      {target.source === "estimated" && <small>추산 TT 기준</small>}
-    </div>;
-  })}</div>;
+const machineLabels = { SkiErg: "Ski", RowErg: "Row", BikeErg: "Bike" };
+const deviceName = "(?:ski(?:erg)?|row(?:erg)?|bike(?:erg)?|treadmill|스키|로잉|바이크|트레드밀)";
+const deviceList = new RegExp(`^${deviceName}(?:\\s*/\\s*${deviceName})+(?=\\s|$)`, "i");
+
+export function PaceTargets({ targets, tv = false }) {
+  const groups = [];
+  for (const target of targets) {
+    const group = groups.at(-1);
+    if (group && group.label === target.label && group.interval === target.interval
+        && !group.targets.some((row) => row.machine === target.machine)) {
+      group.targets.push(target);
+    } else {
+      groups.push({ label: target.label, interval: target.interval, targets: [target] });
+    }
+  }
+  return <div className={tv ? "tv-pace-targets" : "g-pace-targets"}>
+    {groups.map(({ label, interval, targets: rows }, index) => {
+      const heading = rows.length > 1 ? label?.replace(deviceList, "").trim() : label;
+      return <div key={index}>
+        {(heading || interval) && <p>{[heading, interval].filter(Boolean).join(" · ")}</p>}
+        {rows.map(({ machine, seconds, seconds_high: high, source }) => {
+          const unit = machines.find(([name]) => name === machine)?.[1];
+          const range = high && Math.round(high) !== Math.round(seconds);
+          return <div className="g-pace-row" key={machine}>
+            <span>{machineLabels[machine] || machine}</span>
+            <strong>{seconds ? `${formatPace(seconds)}${range ? `–${formatPace(high)}` : ""}` : "대화 가능한 강도"}</strong>
+            {seconds && <small>{unit}{machine === "트레드밀" ? ` · ${(3600 / (high || seconds)).toFixed(1)}${high > seconds ? `–${(3600 / seconds).toFixed(1)}` : ""} km/h` : ""}</small>}
+            {source === "steady" && <small>임시 페이스</small>}
+            {source === "estimated" && <small>추산 TT 기준</small>}
+          </div>;
+        })}
+      </div>;
+    })}
+  </div>;
+}
+
+export function ParticipantSweatPaces({ participantId, description }) {
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    let live = true;
+    rpc("group_participant_sweat_targets", { pid: participantId })
+      .then((rows) => { if (live) setResult({ participantId, description, rows }); })
+      .catch(() => { if (live) setResult({ participantId, description, error: true }); });
+    return () => { live = false; };
+  }, [participantId, description]);
+  if (result?.participantId !== participantId || result?.description !== description)
+    return <p role="status">목표 페이스를 불러오는 중이에요.</p>;
+  if (result.error) return <p role="alert">목표 페이스를 불러오지 못했어요.</p>;
+  return <section className="g-panel">
+    <h3>목표 페이스</h3>
+    {result.rows?.length ? <PaceTargets targets={result.rows} /> : <p>설정된 페이스 구간이 없어요.</p>}
+  </section>;
 }
 
 export function MySweatPaces({ classId, description }) {

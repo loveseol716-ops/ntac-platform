@@ -1917,3 +1917,7 @@
 .tv-pace-targets > div { display: grid; gap: .25vh; }
 .tv-pace-targets strong { color: #d8f589; font-size: clamp(1rem, 2vw, 2.5rem); }
 .tv-pace-targets small { font-size: .65em; }
+
+.g-pace-targets { display: grid; gap: .75rem; }
+.g-pace-targets p { margin: 0 0 .25rem; }
+.g-pace-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25em .5em; }

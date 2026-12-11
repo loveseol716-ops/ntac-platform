@@ -1,3 +1,4 @@
+import { ParticipantSweatPaces } from "./SweatPace.jsx";
 import { setIntensityText } from "./coreLifts.js";
 import { loadingText } from "./equipment.js";
 import StrengthSets from "./StrengthSets.jsx";
@@ -217,9 +218,10 @@ export function RecordEditor({
     }
     onSave(payload);
   };
+  const showSweatPaces = manager && c.class_type_id === "gentle_sweat";
   return (
     <Dialog
-      title={`${p.name || "나의"} ${recommendationOnly ? "추천 중량" : "운동 기록"}`}
+      title={`${p.name || "나의"} ${recommendationOnly ? "추천 조정" : "운동 기록"}`}
       onClose={onClose}
     >
       <fieldset disabled={busy}>
@@ -228,9 +230,10 @@ export function RecordEditor({
             {error}
           </p>
         )}
+        {showSweatPaces && <ParticipantSweatPaces participantId={p.id} description={c.description} />}
         <p className="g-muted">
           {recommendationOnly
-            ? "오늘 상태에 맞춰 추천 중량을 조정하세요. 실제 운동 기록은 수업 후 입력해요."
+            ? "오늘 상태에 맞춰 추천을 확인하세요. 실제 운동 기록은 수업 후 입력해요."
             : "실제로 수행한 값만 입력하세요. 세트 기록은 비워둘 수 있고, 운동 완료 시 마지막 RPE를 확인해요."}
         </p>
         {manager && (
