@@ -148,7 +148,7 @@ function ReviewerMember({ profile, enrollment }) {
                 <button
                   type="button"
                   className={complete ? 'reviewer-secondary-button' : 'reviewer-primary-button'}
-                  disabled={loading || busy || (!available && !complete)}
+                  disabled={loading || busy || !available}
                   onClick={() => saveMark('reviewer_weekly_attendance', 'week_number', week.weekNumber, complete)}
                 >
                   {busy ? '저장 중…' : complete ? '표시 취소' : '출석 완료'}
@@ -183,7 +183,7 @@ function ReviewerMember({ profile, enrollment }) {
                 <button
                   type="button"
                   className={complete ? 'reviewer-secondary-button' : 'reviewer-primary-button'}
-                  disabled={loading || busy || (!available && !complete)}
+                  disabled={loading || busy || !available}
                   onClick={() => saveMark('reviewer_post_completions', 'post_number', post.postNumber, complete)}
                 >
                   {busy ? '저장 중…' : complete ? '표시 취소' : '게시물 등록 완료'}
