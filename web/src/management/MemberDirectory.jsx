@@ -28,8 +28,7 @@ export default function MemberDirectory({
         <div>
           <h2>전체 회원 · 이용 서비스</h2>
           <p className="muted">
-            가입한 모든 계정이 표시돼요. PT·NTAC·그룹수업은 필요한 만큼 함께
-            선택할 수 있어요.
+            가입한 모든 계정이 표시돼요. PT·NTAC·그룹수업·공식 리뷰어 서비스를 필요한 만큼 함께 선택할 수 있어요.
           </p>
         </div>
         <strong>{rows.length}명</strong>
