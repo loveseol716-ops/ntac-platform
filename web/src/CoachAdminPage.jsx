@@ -72,6 +72,7 @@ function Modal({ title, onClose, children }) {
 export default function CoachAdminPage({
   profile: initialProfile,
   onClose,
+  onServicesChanged,
   initialArea = "pt",
 }) {
   const [profile, setProfile] = useState(initialProfile),
@@ -249,6 +250,7 @@ export default function CoachAdminPage({
         "이용 서비스와 담당 코치를 저장했어요. 각 서비스의 회원 목록에도 반영됩니다.",
       );
       setVersion((v) => v + 1);
+      onServicesChanged?.();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -364,6 +366,9 @@ export default function CoachAdminPage({
       {loading && <p role="status">최신 기록을 확인하고 있어요.</p>}
       {tab === "members" && admin && (
         <>
+          <Suspense fallback={<p>리뷰어 활동 현황을 불러오는 중...</p>}>
+            <ReviewerAdmin key={version} profiles={profiles} />
+          </Suspense>
           <MemberDirectory
             rows={rows}
             coaches={coaches}
@@ -372,9 +377,6 @@ export default function CoachAdminPage({
             onProfile={setProfileEditing}
             onDelete={setDeleting}
           />
-          <Suspense fallback={<p>리뷰어 활동 현황을 불러오는 중...</p>}>
-            <ReviewerAdmin key={version} profiles={profiles} />
-          </Suspense>
         </>
       )}
       {tab === "group" && profile && (
