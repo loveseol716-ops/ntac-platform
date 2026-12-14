@@ -1,0 +1,243 @@
+.reviewer-page,
+.reviewer-admin {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 20px 16px 104px;
+  color: #f4f6f4;
+}
+.reviewer-heading {
+  margin: 12px 0 22px;
+}
+.reviewer-eyebrow {
+  color: #9bc6aa;
+  font-size: 11px;
+  letter-spacing: .14em;
+  font-weight: 700;
+}
+.reviewer-heading h1 {
+  margin: 7px 0 8px;
+  font-size: clamp(26px, 7vw, 36px);
+}
+.reviewer-heading p:last-child,
+.reviewer-section-heading p,
+.reviewer-enroll-form p {
+  color: #aab4ad;
+  line-height: 1.6;
+  margin: 0;
+}
+.reviewer-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.reviewer-overview > div,
+.reviewer-section,
+.reviewer-enroll-form,
+.reviewer-admin-card {
+  background: #171c19;
+  border: 1px solid #2d3931;
+  border-radius: 18px;
+}
+.reviewer-overview > div {
+  display: grid;
+  gap: 6px;
+  padding: 15px;
+}
+.reviewer-overview span,
+.reviewer-week-copy small,
+.reviewer-admin-card small {
+  color: #9ba69e;
+  font-size: 12px;
+}
+.reviewer-overview strong {
+  font-size: 15px;
+}
+.reviewer-section {
+  padding: 18px 14px;
+  margin-top: 14px;
+}
+.reviewer-section-heading,
+.reviewer-admin-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.reviewer-section-heading h2 {
+  margin: 0 0 5px;
+  font-size: 18px;
+}
+.reviewer-section-heading > strong {
+  white-space: nowrap;
+  color: #c3e0cc;
+}
+.reviewer-week-list,
+.reviewer-post-list,
+.reviewer-admin-list {
+  display: grid;
+  gap: 9px;
+}
+.reviewer-week-card,
+.reviewer-post-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+  border-radius: 14px;
+  border: 1px solid #303a33;
+  background: #1d231f;
+}
+.reviewer-week-card.is-complete,
+.reviewer-post-card.is-complete {
+  border-color: #41634d;
+  background: #1b2b20;
+}
+.reviewer-week-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.reviewer-week-copy > span {
+  font-size: 13px;
+}
+.reviewer-primary-button,
+.reviewer-secondary-button {
+  border: 0;
+  border-radius: 11px;
+  min-height: 42px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.reviewer-primary-button {
+  color: #102016;
+  background: #a8d2b4;
+}
+.reviewer-secondary-button {
+  color: #c5d5ca;
+  background: #2d3931;
+}
+.reviewer-primary-button:disabled,
+.reviewer-secondary-button:disabled {
+  opacity: .48;
+  cursor: default;
+}
+.reviewer-footnote {
+  color: #aab4ad;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 12px 2px 0;
+}
+.reviewer-alert,
+.reviewer-notice {
+  border-radius: 12px;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+.reviewer-alert {
+  color: #ffd8d3;
+  background: #432b28;
+}
+.reviewer-notice {
+  color: #d5f1dd;
+  background: #20372a;
+}
+.reviewer-enroll-form {
+  padding: 18px;
+  margin: 16px 0;
+}
+.reviewer-enroll-form h3 {
+  margin: 0 0 5px;
+}
+.reviewer-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.reviewer-form-grid label {
+  display: grid;
+  gap: 6px;
+}
+.reviewer-form-grid input,
+.reviewer-form-grid select {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 8px;
+}
+.reviewer-admin-card {
+  padding: 16px;
+}
+.reviewer-admin-card-head > div:first-child {
+  display: grid;
+  gap: 5px;
+}
+.reviewer-admin-card-head > div:first-child > span {
+  color: #bac5bd;
+  font-size: 13px;
+}
+.reviewer-admin-progress {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+  white-space: nowrap;
+}
+.reviewer-admin-card details {
+  border-top: 1px solid #303a33;
+  padding-top: 11px;
+}
+.reviewer-admin-card summary {
+  cursor: pointer;
+  color: #c6d6cb;
+  font-size: 13px;
+}
+.reviewer-admin-weeks,
+.reviewer-admin-posts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.reviewer-admin-weeks span,
+.reviewer-admin-posts span {
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: #292f2b;
+  color: #adb7b0;
+  font-size: 11px;
+}
+.reviewer-admin-weeks span.is-complete,
+.reviewer-admin-posts span.is-complete {
+  background: #294231;
+  color: #d2eed9;
+}
+.reviewer-empty {
+  color: #aab4ad;
+}
+@media (max-width: 520px) {
+  .reviewer-week-card,
+  .reviewer-post-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .reviewer-primary-button,
+  .reviewer-secondary-button {
+    width: 100%;
+  }
+  .reviewer-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .reviewer-admin-card-head {
+    flex-direction: column;
+  }
+  .reviewer-admin-progress {
+    grid-template-columns: 1fr 1fr;
+    justify-items: start;
+  }
+}
