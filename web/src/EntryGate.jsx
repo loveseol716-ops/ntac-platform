@@ -9,13 +9,15 @@ import { supabase } from "./lib/supabase.js";
 import { loadWeeklyProgramsFromSupabase } from "./data/weeklyPrograms.js";
 import "./management/Management.css";
 const GroupMember = lazy(() => import("./groups/GroupMember.jsx"));
+const ReviewerMember = lazy(() => import("./ReviewerMember.jsx"));
 const App = lazy(() => import("./App.jsx"));
 const Management = lazy(() => import("./CoachAdminPage.jsx"));
-function availableViews(profile, ptMember, groupContext) {
+function availableViews(profile, ptMember, groupContext, reviewerEnrollment) {
   const views = [];
   if (["owner", "admin", "coach"].includes(profile?.role))
     views.push("management");
   if (profile?.ntac_enabled) views.push("ntac");
+  if (reviewerEnrollment?.active) views.push("reviewer");
   if (ptMember?.active) views.push("pt");
   if (groupContext?.member?.active || groupContext?.has_history)
     views.push("group");
@@ -26,6 +28,7 @@ export default function EntryGate() {
     [profile, setProfile] = useState(null),
     [ptMember, setPTMember] = useState(null),
     [groupContext, setGroupContext] = useState(null),
+    [reviewerEnrollment, setReviewerEnrollment] = useState(null),
     [groupError, setGroupError] = useState("");
   const [view, setView] = useState("welcome"),
     [mode, setMode] = useState(""),
@@ -65,6 +68,7 @@ export default function EntryGate() {
       setProfile(null);
       setPTMember(null);
       setGroupContext(null);
+      setReviewerEnrollment(null);
       setGroupError("");
       setMode("");
       return;
@@ -89,16 +93,24 @@ export default function EntryGate() {
         .maybeSingle();
       if (me) throw me;
       const { data: group, error: ge } = await supabase.rpc("group_bootstrap");
+      const { data: reviewer, error: re } = await supabase
+        .from("reviewer_enrollments")
+        .select("*")
+        .eq("user_id", session.user.id)
+        .eq("active", true)
+        .maybeSingle();
+      if (re) throw re;
       if (p.ntac_enabled || ["owner", "admin"].includes(p.role))
         await loadWeeklyProgramsFromSupabase();
       if (live) {
         setProfile(p);
         setPTMember(m);
         setGroupContext(group);
+        setReviewerEnrollment(reviewer);
         setGroupError(
           ge ? "그룹수업 정보를 불러오지 못했어요. 새로고침해 주세요." : "",
         );
-        const views = availableViews(p, m, group);
+        const views = availableViews(p, m, group, reviewer);
         const preferred = new URLSearchParams(location.search).has("class")
           ? "group"
           : localStorage.getItem(`ntac-service:${p.id}`);
@@ -206,12 +218,13 @@ export default function EntryGate() {
           <button onClick={logout}>로그아웃</button>
         </div>
       );
-    const views = availableViews(profile, ptMember, groupContext),
+    const views = availableViews(profile, ptMember, groupContext, reviewerEnrollment),
       labels = {
         management: ["owner", "admin"].includes(profile.role)
           ? "관리"
           : "담당 회원",
         ntac: views.includes("management") ? "나의 NTAC" : "NTAC",
+        reviewer: "리뷰어",
         pt: "나의 PT",
         group: "그룹수업",
       };
@@ -287,6 +300,7 @@ export default function EntryGate() {
           >
             {mode === "management" && <Management profile={profile} />}
             {mode === "ntac" && <App profile={profile} />}
+            {mode === "reviewer" && <ReviewerMember profile={profile} enrollment={reviewerEnrollment} />}
             {mode === "pt" && <PTMember profile={profile} embedded />}
             {mode === "group" && <GroupMember profile={profile} />}
           </Suspense>
