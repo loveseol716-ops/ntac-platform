@@ -37,8 +37,8 @@ alter table public.reviewer_weekly_attendance enable row level security;
 alter table public.reviewer_post_completions enable row level security;
 
 grant select, insert, update, delete on public.reviewer_enrollments to authenticated;
-grant select, insert, update, delete on public.reviewer_weekly_attendance to authenticated;
-grant select, insert, update, delete on public.reviewer_post_completions to authenticated;
+grant select, insert, update on public.reviewer_weekly_attendance to authenticated;
+grant select, insert, update on public.reviewer_post_completions to authenticated;
 
 create policy reviewer_enrollments_read
 on public.reviewer_enrollments for select to authenticated
@@ -74,7 +74,9 @@ using (
   auth.uid() = user_id
   and exists (
     select 1 from public.reviewer_enrollments e
-    where e.user_id = reviewer_weekly_attendance.user_id and e.active
+    where e.user_id = reviewer_weekly_attendance.user_id
+      and e.active
+      and current_date between e.starts_on and e.ends_on
   )
 )
 with check (
@@ -82,7 +84,9 @@ with check (
   and ((completed and marked_at is not null) or (not completed and marked_at is null))
   and exists (
     select 1 from public.reviewer_enrollments e
-    where e.user_id = reviewer_weekly_attendance.user_id and e.active
+    where e.user_id = reviewer_weekly_attendance.user_id
+      and e.active
+      and current_date between e.starts_on and e.ends_on
   )
 );
 
@@ -110,7 +114,9 @@ using (
   auth.uid() = user_id
   and exists (
     select 1 from public.reviewer_enrollments e
-    where e.user_id = reviewer_post_completions.user_id and e.active
+    where e.user_id = reviewer_post_completions.user_id
+      and e.active
+      and current_date between e.starts_on and e.ends_on
   )
 )
 with check (
@@ -118,7 +124,9 @@ with check (
   and ((completed and marked_at is not null) or (not completed and marked_at is null))
   and exists (
     select 1 from public.reviewer_enrollments e
-    where e.user_id = reviewer_post_completions.user_id and e.active
+    where e.user_id = reviewer_post_completions.user_id
+      and e.active
+      and current_date between e.starts_on and e.ends_on
   )
 );
 
