@@ -65,27 +65,44 @@ function ReviewerMember({ profile, enrollment }) {
   const postCount = posts.filter((row) => row.completed).length
 
   async function saveMark(table, keyName, keyValue, currentlyComplete) {
-    const key = `${table}-${keyValue}`
+    const key = table + '-' + keyValue
     setSaving(key)
     setError('')
     setNotice('')
-    const completed = !currentlyComplete
-    const { error: saveError } = await supabase.from(table).upsert({
-      user_id: profile.id,
-      [keyName]: keyValue,
-      completed,
-      marked_at: completed ? new Date().toISOString() : null,
-    }, { onConflict: `user_id,${keyName}` })
+
+    let saveError = null
+    if (currentlyComplete) {
+      const { data, error } = await supabase.from(table)
+        .update({ completed: false, marked_at: null })
+        .eq('user_id', profile.id)
+        .eq(keyName, keyValue)
+        .select(keyName)
+      saveError = error
+      if (!error && !data?.length) {
+        setError('완료 표시를 취소하지 못했어요. 활동 서비스가 활성 상태인지 확인해 주세요.')
+        setSaving('')
+        return
+      }
+    } else {
+      const { error } = await supabase.from(table).upsert({
+        user_id: profile.id,
+        [keyName]: keyValue,
+        completed: true,
+        marked_at: new Date().toISOString(),
+      }, { onConflict: 'user_id,' + keyName })
+      saveError = error
+    }
+
     if (saveError) {
       setError(saveError.message || '저장하지 못했어요. 다시 시도해 주세요.')
     } else {
       const { data, error: readError } = await supabase.from(table)
-        .select(`${keyName},completed,marked_at`)
+        .select(keyName + ',completed,marked_at')
         .eq('user_id', profile.id)
       if (readError) setError(readError.message || '저장된 기록을 확인하지 못했어요.')
       else if (table === 'reviewer_weekly_attendance') setAttendance(data || [])
       else setPosts(data || [])
-      setNotice(completed ? '완료로 기록했어요.' : '완료 표시를 취소했어요.')
+      setNotice(currentlyComplete ? '완료 표시를 취소했어요.' : '완료로 기록했어요.')
     }
     setSaving('')
   }

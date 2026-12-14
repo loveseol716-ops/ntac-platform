@@ -304,7 +304,9 @@ export default function CoachAdminPage({
                   ? "NTAC 관리"
                   : tab === "group"
                     ? "그룹수업 관리"
-                    : "운영 설정"}
+                    : tab === "reviewers"
+                      ? "리뷰어 활동 현황"
+                      : "운영 설정"}
           </h1>
           <p className="workspace-description">
             {tab === "members"
@@ -315,7 +317,9 @@ export default function CoachAdminPage({
                   ? "NTAC 회원의 프로그램과 훈련 리포트를 관리하세요."
                   : tab === "group"
                     ? "수업 참여와 추천 중량을 확인하고, 수업 후 기록을 남기세요."
-                    : "코치 계정과 관리자 권한을 설정하세요."}
+                    : tab === "reviewers"
+                      ? "리뷰어별 출석과 게시물 등록 진행 상황을 확인하세요."
+                      : "코치 계정과 관리자 권한을 설정하세요."}
           </p>
         </div>
         <div className="button-row">
@@ -333,6 +337,7 @@ export default function CoachAdminPage({
           ...(admin
             ? [
                 ["ntac", "NTAC 관리"],
+                ["reviewers", "리뷰어 활동"],
                 ["staff", "운영 설정"],
               ]
             : []),
@@ -365,19 +370,19 @@ export default function CoachAdminPage({
       )}
       {loading && <p role="status">최신 기록을 확인하고 있어요.</p>}
       {tab === "members" && admin && (
-        <>
-          <Suspense fallback={<p>리뷰어 활동 현황을 불러오는 중...</p>}>
-            <ReviewerAdmin key={version} profiles={profiles} />
-          </Suspense>
-          <MemberDirectory
-            rows={rows}
-            coaches={coaches}
-            loading={loading}
-            onAssign={edit}
-            onProfile={setProfileEditing}
-            onDelete={setDeleting}
-          />
-        </>
+        <MemberDirectory
+          rows={rows}
+          coaches={coaches}
+          loading={loading}
+          onAssign={edit}
+          onProfile={setProfileEditing}
+          onDelete={setDeleting}
+        />
+      )}
+      {tab === "reviewers" && admin && (
+        <Suspense fallback={<p>리뷰어 활동 현황을 불러오는 중...</p>}>
+          <ReviewerAdmin key={version} profiles={profiles} />
+        </Suspense>
       )}
       {tab === "group" && profile && (
         <Suspense fallback={<p>그룹수업을 불러오고 있어요.</p>}>
