@@ -12,6 +12,7 @@ export default function WallControl() {
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const [heartRateMembers, setHeartRateMembers] = useState([]);
   const now = useClassClock();
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState("");
@@ -63,6 +64,15 @@ export default function WallControl() {
     });
     return () => { live = false; };
   }, [wall, linksVersion]);
+  useEffect(() => {
+    if (!wall) { setHeartRateMembers([]); return; }
+    let active = true;
+    setHeartRateMembers([]);
+    rpc("group_admin_heart_rates", { wid: wall }).then((members) => {
+      if (active) setHeartRateMembers(members);
+    }).catch((e) => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [wall, walls]);
   async function act(fn) {
     if (lock.current) return;
     lock.current = true;
@@ -177,6 +187,44 @@ export default function WallControl() {
               )}
             </div>
           )}
+          <fieldset disabled={busy} className="g-panel">
+            <legend>TV 2 · 심박수 표시 관리</legend>
+            <label>
+              표시 범위
+              <select
+                value={!currentWall?.heart_rate_enabled ? "off" : currentWall?.heart_rate_outside_class ? "outside_class" : "class_only"}
+                onChange={(e) => {
+                  const mode = e.target.value;
+                  act(async () => {
+                    await rpc("group_control_heart_rates", { wid: wall, mode });
+                    setMessage("심박수 표시 설정을 변경했어요.");
+                  });
+                }}
+              >
+                <option value="class_only">수업 중에만 표시</option>
+                <option value="outside_class">수업 외 공유도 허용</option>
+                <option value="off">전체 심박수 숨김</option>
+              </select>
+            </label>
+            <p className="g-muted">회원이 워치를 계속 켜두어도 이 설정이 우선 적용돼요. 숨긴 회원은 다시 표시할 때까지 다음 수업에서도 숨겨져요.</p>
+            <button onClick={() => act(async () => {
+              await rpc("group_control_heart_rates", { wid: wall, mode: "off" });
+              setMessage("전체 심박수를 숨겼어요.");
+            })}>전체 심박수 숨기기</button>
+            <details>
+              <summary>회원별 표시 관리</summary>
+              {heartRateMembers.length ? heartRateMembers.map((member) => {
+                const hidden = currentWall?.heart_rate_hidden_members?.includes(member.id);
+                return <div key={member.id} className="g-actions">
+                  <span>{member.name} · {hidden ? "숨김" : "표시 허용"}</span>
+                  <button onClick={() => act(async () => {
+                    await rpc("group_control_heart_rates", { wid: wall, member_id: member.id, hidden: !hidden });
+                    setMessage(hidden ? "회원 심박수 표시를 허용했어요." : "회원 심박수를 숨겼어요.");
+                  })}>{hidden ? "다시 표시" : "숨기기"}</button>
+                </div>;
+              }) : <p className="g-muted">심박수 공유를 설정한 회원이 없어요.</p>}
+            </details>
+          </fieldset>
           <label>
             송출할 수업
             <select value={selectedClass} onChange={(event) => setClassId(event.target.value)}>
