@@ -298,7 +298,12 @@ export default function EntryGate() {
           <Suspense
             fallback={<p className="center-state">화면을 불러오는 중...</p>}
           >
-            {mode === "management" && <Management profile={profile} />}
+            {mode === "management" && (
+              <Management
+                profile={profile}
+                onServicesChanged={() => setRefresh((v) => v + 1)}
+              />
+            )}
             {mode === "ntac" && <App profile={profile} />}
             {mode === "reviewer" && <ReviewerMember profile={profile} enrollment={reviewerEnrollment} />}
             {mode === "pt" && <PTMember profile={profile} embedded />}
