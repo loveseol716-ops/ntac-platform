@@ -224,7 +224,7 @@ export default function EntryGate() {
           ? "관리"
           : "담당 회원",
         ntac: views.includes("management") ? "나의 NTAC" : "NTAC",
-        reviewer: "리뷰어",
+        reviewer: "활동 현황판",
         pt: "나의 PT",
         group: "그룹수업",
       };
