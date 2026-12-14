@@ -808,3 +808,26 @@ summary:focus-visible {
   background: #321e20;
 }
 .manage .account-delete-email { overflow-wrap: anywhere; }
+
+
+.reviewer-service-fields {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  margin: 14px 0;
+  border: 1px solid var(--line, #35423d);
+  border-radius: 12px;
+  background: #0b3d2e12;
+}
+.manage .reviewer-service-fields label {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+.manage .reviewer-service-fields input,
+.manage .reviewer-service-fields select {
+  width: 100%;
+}
+.reviewer-service-fields p {
+  margin: 0;
+}

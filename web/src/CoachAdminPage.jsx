@@ -14,6 +14,7 @@ import { currentBalance } from "./pt/passes.js";
 import PTAdmin from "./pt/PTAdmin.jsx";
 import CoachCalendar from "./pt/CoachCalendar.jsx";
 import "./management/Management.css";
+import { REVIEWER_PROGRAMS } from "./reviewerProgress.js";
 const GroupAdmin = lazy(() => import("./groups/GroupAdmin.jsx"));
 const WeeklyProgramAdmin = lazy(() => import("./WeeklyProgramAdmin.jsx"));
 const PersonalProgramAdmin = lazy(() => import("./PersonalProgramAdmin.jsx"));
@@ -22,6 +23,8 @@ const WeeklyAthleteReportAdmin = lazy(
 );
 const CommunityAdmin = lazy(() => import("./CommunityAdmin.jsx"));
 const ReviewerAdmin = lazy(() => import("./ReviewerAdmin.jsx"));
+const DEFAULT_REVIEWER_START = "2027-01-04";
+const DEFAULT_REVIEWER_END = "2027-03-28";
 const AdminAccessManagement = lazy(() => import("./AdminAccessManagement.jsx"));
 const isStaff = (p) => ["owner", "admin", "coach"].includes(p?.role);
 function getPTStats(member, packages, sessions) {
@@ -77,6 +80,7 @@ export default function CoachAdminPage({
   const [profiles, setProfiles] = useState([]),
     [members, setMembers] = useState([]),
     [groupMembers, setGroupMembers] = useState([]),
+    [reviewerEnrollments, setReviewerEnrollments] = useState([]),
     [packages, setPackages] = useState([]),
     [sessions, setSessions] = useState([]);
   const [deleting, setDeleting] = useState(null);
@@ -112,7 +116,7 @@ export default function CoachAdminPage({
         );
       }
       if (!isStaff(p)) throw Error("관리 권한이 없습니다.");
-      const [ps, ms, pk, ss, gs] = await Promise.all([
+      const [ps, ms, pk, ss, gs, rs] = await Promise.all([
         checked(
           supabase
             .from("profiles")
@@ -135,12 +139,16 @@ export default function CoachAdminPage({
         ["owner", "admin"].includes(p.role)
           ? checked(supabase.from("group_members").select("user_id,active"))
           : Promise.resolve([]),
+        ["owner", "admin"].includes(p.role)
+          ? checked(supabase.from("reviewer_enrollments").select("*"))
+          : Promise.resolve([]),
       ]);
       if (live) {
         setProfile(p);
         setProfiles(ps);
         setMembers(ms);
         setGroupMembers(gs);
+        setReviewerEnrollments(rs);
         setPackages(pk);
         setSessions(ss);
       }
@@ -176,11 +184,12 @@ export default function CoachAdminPage({
             p,
             m,
             groupMembers.find((g) => g.user_id === p.id),
+            reviewerEnrollments.find((r) => r.user_id === p.id),
           ),
           stats: m ? getPTStats(m, packages, sessions) : null,
         };
       }),
-    [profiles, members, packages, sessions, groupMembers],
+    [profiles, members, packages, sessions, groupMembers, reviewerEnrollments],
   );
   const filtered = rows.filter(({ p, m }) => {
     if (tab === "pt" && !m?.active) return false;
@@ -205,6 +214,7 @@ export default function CoachAdminPage({
       p,
       m,
       groupMembers.find((g) => g.user_id === p.id),
+      reviewerEnrollments.find((r) => r.user_id === p.id),
     );
     setEditing({ ...p, expected_state: state });
     setService(state);
@@ -220,11 +230,15 @@ export default function CoachAdminPage({
     setError("");
     try {
       await checked(
-        supabase.rpc("set_member_services_v3", {
+        supabase.rpc("set_member_services_v4", {
           target_id: editing.id,
           enable_ntac: service.ntac,
           enable_pt: service.pt,
           enable_group: service.group,
+          enable_reviewer: service.reviewer,
+          reviewer_program_id: service.reviewer_program_id || REVIEWER_PROGRAMS[0].id,
+          reviewer_starts_on: service.reviewer_starts_on || DEFAULT_REVIEWER_START,
+          reviewer_ends_on: service.reviewer_ends_on || DEFAULT_REVIEWER_END,
           expected_state: editing.expected_state,
           ntac_coach_id: coach || null,
           pt_coach_id: ptCoach || null,
@@ -349,14 +363,19 @@ export default function CoachAdminPage({
       )}
       {loading && <p role="status">최신 기록을 확인하고 있어요.</p>}
       {tab === "members" && admin && (
-        <MemberDirectory
-          rows={rows}
-          coaches={coaches}
-          loading={loading}
-          onAssign={edit}
-          onProfile={setProfileEditing}
-          onDelete={setDeleting}
-        />
+        <>
+          <MemberDirectory
+            rows={rows}
+            coaches={coaches}
+            loading={loading}
+            onAssign={edit}
+            onProfile={setProfileEditing}
+            onDelete={setDeleting}
+          />
+          <Suspense fallback={<p>리뷰어 활동 현황을 불러오는 중...</p>}>
+            <ReviewerAdmin key={version} profiles={profiles} />
+          </Suspense>
+        </>
       )}
       {tab === "group" && profile && (
         <Suspense fallback={<p>그룹수업을 불러오고 있어요.</p>}>
@@ -391,7 +410,6 @@ export default function CoachAdminPage({
             ["personal", "개인 프로그램"],
             ["reports", "주간 리포트"],
             ["community", "커뮤니티"],
-            ["reviewers", "공식 리뷰어"],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -541,7 +559,6 @@ export default function CoachAdminPage({
               {ntacTab === "personal" && <PersonalProgramAdmin />}
               {ntacTab === "reports" && <WeeklyAthleteReportAdmin />}
               {ntacTab === "community" && <CommunityAdmin />}
-              {ntacTab === "reviewers" && <ReviewerAdmin profiles={profiles} />}
             </Suspense>
           </div>
         </section>
@@ -691,8 +708,15 @@ export default function CoachAdminPage({
                     <input
                       type="checkbox"
                       checked={service[s.id]}
+                      disabled={busy || (s.id === "group" && service.reviewer)}
                       onChange={(e) =>
-                        setService({ ...service, [s.id]: e.target.checked })
+                        setService((current) => ({
+                          ...current,
+                          [s.id]: e.target.checked,
+                          ...(s.id === "reviewer" && e.target.checked
+                            ? { group: true }
+                            : {}),
+                        }))
                       }
                     />
                     <span>
@@ -702,6 +726,48 @@ export default function CoachAdminPage({
                   </label>
                 ))}
               </div>
+              {service.reviewer && (
+                <div className="reviewer-service-fields">
+                  <label>
+                    리뷰어 참여 프로그램
+                    <select
+                      required
+                      value={service.reviewer_program_id || REVIEWER_PROGRAMS[0].id}
+                      onChange={(e) =>
+                        setService({ ...service, reviewer_program_id: e.target.value })
+                      }
+                    >
+                      {REVIEWER_PROGRAMS.map((program) => (
+                        <option key={program.id} value={program.id}>{program.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    리뷰어 활동 시작일
+                    <input
+                      type="date"
+                      required
+                      value={service.reviewer_starts_on || DEFAULT_REVIEWER_START}
+                      onChange={(e) =>
+                        setService({ ...service, reviewer_starts_on: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    리뷰어 활동 종료일
+                    <input
+                      type="date"
+                      required
+                      min={service.reviewer_starts_on || DEFAULT_REVIEWER_START}
+                      value={service.reviewer_ends_on || DEFAULT_REVIEWER_END}
+                      onChange={(e) =>
+                        setService({ ...service, reviewer_ends_on: e.target.value })
+                      }
+                    />
+                  </label>
+                  <p className="muted">공식 리뷰어를 선택하면 그룹수업 이용도 자동으로 활성화됩니다.</p>
+                </div>
+              )}
               <label>
                 NTAC 담당 코치
                 <select
