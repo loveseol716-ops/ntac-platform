@@ -21,6 +21,7 @@ const WeeklyAthleteReportAdmin = lazy(
   () => import("./WeeklyAthleteReportAdmin.jsx"),
 );
 const CommunityAdmin = lazy(() => import("./CommunityAdmin.jsx"));
+const ReviewerAdmin = lazy(() => import("./ReviewerAdmin.jsx"));
 const AdminAccessManagement = lazy(() => import("./AdminAccessManagement.jsx"));
 const isStaff = (p) => ["owner", "admin", "coach"].includes(p?.role);
 function getPTStats(member, packages, sessions) {
@@ -390,6 +391,7 @@ export default function CoachAdminPage({
             ["personal", "개인 프로그램"],
             ["reports", "주간 리포트"],
             ["community", "커뮤니티"],
+            ["reviewers", "공식 리뷰어"],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -539,6 +541,7 @@ export default function CoachAdminPage({
               {ntacTab === "personal" && <PersonalProgramAdmin />}
               {ntacTab === "reports" && <WeeklyAthleteReportAdmin />}
               {ntacTab === "community" && <CommunityAdmin />}
+              {ntacTab === "reviewers" && <ReviewerAdmin profiles={profiles} />}
             </Suspense>
           </div>
         </section>
