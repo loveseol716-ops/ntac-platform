@@ -177,6 +177,7 @@ export function RecordEditor({
   recommendationOnly = false,
   busy,
   error,
+  requiredCompletion = false,
   onSave,
   onClose,
 }) {
@@ -193,6 +194,29 @@ export function RecordEditor({
       [mid]: { ...prev[mid], [key]: nullableNumber(value) },
     }));
   const save = (status, finalized = p.finalized) => {
+    if (status === "completed" && requiredCompletion) {
+      const hasWeightRecord = c.movements.some((movement) => {
+        if (movement.kind !== "weight") return false;
+        const result = results[movement.id] || {};
+        const hasSingleWeight =
+          result.weight !== null &&
+          result.weight !== undefined &&
+          String(result.weight) !== "" &&
+          Number.isFinite(Number(result.weight));
+        const hasSetWeight = (result.sets || []).some(
+          (set) =>
+            set.weight !== null &&
+            set.weight !== undefined &&
+            String(set.weight) !== "" &&
+            Number.isFinite(Number(set.weight)),
+        );
+        return hasSingleWeight || hasSetWeight;
+      });
+      if (!hasWeightRecord) {
+        setValidation("실제로 수행한 중량을 하나 이상 입력해 주세요.");
+        return;
+      }
+    }
     if (manager && recommendationOnly) {
       const payload = { difficulty };
       if (Object.keys(overrides).length) {
@@ -440,16 +464,18 @@ export function RecordEditor({
             </button>
           ) : (
             <>
-              <button onClick={() => save(p.status)}>임시 저장</button>
+              {!requiredCompletion && (
+                <button onClick={() => save(p.status)}>임시 저장</button>
+              )}
               <button className="g-primary" onClick={() => save("completed")}>
-                기록 저장 · 완료
+                {requiredCompletion ? "중량 기록 입력 · 완료" : "기록 저장 · 완료"}
               </button>
-              {manager && (
+              {!requiredCompletion && manager && (
                 <button onClick={() => save("completed", true)}>
                   완료 · 기록 확정
                 </button>
               )}
-              {manager && p.finalized && (
+              {!requiredCompletion && manager && p.finalized && (
                 <button onClick={() => save(p.status, false)}>확정 해제</button>
               )}
             </>

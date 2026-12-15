@@ -43,8 +43,12 @@ export default function GroupDisplay({ token }) {
           .rpc("group_live_display", { display_token: token })
           .abortSignal(controller.signal);
         if (error) throw error;
+        const { data: recordReminder } = await client.rpc(
+          "group_record_reminder",
+          { display_token: token },
+        );
         if (live) {
-          setData(data);
+          setData({ ...data, record_reminder: recordReminder });
           const received = Date.now();
           lastSuccess = received;
           setUpdated(received);
@@ -101,6 +105,17 @@ export default function GroupDisplay({ token }) {
           <span>{data?.wall || "GROUP TRAINING"}</span>
         </div>
       </header>
+      {data?.record_reminder?.pending_count > 0 && (
+        <section className="tv-record-reminder" role="alert">
+          <strong>운동 기록을 입력해 주세요</strong>
+          <span>
+            {data.record_reminder.title} · 미입력 {data.record_reminder.pending_count}명
+            {data.record_reminder.phase === "closing"
+              ? " · 수업 종료 5분 전"
+              : " · 다음 수업 시작 전까지"}
+          </span>
+        </section>
+      )}
       {error && (
         <div className="tv-warning" role="alert">
           {stale

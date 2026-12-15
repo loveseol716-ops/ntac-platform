@@ -1921,3 +1921,7 @@
 .g-pace-targets { display: grid; gap: .75rem; }
 .g-pace-targets p { margin: 0 0 .25rem; }
 .g-pace-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25em .5em; }
+
+
+/* Record completion prompts */
+.tv-record-reminder{display:flex;align-items:center;justify-content:center;gap:1.5rem;padding:1rem 2rem;background:#f2c14e;color:#122015;text-align:center;z-index:5}.tv-record-reminder strong{font-size:clamp(1.1rem,2vw,2rem);letter-spacing:.02em}.tv-record-reminder span{font-size:clamp(.95rem,1.4vw,1.4rem);font-weight:700}.g-record-gate{margin:1rem 0;padding:1rem 1.1rem;border:1px solid #d7a934;border-radius:14px;background:#fff8e2;color:#263328}.g-record-gate strong{font-size:1.05rem}.g-record-gate p{margin:.35rem 0 0;color:#48554b}

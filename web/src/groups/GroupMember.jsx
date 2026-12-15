@@ -45,7 +45,8 @@ export default function GroupMember({ profile }) {
     [exercises, setExercises] = useState([]),
     [records, setRecords] = useState([]),
     [membership, setMembership] = useState(null),
-    [weeks, setWeeks] = useState([]);
+    [weeks, setWeeks] = useState([]),
+    [pendingRecords, setPendingRecords] = useState([]);
   const [selected, setSelected] = useState(
       new URLSearchParams(location.search).get("class"),
     ),
@@ -57,6 +58,25 @@ export default function GroupMember({ profile }) {
     [loading, setLoading] = useState(true),
     [version, setVersion] = useState(0);
   const lock = useRef(false);
+  const refreshPendingRecords = useCallback(async () => {
+    const rows = await rpc("group_my_pending_records");
+    setPendingRecords(Array.isArray(rows) ? rows : []);
+  }, []);
+  useEffect(() => {
+    let live = true;
+    const refresh = () =>
+      rpc("group_my_pending_records")
+        .then((rows) => live && setPendingRecords(Array.isArray(rows) ? rows : []))
+        .catch(() => {});
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [profile.id]);
   useEffect(() => {
     if (day < minDay) setDay(minDay);
   }, [day, minDay]);
@@ -149,6 +169,7 @@ export default function GroupMember({ profile }) {
     setMessage("");
     try {
       await fn();
+      await refreshPendingRecords();
       await refreshDetail();
       setVersion((v) => v + 1);
       setMessage(msg);
@@ -163,6 +184,24 @@ export default function GroupMember({ profile }) {
   }
   const c = timedClass(detail?.class, now),
     p = detail?.participants.find((p) => p.user_id === profile.id);
+  const pendingRecord = pendingRecords[0] || null;
+  const mandatoryRecord = !!pendingRecord;
+  useEffect(() => {
+    if (!pendingRecord) return;
+    setTab("today");
+    setSelected(pendingRecord.class_id);
+    setEditing(null);
+  }, [pendingRecord?.class_id]);
+  useEffect(() => {
+    if (
+      mandatoryRecord &&
+      pendingRecord?.class_id === selected &&
+      p &&
+      !editing
+    ) {
+      setEditing(p);
+    }
+  }, [mandatoryRecord, pendingRecord?.class_id, selected, p?.id, p?.revision, editing]);
   const canEdit =
     p &&
     !p.finalized &&
@@ -170,6 +209,7 @@ export default function GroupMember({ profile }) {
     (!c?.ended_at || now < new Date(c.ended_at).getTime() + 86400000) &&
     ["active", "completed"].includes(p.status);
   const openTab = (next) => {
+    if (mandatoryRecord) return;
     setTab(next);
     setSelected(null);
     setEditing(null);
@@ -194,6 +234,7 @@ export default function GroupMember({ profile }) {
             className={tab === k ? "selected" : ""}
             aria-current={tab === k ? "page" : undefined}
             onClick={() => openTab(k)}
+            disabled={mandatoryRecord}
           >
             {v}
           </button>
@@ -220,7 +261,7 @@ export default function GroupMember({ profile }) {
       )}
       {selected ? (
         <>
-          <button
+          {!mandatoryRecord && <button
             className="g-back"
             onClick={() => {
               setSelected(null);
@@ -228,7 +269,15 @@ export default function GroupMember({ profile }) {
             }}
           >
             ← 목록으로
-          </button>
+          </button>}
+          {mandatoryRecord && pendingRecord.class_id === selected && (
+            <section className="g-record-gate" role="alert">
+              <strong>수업 기록이 남아 있어요</strong>
+              <p>
+                {pendingRecord.title} 기록을 완료하면 그룹 수업 메뉴를 계속 이용할 수 있어요.
+              </p>
+            </section>
+          )}
           {c && (
             <>
               <div className="g-heading">
@@ -358,7 +407,7 @@ export default function GroupMember({ profile }) {
               /></details>
               <Program c={c} exercises={exercises} />
               {c.class_type_id === "gentle_sweat" && <MySweatPaces classId={c.id} description={c.description} />}
-              {editing && p && (quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && setEditing(null)} onSave={async (entries) => {
+              {editing && p && (quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && !mandatoryRecord && setEditing(null)} onSave={async (entries) => {
                 if (await act(() => rpc("group_save_last_sets", {pid:editing.id,expected_revision:editing.revision,entries}), "마지막 세트 기록을 저장했어요.")) setEditing(null);
               }} /> : <RecordEditor
                   participant={editing}
@@ -366,7 +415,8 @@ export default function GroupMember({ profile }) {
                   exercises={exercises}
                   busy={busy}
                   error={error}
-                  onClose={() => !busy && setEditing(null)}
+                  requiredCompletion={mandatoryRecord}
+                  onClose={() => !busy && !mandatoryRecord && setEditing(null)}
                   onSave={async (payload) => {
                     if (
                       await act(
