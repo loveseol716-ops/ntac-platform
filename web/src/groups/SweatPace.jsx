@@ -71,8 +71,9 @@ export function SweatPaceSettings() {
           const saved = records[machine];
           const draft = drafts[machine] || {};
           const tt = draft.tt ?? (saved?.source === "tt" ? formatPace(saved.seconds * factor) : "");
-          const estimate = saved && saved.source !== "tt"
-            ? formatPace(saved.source === "estimated" && factor === 4 ? saved.seconds * 1.07 : saved.seconds)
+          const thresholdSource = ["tt", "estimated"].includes(saved?.source) && factor === 4;
+          const estimate = saved && (thresholdSource || saved.source !== "tt")
+            ? formatPace(thresholdSource ? saved.seconds * 1.07 : saved.seconds)
             : null;
           return <section key={machine} style={{ marginBottom: "1rem" }}>
             <label style={{ display: "block" }}>{machine} · {factor === 4 ? test + " 실측 완주 시간" : test + " 페이스 " + unit}
@@ -80,7 +81,7 @@ export function SweatPaceSettings() {
                 onChange={(e) => change(machine, { tt: e.target.value })} />
             </label>
             {estimate && <small className="muted" style={{ display: "block" }}>
-              {saved.source === "steady" || factor === 1 ? "기존 페이스" : "저장된 역치 추정"} {estimate} {unit}
+              {saved.source === "questionnaire" ? "임시 출발 페이스" : thresholdSource ? "역치 추정" : "기존 페이스"} {estimate} {unit}
             </small>}
             {factor === 4 && !tt.trim() && <>
               <button type="button" aria-expanded={Boolean(draft.open)}
@@ -111,6 +112,60 @@ export function SweatPaceSettings() {
           </section>;
         })}
         <button className="primary full">페이스 기록 저장</button>
+      </fieldset>
+    </form>}
+    {feedback && <p role="status">{feedback}</p>}
+  </details>;
+}
+
+export function AdminSweatThresholdSettings({ memberId }) {
+  const [paces, setPaces] = useState(null);
+  const [feedback, setFeedback] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    rpc("group_admin_sweat_thresholds", { member_id: memberId }).then((data) => {
+      if (live) setPaces(Object.fromEntries(Object.entries(data).map(([machine, seconds]) =>
+        [machine, formatPace(seconds)])));
+    }).catch((error) => {
+      if (live) setFeedback(error.message);
+    });
+    return () => { live = false; };
+  }, [memberId]);
+
+  async function save(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setFeedback("");
+    try {
+      const records = Object.entries(paces).filter(([, pace]) => pace.trim()).map(([machine, pace]) => {
+        const seconds = parseTime(pace, machine);
+        if (seconds < 30 || seconds > 1200) throw new Error(machine + " 페이스는 0:30~20:00으로 입력해 주세요.");
+        return { machine, seconds };
+      });
+      await rpc("group_admin_save_sweat_thresholds", { member_id: memberId, records });
+      setFeedback("코치 역치 페이스를 저장했어요.");
+    } catch (error) {
+      setFeedback(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <details className="profile-settings">
+    <summary>젠틀 스웻 · 코치 역치 페이스</summary>
+    <p className="muted">입력한 값이 해당 장비 추천에 우선 적용돼요. 비우고 저장하면 회원 기록 기준으로 돌아가요.</p>
+    {paces && <form onSubmit={save}>
+      <fieldset disabled={busy}>
+        {machines.filter(([, , , factor]) => factor === 4).map(([machine, unit]) =>
+          <label key={machine}>{machine} {unit}
+            <input value={paces[machine] || ""} placeholder="예: 2:05"
+              onChange={(event) => setPaces({ ...paces, [machine]: event.target.value })} />
+          </label>
+        )}
+        <button className="primary full">역치 페이스 저장</button>
       </fieldset>
     </form>}
     {feedback && <p role="status">{feedback}</p>}
@@ -151,7 +206,8 @@ export function PaceTargets({ targets, tv = false }) {
             {seconds && <small>{unit}{machine === "트레드밀" ? ` · ${(3600 / (high || seconds)).toFixed(1)}${high > seconds ? `–${(3600 / seconds).toFixed(1)}` : ""} km/h` : ""}</small>}
             {source === "steady" && <small>임시 페이스</small>}
             {source === "estimated" && <small>추산 TT 기준</small>}
-            {source === "questionnaire" && <small>역치 추정</small>}
+            {source === "questionnaire" && <small>임시 출발 페이스</small>}
+            {source === "coach" && <small>코치 설정 역치</small>}
           </div>;
         })}
       </div>;
