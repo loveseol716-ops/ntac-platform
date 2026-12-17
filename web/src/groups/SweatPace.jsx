@@ -48,6 +48,9 @@ export function SweatPaceSettings() {
         } else if (record.pace.trim()) {
           const seconds = parseTime(record.pace, machine) / benchmarkFactor(machine, record.source);
           rows.push({ machine, seconds, source: record.source });
+        } else if (record.previous?.pace) {
+          const { pace, source } = record.previous;
+          rows.push({ machine, seconds: parseTime(pace, machine) / benchmarkFactor(machine, source), source });
         }
       }
       await rpc("group_save_sweat_paces", { records: rows });
@@ -69,6 +72,15 @@ export function SweatPaceSettings() {
           const record = records[machine] || {};
           const source = record.source || "tt";
           return <div className="g-fields" key={machine}>
+            {factor === 4 && <button type="button" className="g-secondary" onClick={() => change(machine, {
+              source: source === "questionnaire" ? "tt" : "questionnaire",
+              pace: "", distance: "", time: "", effort: "",
+              previous: record.previous || { pace: record.pace || "", source },
+              ...(record.previous?.source === (source === "questionnaire" ? "tt" : "questionnaire")
+                ? { pace: record.previous.pace, previous: null } : {}),
+            })}>
+              {source === "questionnaire" ? machine + " TT 입력으로 돌아가기" : machine + " TT가 없어요 · 질문 2개"}
+            </button>}
             <label>{machine} 기준<select value={source} onChange={(e) => {
               const nextSource = e.target.value;
               const reset = ["steady", "questionnaire"].includes(source) || nextSource === "questionnaire";
