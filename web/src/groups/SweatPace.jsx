@@ -3,31 +3,31 @@ import { rpc } from "./api.js";
 
 const machines = [["RowErg", "/500m", "2,000m", 4], ["SkiErg", "/500m", "2,000m", 4], ["BikeErg", "/1,000m", "4,000m", 4], ["트레드밀", "/km", "30분 TT 평균", 1]];
 
-function benchmarkFactor(machine, source) {
-  if (source === "steady" || source === "questionnaire") return 1;
-  return machines.find(([name]) => name === machine)?.[3] ?? 1;
+function parseTime(value, machine) {
+  const match = /^(\d{1,2}):([0-5]\d)$/.exec(value.trim());
+  if (!match) throw new Error(machine + " 기록을 분:초로 입력해 주세요.");
+  return Number(match[1]) * 60 + Number(match[2]);
 }
 
 export function SweatPaceSettings() {
   const [records, setRecords] = useState(null);
+  const [drafts, setDrafts] = useState({});
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     let live = true;
     rpc("group_my_sweat_paces").then((data) => {
-      if (live) setRecords(Object.fromEntries(data.map(({ machine, seconds, source }) =>
-        [machine, { pace: formatPace(seconds * benchmarkFactor(machine, source)), source }])));
+      if (live) setRecords(Object.fromEntries(data.map((record) => [record.machine, record])));
     }).catch((e) => { if (live) setFeedback(e.message); });
     return () => { live = false; };
   }, []);
+
   function change(machine, patch) {
-    setRecords((r) => ({ ...r, [machine]: { pace: "", source: "tt", ...r[machine], ...patch } }));
+    setDrafts((current) => ({ ...current, [machine]: { ...current[machine], ...patch } }));
+    setFeedback("");
   }
-  function parseTime(value, machine) {
-    const match = /^(\d{1,2}):([0-5]\d)$/.exec(value.trim());
-    if (!match) throw new Error(machine + " 기록을 분:초로 입력해 주세요.");
-    return Number(match[1]) * 60 + Number(match[2]);
-  }
+
   async function save(event) {
     event.preventDefault();
     if (busy) return;
@@ -35,27 +35,26 @@ export function SweatPaceSettings() {
     setFeedback("");
     try {
       const rows = [];
-      for (const [machine, record] of Object.entries(records)) {
-        if (record.source === "questionnaire" && (record.distance || record.time || record.effort)) {
-          if (!record.distance || !record.time || !record.effort)
+      for (const [machine, , , factor] of machines) {
+        const draft = drafts[machine] || {};
+        if (draft.tt?.trim()) {
+          rows.push({ machine, seconds: parseTime(draft.tt, machine) / factor, source: "tt" });
+        } else if (draft.open && (draft.distance || draft.time || draft.effort)) {
+          if (!draft.distance || !draft.time?.trim() || !draft.effort)
             throw new Error(machine + " 질문 두 개에 답해 주세요.");
-          if (record.effort === "max")
-            throw new Error(machine + " 전력 기록만으로는 추정이 어려워요. 일정하게 탄 기록이나 TT를 입력해 주세요.");
+          if (draft.effort === "max")
+            throw new Error(machine + "에서 여유를 남기고 탄 기록을 입력해 주세요.");
           const splitDistance = machine === "BikeErg" ? 1000 : 500;
-          const pace = parseTime(record.time, machine) * splitDistance / Number(record.distance);
-          const seconds = Math.round(pace * (record.effort === "hard" ? 1.07 : 1));
+          const pace = parseTime(draft.time, machine) * splitDistance / Number(draft.distance);
+          const seconds = Math.round(pace * (draft.effort === "hard" ? 1.07 : 1));
           rows.push({ machine, seconds, source: "questionnaire" });
-        } else if (record.pace.trim()) {
-          const seconds = parseTime(record.pace, machine) / benchmarkFactor(machine, record.source);
-          rows.push({ machine, seconds, source: record.source });
-        } else if (record.previous?.pace) {
-          const { pace, source } = record.previous;
-          rows.push({ machine, seconds: parseTime(pace, machine) / benchmarkFactor(machine, source), source });
+        } else if (records[machine] && draft.tt === undefined) {
+          rows.push(records[machine]);
         }
       }
       await rpc("group_save_sweat_paces", { records: rows });
-      setRecords(Object.fromEntries(rows.map(({ machine, seconds, source }) =>
-        [machine, { pace: formatPace(seconds * benchmarkFactor(machine, source)), source }])));
+      setRecords(Object.fromEntries(rows.map((record) => [record.machine, record])));
+      setDrafts({});
       setFeedback("페이스 기록을 저장했어요.");
     } catch (e) {
       setFeedback(e.message);
@@ -63,53 +62,53 @@ export function SweatPaceSettings() {
       setBusy(false);
     }
   }
+
   return <details className="profile-settings">
     <summary>젠틀 스웻 페이스 기록</summary>
-    <p className="muted">장비별 TT를 입력하세요. ERG TT가 없다면 짧게 탄 기록과 체감으로 역치 페이스를 추정할 수 있어요.</p>
     {records && <form onSubmit={save}>
       <fieldset disabled={busy}>
         {machines.map(([machine, unit, test, factor]) => {
-          const record = records[machine] || {};
-          const source = record.source || "tt";
-          return <div className="g-fields" key={machine}>
-            {factor === 4 && <button type="button" className="g-secondary" onClick={() => change(machine, {
-              source: source === "questionnaire" ? "tt" : "questionnaire",
-              pace: "", distance: "", time: "", effort: "",
-              previous: record.previous || { pace: record.pace || "", source },
-              ...(record.previous?.source === (source === "questionnaire" ? "tt" : "questionnaire")
-                ? { pace: record.previous.pace, previous: null } : {}),
-            })}>
-              {source === "questionnaire" ? machine + " TT 입력으로 돌아가기" : machine + " TT가 없어요 · 질문 2개"}
-            </button>}
-            <label>{machine} 기준<select value={source} onChange={(e) => {
-              const nextSource = e.target.value;
-              const reset = ["steady", "questionnaire"].includes(source) || nextSource === "questionnaire";
-              change(machine, { source: nextSource, distance: "", time: "", effort: "",
-                ...(reset ? { pace: "" } : {}) });
-            }}>
-              <option value="tt">실측 TT</option>
-              <option value="estimated">추산 TT</option>
-              {factor === 4 && <option value="questionnaire">TT 없음 · 질문으로 추정</option>}
-              {source === "steady" && <option value="steady">기존 임시 페이스</option>}
-            </select></label>
-            {source === "questionnaire" ? <>
-              <label>최근에 어느 거리를 탔나요?<select value={record.distance || ""} onChange={(e) => change(machine, { distance: e.target.value })}>
-                <option value="">거리 선택</option>
-                <option value="500">500m</option>
-                <option value="1000">1,000m</option>
-              </select></label>
-              <label>그 거리의 완주 시간<input value={record.time || ""} placeholder="분:초" onChange={(e) => change(machine, { time: e.target.value })} /></label>
-              <label>그때 얼마나 힘들었나요?<select value={record.effort || ""} onChange={(e) => change(machine, { effort: e.target.value })}>
-                <option value="">체감 강도 선택</option>
-                <option value="easy">여유 있게 계속 탈 수 있었어요</option>
-                <option value="hard">힘들었지만 더 탈 수 있었어요</option>
-                <option value="max">거의 전력으로 탔어요</option>
-              </select></label>
-              {record.pace && <p className="muted">저장된 역치 추정 {record.pace}{unit}</p>}
-            </> : <label>{machine} {source === "steady" ? `기존 임시 페이스 ${unit}` : factor === 4 ? `${test} 완주 시간` : `${test} ${unit}`}
-              <input value={record.pace || ""} placeholder={factor === 4 ? "8:24" : "5:00"} onChange={(e) => change(machine, { pace: e.target.value })} />
-            </label>}
-          </div>;
+          const saved = records[machine];
+          const draft = drafts[machine] || {};
+          const tt = draft.tt ?? (saved?.source === "tt" ? formatPace(saved.seconds * factor) : "");
+          const estimate = saved && saved.source !== "tt"
+            ? formatPace(saved.source === "estimated" && factor === 4 ? saved.seconds * 1.07 : saved.seconds)
+            : null;
+          return <section key={machine} style={{ marginBottom: "1rem" }}>
+            <label style={{ display: "block" }}>{machine} · {factor === 4 ? test + " 실측 완주 시간" : test + " 페이스 " + unit}
+              <input aria-label={machine + " 실측 TT"} value={tt} placeholder={factor === 4 ? "예: 8:24" : "예: 5:00"}
+                onChange={(e) => change(machine, { tt: e.target.value })} />
+            </label>
+            {estimate && <small className="muted" style={{ display: "block" }}>
+              {saved.source === "steady" || factor === 1 ? "기존 페이스" : "저장된 역치 추정"} {estimate} {unit}
+            </small>}
+            {factor === 4 && !tt.trim() && <>
+              <button type="button" aria-expanded={Boolean(draft.open)}
+                style={{ border: 0, padding: "0.25rem 0", background: "transparent", color: "inherit", fontSize: "0.8rem", textDecoration: "underline" }}
+                onClick={() => change(machine, { open: !draft.open })}>
+                {draft.open ? "질문 닫기" : "실측 기록이 없어요"}
+              </button>
+              {draft.open && <div style={{ marginTop: "0.5rem" }}>
+                <label>1. 최근 500m 또는 1,000m를 몇 분에 탔나요?</label>
+                <div className="g-fields">
+                  <select aria-label={machine + " 거리"} value={draft.distance || ""} onChange={(e) => change(machine, { distance: e.target.value })}>
+                    <option value="">거리 선택</option>
+                    <option value="500">500m</option>
+                    <option value="1000">1,000m</option>
+                  </select>
+                  <input aria-label={machine + " 완주 시간"} value={draft.time || ""} placeholder="분:초" onChange={(e) => change(machine, { time: e.target.value })} />
+                </div>
+                <label>2. 그때 얼마나 힘들었나요?
+                  <select value={draft.effort || ""} onChange={(e) => change(machine, { effort: e.target.value })}>
+                    <option value="">체감 강도 선택</option>
+                    <option value="easy">여유 있게 계속 탈 수 있었어요</option>
+                    <option value="hard">힘들었지만 조금 더 탈 수 있었어요</option>
+                    <option value="max">거의 전력으로 탔어요</option>
+                  </select>
+                </label>
+              </div>}
+            </>}
+          </section>;
         })}
         <button className="primary full">페이스 기록 저장</button>
       </fieldset>
