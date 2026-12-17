@@ -4,7 +4,7 @@ import { rpc } from "./api.js";
 const machines = [["RowErg", "/500m", "2,000m", 4], ["SkiErg", "/500m", "2,000m", 4], ["BikeErg", "/1,000m", "4,000m", 4], ["트레드밀", "/km", "30분 TT 평균", 1]];
 
 function benchmarkFactor(machine, source) {
-  if (source === "steady") return 1;
+  if (source === "steady" || source === "questionnaire") return 1;
   return machines.find(([name]) => name === machine)?.[3] ?? 1;
 }
 
@@ -23,18 +23,36 @@ export function SweatPaceSettings() {
   function change(machine, patch) {
     setRecords((r) => ({ ...r, [machine]: { pace: "", source: "tt", ...r[machine], ...patch } }));
   }
+  function parseTime(value, machine) {
+    const match = /^(\d{1,2}):([0-5]\d)$/.exec(value.trim());
+    if (!match) throw new Error(machine + " 기록을 분:초로 입력해 주세요.");
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
   async function save(event) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
     setFeedback("");
     try {
-      const rows = Object.entries(records).filter(([, r]) => r.pace.trim()).map(([machine, r]) => {
-        const match = /^(\d{1,2}):([0-5]\d)$/.exec(r.pace.trim());
-        if (!match) throw new Error(`${machine} 기록을 분:초로 입력해 주세요.`);
-        return { machine, seconds: (Number(match[1]) * 60 + Number(match[2])) / benchmarkFactor(machine, r.source), source: r.source };
-      });
+      const rows = [];
+      for (const [machine, record] of Object.entries(records)) {
+        if (record.source === "questionnaire" && (record.distance || record.time || record.effort)) {
+          if (!record.distance || !record.time || !record.effort)
+            throw new Error(machine + " 질문 두 개에 답해 주세요.");
+          if (record.effort === "max")
+            throw new Error(machine + " 전력 기록만으로는 추정이 어려워요. 일정하게 탄 기록이나 TT를 입력해 주세요.");
+          const splitDistance = machine === "BikeErg" ? 1000 : 500;
+          const pace = parseTime(record.time, machine) * splitDistance / Number(record.distance);
+          const seconds = Math.round(pace * (record.effort === "hard" ? 1.07 : 1));
+          rows.push({ machine, seconds, source: "questionnaire" });
+        } else if (record.pace.trim()) {
+          const seconds = parseTime(record.pace, machine) / benchmarkFactor(machine, record.source);
+          rows.push({ machine, seconds, source: record.source });
+        }
+      }
       await rpc("group_save_sweat_paces", { records: rows });
+      setRecords(Object.fromEntries(rows.map(({ machine, seconds, source }) =>
+        [machine, { pace: formatPace(seconds * benchmarkFactor(machine, source)), source }])));
       setFeedback("페이스 기록을 저장했어요.");
     } catch (e) {
       setFeedback(e.message);
@@ -44,18 +62,43 @@ export function SweatPaceSettings() {
   }
   return <details className="profile-settings">
     <summary>젠틀 스웻 페이스 기록</summary>
-    <p className="muted">RowErg·SkiErg는 2,000m, BikeErg는 4,000m 완주 시간을 분:초로 입력하세요. 추산 기록도 저장할 수 있어요. 트레드밀은 30분 TT 평균 페이스(/km)를 입력하거나 비워서 기존 러닝 TT를 사용하세요.</p>
+    <p className="muted">장비별 TT를 입력하세요. ERG TT가 없다면 짧게 탄 기록과 체감으로 역치 페이스를 추정할 수 있어요.</p>
     {records && <form onSubmit={save}>
       <fieldset disabled={busy}>
-        {machines.map(([machine, unit, test, factor]) => <div className="g-fields" key={machine}>
-          <label>{machine} {records[machine]?.source === "steady" ? `기존 임시 페이스 ${unit}` : factor === 4 ? `${test} 완주 시간` : `${test} ${unit}`}<input value={records[machine]?.pace || ""} placeholder={factor === 4 ? "8:24" : "5:00"} onChange={(e) => change(machine, { pace: e.target.value })} /></label>
-          <label>{machine} 기준<select value={records[machine]?.source || "tt"} onChange={(e) => change(machine, {
-            source: e.target.value,
-            ...(records[machine]?.source === "steady" ? { pace: "" } : {}),
-          })}>
-            <option value="tt">실측 TT</option><option value="estimated">추산 TT</option>{records[machine]?.source === "steady" && <option value="steady">기존 임시 페이스</option>}
-          </select></label>
-        </div>)}
+        {machines.map(([machine, unit, test, factor]) => {
+          const record = records[machine] || {};
+          const source = record.source || "tt";
+          return <div className="g-fields" key={machine}>
+            <label>{machine} 기준<select value={source} onChange={(e) => {
+              const nextSource = e.target.value;
+              const reset = ["steady", "questionnaire"].includes(source) || nextSource === "questionnaire";
+              change(machine, { source: nextSource, distance: "", time: "", effort: "",
+                ...(reset ? { pace: "" } : {}) });
+            }}>
+              <option value="tt">실측 TT</option>
+              <option value="estimated">추산 TT</option>
+              {factor === 4 && <option value="questionnaire">TT 없음 · 질문으로 추정</option>}
+              {source === "steady" && <option value="steady">기존 임시 페이스</option>}
+            </select></label>
+            {source === "questionnaire" ? <>
+              <label>최근에 어느 거리를 탔나요?<select value={record.distance || ""} onChange={(e) => change(machine, { distance: e.target.value })}>
+                <option value="">거리 선택</option>
+                <option value="500">500m</option>
+                <option value="1000">1,000m</option>
+              </select></label>
+              <label>그 거리의 완주 시간<input value={record.time || ""} placeholder="분:초" onChange={(e) => change(machine, { time: e.target.value })} /></label>
+              <label>그때 얼마나 힘들었나요?<select value={record.effort || ""} onChange={(e) => change(machine, { effort: e.target.value })}>
+                <option value="">체감 강도 선택</option>
+                <option value="easy">여유 있게 계속 탈 수 있었어요</option>
+                <option value="hard">힘들었지만 더 탈 수 있었어요</option>
+                <option value="max">거의 전력으로 탔어요</option>
+              </select></label>
+              {record.pace && <p className="muted">저장된 역치 추정 {record.pace}{unit}</p>}
+            </> : <label>{machine} {source === "steady" ? `기존 임시 페이스 ${unit}` : factor === 4 ? `${test} 완주 시간` : `${test} ${unit}`}
+              <input value={record.pace || ""} placeholder={factor === 4 ? "8:24" : "5:00"} onChange={(e) => change(machine, { pace: e.target.value })} />
+            </label>}
+          </div>;
+        })}
         <button className="primary full">페이스 기록 저장</button>
       </fieldset>
     </form>}
@@ -97,6 +140,7 @@ export function PaceTargets({ targets, tv = false }) {
             {seconds && <small>{unit}{machine === "트레드밀" ? ` · ${(3600 / (high || seconds)).toFixed(1)}${high > seconds ? `–${(3600 / seconds).toFixed(1)}` : ""} km/h` : ""}</small>}
             {source === "steady" && <small>임시 페이스</small>}
             {source === "estimated" && <small>추산 TT 기준</small>}
+            {source === "questionnaire" && <small>역치 추정</small>}
           </div>;
         })}
       </div>;
