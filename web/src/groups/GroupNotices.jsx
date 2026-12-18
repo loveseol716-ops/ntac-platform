@@ -29,9 +29,11 @@ function NoticeImage({id,revision}) {
    .catch(()=>{if(active)setImage({id,revision,src:null});});
   return ()=>{active=false;};
  },[id,revision]);
- if(!id || image?.id!==id || image.revision!==revision)return null;
+ if(!id)return null;
+ if(image?.id!==id || image.revision!==revision)
+  return <p className="g-muted" role="status">이미지를 불러오는 중이에요.</p>;
  if(!image.src)return <p className="g-muted" role="status">이미지를 불러오지 못했어요.</p>;
- return <img src={image.src} alt="공지 첨부 이미지" style={{display:'block',maxWidth:'100%',height:'auto',borderRadius:8}} />;
+ return <img src={image.src} decoding="async" alt="공지 첨부 이미지" style={{display:'block',maxWidth:'100%',height:'auto',borderRadius:8}} />;
 }
 
 function NoticeAttachment({file}) {
