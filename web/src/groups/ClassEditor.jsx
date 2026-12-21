@@ -5,7 +5,7 @@ import { seoulDate, classTime } from "./model.js";
 import AuthoringContext from "./AuthoringContext.jsx";
 import useBlockGoals from "./useBlockGoals.js";
 import { cleanProgram, editProgram, goalsForDate } from "./blockGoals.js";
-import { CLASS_TYPES } from "./classTypes.js";
+import { CLASS_TYPES, classTypeName } from "./classTypes.js";
 import { trainingClass } from "./trainingCycle.js";
 export default function ClassEditor({
   current,
@@ -43,7 +43,7 @@ export default function ClassEditor({
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   return (
     <Dialog
-      title={current ? "수업 프로그램 수정" : "그룹수업 만들기"}
+      title={current?.id ? "수업 프로그램 수정" : "그룹수업 만들기"}
       onClose={onClose}
     >
       <form
@@ -53,6 +53,7 @@ export default function ClassEditor({
           const draft = form;
           onSave({
             ...cleanProgram(editProgram(draft, "movements", draft.movements)),
+            title: form.title.trim() || classTypeName(form.class_type_id),
             recording_version: 2,
             starts_at: new Date(
               `${form.date}T${form.time}:00+09:00`,
@@ -141,10 +142,26 @@ export default function ClassEditor({
             </select>
           </label>
           <label>수업 종류
-            <select required value={form.class_type_id || ""} onChange={(e) => setForm((f) => ({ ...f, class_type_id: e.target.value, title: CLASS_TYPES.find((t) => t.id === e.target.value)?.name || "" }))}>
+            <select required value={form.class_type_id || ""} onChange={(e) => {
+              const classTypeId = e.target.value;
+              setForm((f) => ({
+                ...f,
+                class_type_id: classTypeId,
+                title: f.title === classTypeName(f.class_type_id) ? classTypeName(classTypeId) : f.title,
+              }));
+            }}>
               <option value="" disabled>수업 종류 선택</option>
               {CLASS_TYPES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
+          </label>
+          <label>
+            프로그램명
+            <input
+              maxLength={120}
+              value={form.title}
+              placeholder={classTypeName(form.class_type_id)}
+              onChange={(e) => set("title", e.target.value)}
+            />
           </label>
           <AuthoringContext date={form.date} classType={trainingClass(form)} goals={goals} exercises={exercises} loading={blockGoals.loading} error={blockGoals.error} />
           {blockGoals.error && <button type="button" onClick={blockGoals.refresh}>블록 목표 다시 불러오기</button>}

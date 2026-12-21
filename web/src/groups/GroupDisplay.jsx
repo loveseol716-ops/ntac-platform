@@ -82,8 +82,16 @@ export default function GroupDisplay({ token }) {
     return () => { clearInterval(timer); clearInterval(clock); };
   }, []);
   const c = data?.class,
-    m = c?.movements.find((x) => x.id === data.movement_id) || c?.movements[0],
     heartScreen = data?.kind === "results",
+    weightMovements = c?.movements.filter((movement) => movement.kind === "weight") || [],
+    rotateWeights = !heartScreen && !c?.has_pace_targets && weightMovements.length === 2,
+    movementIndex = rotateWeights
+      ? Math.floor(Math.max(0, now - Date.parse(c.starts_at)) / 10000) % weightMovements.length
+      : data?.movement_index ?? 0,
+    m = rotateWeights
+      ? weightMovements[movementIndex]
+      : c?.movements.find((movement) => movement.id === data.movement_id) || c?.movements[0],
+    movementCount = rotateWeights ? weightMovements.length : c?.movements.length,
     rows = (heartScreen ? data?.heart_rates : data?.participants) || [],
     pageSize = heartScreen ? 6 : 9,
     pages = Math.max(1, Math.ceil(rows.length / pageSize)),
@@ -224,8 +232,8 @@ export default function GroupDisplay({ token }) {
       )}
       <footer>
         <span>
-          {!heartScreen && c?.movements.length > 1
-            ? `운동 ${(data.movement_index ?? 0) + 1}/${c.movements.length} · `
+          {!heartScreen && movementCount > 1
+            ? `운동 ${movementIndex + 1}/${movementCount} · `
             : ""}
           {heartScreen
             ? "놀토짐 그룹수업"
