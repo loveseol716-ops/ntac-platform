@@ -151,7 +151,7 @@ export function PreseasonAssessments({ classType }) {
       {event.movements && <ol className="g-assessment-movements">{event.movements.map((movement) => <li key={movement}>{movement}</li>)}</ol>}
       <p>{event.protocol}</p><p>확인할 기록 · {event.record}</p>
     </article>)}</div>
-    <p className="g-cycle-note">세부 측정일·유효 반복 기준·개인별 스케일·시도 횟수와 휴식은 코치가 공개 프로그램에서 안내해요. 지금은 프로그램 확인용이며 앱 기록 입력은 필요 없어요.</p>
+    <p className="g-cycle-note">세부 측정일·유효 반복 기준·개인별 스케일·시도 횟수와 휴식은 코치가 공개 프로그램에서 안내해요. 6주차 테스트 결과는 참여한 수업 화면에서 입력해 주세요.</p>
   </details>;
 }
 

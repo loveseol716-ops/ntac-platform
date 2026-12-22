@@ -333,7 +333,9 @@ export function RecordEditor({
                             ["reps", "실제 반복 수"],
                           ]
                         : m.kind === "time"
-                          ? [["seconds", "소요 시간(초)"]]
+                          ? (m.id === "w6-metcon" || m.id.startsWith("w6-power-"))
+                            ? [["seconds", "완주 시간(초)"], ["reps", "미완주 시 완료한 수행량"]]
+                            : [["seconds", "소요 시간(초)"]]
                           : m.kind === "rounds"
                             ? [
                                 ["rounds", "완료 라운드"],
