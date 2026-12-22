@@ -409,6 +409,26 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                               </div>
                             ))}
                           <div className="g-actions">
+                            {admin && p.status === "completed" && c.movements
+                              .filter((m) => {
+                                const result = p.results?.[m.id];
+                                if (["w6-back-squat", "w6-hang-power-clean"].includes(m.id)) {
+                                  const set = result?.sets?.[0];
+                                  return set?.weight > 0 && !set.dnf && set.reps === Number(m.target_reps);
+                                }
+                                return ["w6-ski-2000", "w6-row-2000"].includes(m.id) && result?.seconds > 0 && !result.dnf;
+                              })
+                              .map((m) => (
+                                <button key={m.id} type="button" disabled={busy}
+                                  onClick={() => act(
+                                    () => rpc("group_apply_assessment_result", {
+                                      pid: p.id, expected_revision: p.revision, movement_id: m.id,
+                                    }),
+                                    "훈련 기준에 반영했어요.",
+                                  )}>
+                                  {m.label} 반영
+                                </button>
+                              ))}
                             {p.status === "planned" && (
                               <>
                                 <button
