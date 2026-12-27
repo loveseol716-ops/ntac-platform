@@ -56,6 +56,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
     [selected, setSelected] = useState(null),
     [editing, setEditing] = useState(null),
     [record, setRecord] = useState(null),
+    [liveTestRecord, setLiveTestRecord] = useState(false),
     [adding, setAdding] = useState(false),
     [floorOpen, setFloorOpen] = useState(false),
     [choices, setChoices] = useState([]),
@@ -137,6 +138,15 @@ export default function GroupAdmin({ profile, onManageMembers }) {
     coaches = admin
       ? directory.filter((p) => ["owner", "admin", "coach"].includes(p.role))
       : [profile];
+  const liveAssessment = c?.status === "live" && c.movements.some(({ id }) =>
+    /^w6-(?:back-squat|hang-power-clean|ski-2000|row-2000|power-[1-3]|metcon)$/.test(id),
+  );
+  const recommendationOnly = c?.status !== "ended" && !(liveAssessment && liveTestRecord);
+  function openRecord(participant, test = false) {
+    setLiveTestRecord(test);
+    setRecord(participant);
+    setError("");
+  }
   useEffect(() => { setFloorOpen(false); }, [selected]);
   async function openFloor() {
     setError("");
@@ -474,15 +484,19 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                               c.status !== "cancelled" && (
                                 <>
                                   <button
-                                    onClick={() => {
-                                      setRecord(p);
-                                      setError("");
-                                    }}
+                                    onClick={() => openRecord(p)}
                                   >
                                     {c.status === "ended"
                                       ? "기록 입력 · 확인"
-                                      : "추천 조정"}
+                                      : liveAssessment && quickLifts(c).length
+                                        ? "테스트 기록 입력"
+                                        : "추천 조정"}
                                   </button>
+                                  {liveAssessment && !quickLifts(c).length && (
+                                    <button onClick={() => openRecord(p, true)}>
+                                      테스트 기록 입력
+                                    </button>
+                                  )}
                                   <button
                                     disabled={busy}
                                     onClick={() => {
@@ -709,7 +723,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
       )}
       {floorOpen && c && <Dialog fullScreen title={`${classTime(c.starts_at)} · ${c.title} · 추천 중량`} onClose={() => !busy && setFloorOpen(false)}>
         <p className="g-floor-date">{seoulDate(c.starts_at)} · {c.duration_minutes}분</p>
-        <ClassFloorRoster c={c} participants={detail.participants} exercises={exercises} directory={directory} isAdmin={admin} busy={busy} error={error} onRecord={setRecord}
+        <ClassFloorRoster c={c} participants={detail.participants} exercises={exercises} directory={directory} isAdmin={admin} busy={busy} error={error} onRecord={(p) => openRecord(p)}
           onCancel={(p) => act(() => rpc("group_cancel_participation", { pid: p.id, expected_revision: p.revision }), "멤버 참여를 취소했어요.")}
           onJoin={(id,exception) => act(() => rpc("group_join", {cid:c.id,user_ids:[id],allow_exception:exception}), "멤버를 추가했어요.")} />
       </Dialog>}
@@ -720,7 +734,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
           c={c}
           exercises={exercises}
           manager
-          recommendationOnly={c.status !== "ended"}
+          recommendationOnly={recommendationOnly}
           busy={busy}
           error={error}
           onClose={() => !busy && setRecord(null)}
@@ -728,9 +742,9 @@ export default function GroupAdmin({ profile, onManageMembers }) {
             if (
               await act(
                 () => saveParticipant(record, payload),
-                c.status === "ended"
-                  ? "운동 기록을 저장했어요."
-                  : "추천 중량을 저장했어요.",
+                recommendationOnly
+                  ? "추천 중량을 저장했어요."
+                  : "운동 기록을 저장했어요.",
               )
             )
               setRecord(null);
