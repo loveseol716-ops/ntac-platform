@@ -1,3 +1,4 @@
+import HeartRateConnectionTest from "./HeartRateConnectionTest.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { useClassClock } from "./classClock.js";
@@ -129,6 +130,7 @@ export default function WallControl() {
           {message}
         </p>
       )}
+      <HeartRateConnectionTest />
       {walls.length ? (
         <>
           <label>
