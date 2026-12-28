@@ -212,8 +212,8 @@ export default function ProfileDialog({
           </form>
           {GROUP_TV_ENABLED && !isAdmin && showGroupSettings && (
             <details className="profile-settings">
-              <summary>TV 추천 중량 공개 설정</summary>
-              <p className="muted">공개를 켜면 수업 중 TV에 추천 중량과 이름이 표시돼요. 별명을 등록하면 이름 대신 별명이 표시돼요.</p>
+              <summary>TV 이름 표시 설정</summary>
+              <p className="muted">수업에 참여하면 TV에 추천 중량이 표시돼요. 이름 공개를 끄면 참가 번호로 표시돼요.</p>
               {tvError ? <div role="alert"><p>{tvError}</p><button type="button" onClick={() => setTvVersion((v) => v + 1)}>다시 불러오기</button></div> : !tvSettings ? <p role="status">설정을 불러오는 중…</p> : (
                 <form onSubmit={async (e) => {
                   e.preventDefault();
@@ -224,7 +224,7 @@ export default function ProfileDialog({
                 }}>
                   <fieldset disabled={busy}>
                     <label>TV에 표시할 별명 (선택)<input maxLength={30} value={tvSettings.nickname} onChange={(e) => setTvSettings({ ...tvSettings, nickname: e.target.value })} placeholder="운동할 때 불릴 이름" /></label>
-                    <label><input type="checkbox" checked={tvSettings.visible} onChange={(e) => setTvSettings({ ...tvSettings, visible: e.target.checked })} /> 수업 TV에 내 추천 중량과 이름 공개</label>
+                    <label><input type="checkbox" checked={tvSettings.visible} onChange={(e) => setTvSettings({ ...tvSettings, visible: e.target.checked })} /> 수업 TV에 내 이름 또는 별명 공개</label>
                     <button className="primary full">TV 설정 저장</button>
                   </fieldset>
                 </form>
