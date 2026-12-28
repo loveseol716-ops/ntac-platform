@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import ProfileDialog from "./ProfileDialog.jsx";
 import NTACLogo from "./NTACLogo.jsx";
 import AuthGate from "./AuthGate.jsx";
+import PrivacyLinks from "./PrivacyLinks.jsx";
 import RequiredMemberName from "./RequiredMemberName.jsx";
 import { needsMemberName, normalizeMemberName } from "./management/memberIdentity.js";
 import PTMember from "./pt/PTMember.jsx";
@@ -310,6 +311,7 @@ export default function EntryGate() {
             {mode === "group" && <GroupMember profile={profile} />}
           </Suspense>
         )}
+        <PrivacyLinks />
       </div>
     );
   }
@@ -328,6 +330,7 @@ export default function EntryGate() {
             회원 가입
           </button>
         </div>
+        <PrivacyLinks />
       </>
     );
   return (
@@ -413,6 +416,11 @@ export default function EntryGate() {
                   회원 식별 및 훈련 관리에 필요한 개인정보 수집·이용에
                   동의합니다.
                 </label>
+                <p className="muted">
+                  <a href={`${import.meta.env.BASE_URL}privacy.html#collection`} target="_blank" rel="noopener noreferrer">
+                    수집 항목·목적·보유기간 확인 (새 창)
+                  </a>
+                </p>
                 <button className="primary full">
                   {busy ? "가입 중..." : "계정 만들기"}
                 </button>
@@ -426,6 +434,7 @@ export default function EntryGate() {
             {error}
           </p>
         )}
+        <PrivacyLinks />
       </section>
     </main>
   );

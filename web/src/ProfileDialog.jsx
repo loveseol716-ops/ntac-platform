@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase.js";
 import { checked } from "./pt/api.js";
 import { GROUP_TV_ENABLED } from "./groups/features.js";
+import PrivacyLinks from "./PrivacyLinks.jsx";
 export default function ProfileDialog({
   targetId,
   isAdmin = false,
@@ -308,6 +309,7 @@ export default function ProfileDialog({
           )}
         </>
       )}
+      <PrivacyLinks />
     </dialog>
   );
 }
