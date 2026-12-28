@@ -4,7 +4,7 @@ import { passwordHandler } from "../supabase/functions/ntac-admin-password/handl
 let role = "member",
   targetRole = "member",
   calls = 0,
-  lookupError = false;
+  lookupError = false, actorDeleted = false, targetDeleted = false;
 const handler = passwordHandler(
   (url, key, opts) => {
     assert.equal(url, "https://test.invalid");
@@ -40,7 +40,7 @@ const handler = passwordHandler(
                 ? { error: { code: "42501" } }
                 : lookupError
                   ? { error: { code: "test" } }
-                  : { data: { role: id === "actor" ? role : targetRole } },
+                  : { data: { role: id === "actor" ? role : targetRole, deleted_at: (id === "actor" ? actorDeleted : targetDeleted) ? '2026-12-29' : null } },
           }),
         }),
       }),
@@ -75,6 +75,8 @@ assert.equal((await handler(req())).status, 403);
 role = "coach";
 assert.equal((await handler(req())).status, 403);
 role = "admin";
+actorDeleted = true; assert.equal((await handler(req())).status,403); actorDeleted = false;
+targetDeleted = true; assert.equal((await handler(req())).status,403); targetDeleted = false;
 assert.equal((await handler(req({ ...body, password: "short" }))).status, 400);
 targetRole = "owner";
 assert.equal((await handler(req())).status, 403);

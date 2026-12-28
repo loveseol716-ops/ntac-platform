@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase.js";
 import { checked } from "./pt/api.js";
 import { GROUP_TV_ENABLED } from "./groups/features.js";
+import PrivacyLinks from "./PrivacyLinks.jsx";
 export default function ProfileDialog({
   targetId,
   isAdmin = false,
@@ -224,6 +225,7 @@ export default function ProfileDialog({
                 }}>
                   <fieldset disabled={busy}>
                     <label>TV에 표시할 별명 (선택)<input maxLength={30} value={tvSettings.nickname} onChange={(e) => setTvSettings({ ...tvSettings, nickname: e.target.value })} placeholder="운동할 때 불릴 이름" /></label>
+                    <label className="check-line"><input type="checkbox" checked={tvSettings.visible} onChange={(e) => setTvSettings({ ...tvSettings, visible: e.target.checked })} />수업 TV에 내 이름·별명과 추천 중량·페이스를 공개합니다. (선택)</label>
                     <button className="primary full">TV 설정 저장</button>
                   </fieldset>
                 </form>
@@ -308,6 +310,7 @@ export default function ProfileDialog({
           )}
         </>
       )}
+      <PrivacyLinks />
     </dialog>
   );
 }

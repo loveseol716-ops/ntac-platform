@@ -5,6 +5,7 @@ import { today } from "./pt/model.js";
 import ProfileDialog from "./ProfileDialog.jsx";
 import MemberDirectory from "./management/MemberDirectory.jsx";
 import DeleteMemberDialog from "./management/DeleteMemberDialog.jsx";
+import PrivacyAdminQueue from "./management/PrivacyAdminQueue.jsx";
 import {
   SERVICES,
   memberServiceState,
@@ -280,9 +281,10 @@ export default function CoachAdminPage({
     );
   return (
     <main className="manage management-layout">
+      {admin && <PrivacyAdminQueue onDelete={setDeleting} version={version} />}
       {deleting && <DeleteMemberDialog member={deleting} onClose={() => setDeleting(null)} onDeleted={() => {
         setProfiles((rows) => rows.filter((p) => p.id !== deleting.id));
-        setDeleting(null); setVersion((v) => v + 1); setMessage("회원 계정을 삭제했어요. 로그인과 모든 서비스 이용이 차단됐어요.");
+        setDeleting(null); setVersion((v) => v + 1); setMessage("NTAC 회원정보와 훈련 기록을 삭제했어요. 별도 대회 서비스의 기록은 유지돼요.");
       }} />}
       {profileEditing && (
         <ProfileDialog

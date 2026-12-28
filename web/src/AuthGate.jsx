@@ -10,7 +10,7 @@ import {
 } from './data/weeklyPrograms.js'
 
 const PASSWORD_RECOVERY_REDIRECT_URL =
-  'https://loveseol716-ops.github.io/ntac-platform/'
+  new URL(import.meta.env.BASE_URL, window.location.origin).href
 
 const trainingGoalOptions = [
   'HYROX 첫 완주',
@@ -28,7 +28,7 @@ const trainingExperienceOptions = [
   '3년 이상',
 ]
 
-function AuthGate() {
+function AuthGate({ initialRecoveryMode = false, loginOnly = false } = {}) {
   const [session, setSession] =
     useState(undefined)
 
@@ -58,12 +58,12 @@ function AuthGate() {
   const [
     authView,
     setAuthView,
-  ] = useState('login')
+  ] = useState(initialRecoveryMode ? 'forgot' : 'login')
 
   const [
     recoveryMode,
     setRecoveryMode,
-  ] = useState(false)
+  ] = useState(initialRecoveryMode)
 
   const [
     recoveryEmail,
@@ -253,7 +253,7 @@ function AuthGate() {
     let isMounted = true
 
     const prepareApp = async () => {
-      if (recoveryMode) {
+      if (recoveryMode || loginOnly) {
         setProfile(null)
         setAppComponent(null)
         setAccountSetupRequired(false)
@@ -417,6 +417,7 @@ function AuthGate() {
   }, [
     session?.user?.id,
     recoveryMode,
+    loginOnly,
   ])
 
   const handleAccountSetup = async (
@@ -785,6 +786,7 @@ function AuthGate() {
           import.meta.env.BASE_URL,
         )
 
+        window.location.replace(import.meta.env.BASE_URL)
         setRecoveryMode(false)
         setSession(null)
         setRecoveryPassword('')
@@ -950,6 +952,12 @@ function AuthGate() {
         </section>
       </main>
     )
+  }
+
+  // EntryGate is the authority for service/consent routing. A nested login
+  // must not render legacy onboarding or App while the parent is loading.
+  if (loginOnly && session) {
+    return <main style={styles.loadingPage}><p role="status">회원 정보를 확인하고 있습니다.</p></main>
   }
 
   if (appLoading) {

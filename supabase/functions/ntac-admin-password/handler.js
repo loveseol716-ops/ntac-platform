@@ -1,15 +1,10 @@
 // Authentication and authorization are deliberately inside the handler so ES256
 // sessions work without relying on the legacy gateway JWT verifier.
+import { corsHeaders } from '../_shared/cors.js';
+
 export function passwordHandler(createClient, env) {
   return async (req) => {
-    const headers = {
-      "Access-Control-Allow-Origin": "https://loveseol716-ops.github.io",
-      "Access-Control-Allow-Headers":
-        "authorization, x-client-info, apikey, content-type",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store",
-    };
+    const headers = corsHeaders(req, env);
     const reply = (status, body) =>
       new Response(JSON.stringify(body), { status, headers });
     if (req.method === "OPTIONS")
@@ -37,19 +32,19 @@ export function passwordHandler(createClient, env) {
         return reply(401, { error: "다시 로그인해 주세요." });
       const { data: actor, error: actorError } = await caller
         .from("profiles")
-        .select("role")
+        .select("role,deleted_at")
         .eq("id", auth.user.id)
         .single();
       if (actorError)
         return reply(503, {
           error: "관리자 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
         });
-      if (!["owner", "admin"].includes(actor?.role))
+      if (actor?.deleted_at || !["owner", "admin"].includes(actor?.role))
         return reply(403, { error: "관리자 권한이 필요합니다." });
       const body = await req.json();
       if (
         typeof body.target_id !== "string" ||
-        !/^[0-9a-f-]{36}$/i.test(body.target_id) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.target_id) ||
         typeof body.password !== "string" ||
         body.password.length < 12 ||
         body.password.length > 128
@@ -57,14 +52,14 @@ export function passwordHandler(createClient, env) {
         return reply(400, { error: "새 비밀번호는 12~128자로 입력해 주세요." });
       const { data: target, error: targetError } = await caller
         .from("profiles")
-        .select("role")
+        .select("role,deleted_at")
         .eq("id", body.target_id)
         .single();
       if (targetError)
         return reply(503, {
           error: "회원 정보를 확인하지 못했어요. 목록을 새로고침해 주세요.",
         });
-      if (target?.role !== "member")
+      if (target?.deleted_at || target?.role !== "member")
         return reply(403, {
           error: "일반 회원의 비밀번호만 변경할 수 있습니다.",
         });

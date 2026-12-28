@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import ProfileDialog from "./ProfileDialog.jsx";
 import NTACLogo from "./NTACLogo.jsx";
 import AuthGate from "./AuthGate.jsx";
+import PrivacyLinks from "./PrivacyLinks.jsx";
+import PrivacyCenter, { PRIVACY_VERSION } from "./PrivacyCenter.jsx";
 import RequiredMemberName from "./RequiredMemberName.jsx";
 import { needsMemberName, normalizeMemberName } from "./management/memberIdentity.js";
 import PTMember from "./pt/PTMember.jsx";
@@ -12,6 +14,9 @@ const GroupMember = lazy(() => import("./groups/GroupMember.jsx"));
 const ReviewerMember = lazy(() => import("./ReviewerMember.jsx"));
 const App = lazy(() => import("./App.jsx"));
 const Management = lazy(() => import("./CoachAdminPage.jsx"));
+function privacyChoiceRequired(status) {
+  return !!status && !status.staff && (status.withdrawal_requested || ((status.enabled || status.accepted_at) && (!status.health_consent || status.policy_version !== PRIVACY_VERSION)));
+}
 function availableViews(profile, ptMember, groupContext, reviewerEnrollment) {
   const views = [];
   if (["owner", "admin", "coach"].includes(profile?.role))
@@ -36,6 +41,7 @@ export default function EntryGate() {
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [privacyStatus, setPrivacyStatus] = useState(null), [privacyOpen, setPrivacyOpen] = useState(false);
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
@@ -64,13 +70,14 @@ export default function EntryGate() {
   }, []);
   useEffect(() => {
     let live = true;
-    if (!session?.user?.id) {
+    if (recovery || !session?.user?.id) {
       setProfile(null);
       setPTMember(null);
       setGroupContext(null);
       setReviewerEnrollment(null);
       setGroupError("");
       setMode("");
+      setPrivacyStatus(null);
       return;
     }
     setLoading(true);
@@ -82,6 +89,13 @@ export default function EntryGate() {
         .eq("id", session.user.id)
         .single();
       if (e) throw e;
+      const { data: privacy, error: privacyError } = await supabase.rpc("ntac_privacy_status");
+      if (privacyError) throw privacyError;
+      if (live) setPrivacyStatus(privacy);
+      if (privacyChoiceRequired(privacy)) {
+        if (live) { setProfile(p); setPTMember(null); setGroupContext(null); setReviewerEnrollment(null); setMode(""); }
+        return;
+      }
       if (p.deleted_at || needsMemberName(p.full_name)) {
         if (live) { setProfile(p); setAccountDeleted(!!p.deleted_at); setPTMember(null); setGroupContext(null); setMode(""); }
         return;
@@ -132,9 +146,9 @@ export default function EntryGate() {
     return () => {
       live = false;
     };
-  }, [session?.user?.id, refresh]);
+  }, [session?.user?.id, refresh, recovery]);
   useEffect(() => {
-    if (!session?.user?.id) return;
+    if (recovery || !session?.user?.id) return;
     let live = true;
     const check = async () => {
       const { data, error } = await supabase.from("profiles").select("full_name,deleted_at").eq("id", session.user.id).single();
@@ -148,7 +162,7 @@ export default function EntryGate() {
     const timer = setInterval(check, 30000);
     window.addEventListener("focus", check);
     return () => { live = false; clearInterval(timer); window.removeEventListener("focus", check); };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, recovery]);
   async function logout() {
     const { error: e } = await supabase.auth.signOut({ scope: "local" });
     if (e) setError(e.message);
@@ -196,9 +210,11 @@ export default function EntryGate() {
       setBusy(false);
     }
   }
+  // AuthGate mounts after the recovery event. Pass the already-observed mode
+  // explicitly rather than waiting for Supabase to emit the event again.
+  if (recovery) return <AuthGate initialRecoveryMode />;
   if (accountDeleted) return <main className="manage center-state"><h1>삭제된 계정이에요</h1><p>앱 이용이 중지되었습니다. 이용 관련 문의는 코치에게 해주세요.</p><button onClick={logout}>로그아웃</button></main>;
   if (session && profile && needsMemberName(profile.full_name)) return <RequiredMemberName onSaved={() => setRefresh((v) => v + 1)} onLogout={logout} />;
-  if (recovery) return <AuthGate />;
   if (session === undefined || loading)
     return (
       <div className="manage center-state">
@@ -218,6 +234,12 @@ export default function EntryGate() {
           <button onClick={logout}>로그아웃</button>
         </div>
       );
+    if (privacyOpen || (privacyChoiceRequired(privacyStatus))) return <main className="member-shell">
+      <PrivacyCenter status={privacyStatus} onSaved={() => { setPrivacyOpen(false); setRefresh(v=>v+1); }} onLogout={logout} />
+      <button onClick={()=>setProfileOpen(true)}>내 프로필 관리</button>
+      {privacyOpen && <button onClick={()=>setPrivacyOpen(false)}>돌아가기</button>}
+      {profileOpen && <ProfileDialog targetId={profile.id} onClose={()=>setProfileOpen(false)} onSaved={()=>setRefresh(v=>v+1)} />}
+    </main>;
     const views = availableViews(profile, ptMember, groupContext, reviewerEnrollment),
       labels = {
         management: ["owner", "admin"].includes(profile.role)
@@ -237,6 +259,7 @@ export default function EntryGate() {
             <NTACLogo />
           </a>
           <div className="account-actions">
+            <button onClick={() => setPrivacyOpen(true)}>개인정보 관리</button>
             <button onClick={() => setProfileOpen(true)} aria-label="내 프로필">
               {profile.full_name || "회원"} <span aria-hidden="true">›</span>
             </button>
@@ -310,13 +333,14 @@ export default function EntryGate() {
             {mode === "group" && <GroupMember profile={profile} />}
           </Suspense>
         )}
+        <PrivacyLinks />
       </div>
     );
   }
   if (view === "login")
     return (
       <>
-        <AuthGate />
+        <AuthGate loginOnly />
         <div className="login-footer">
           <button onClick={() => setView("welcome")}>처음으로</button>
           <button
@@ -328,6 +352,7 @@ export default function EntryGate() {
             회원 가입
           </button>
         </div>
+        <PrivacyLinks />
       </>
     );
   return (
@@ -413,6 +438,11 @@ export default function EntryGate() {
                   회원 식별 및 훈련 관리에 필요한 개인정보 수집·이용에
                   동의합니다.
                 </label>
+                <p className="muted">
+                  <a href={`${import.meta.env.BASE_URL}privacy.html#collection`} target="_blank" rel="noopener noreferrer">
+                    수집 항목·목적·보유기간 확인 (새 창)
+                  </a>
+                </p>
                 <button className="primary full">
                   {busy ? "가입 중..." : "계정 만들기"}
                 </button>
@@ -426,6 +456,7 @@ export default function EntryGate() {
             {error}
           </p>
         )}
+        <PrivacyLinks />
       </section>
     </main>
   );
