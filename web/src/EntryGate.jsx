@@ -67,7 +67,7 @@ export default function EntryGate() {
   }, []);
   useEffect(() => {
     let live = true;
-    if (!session?.user?.id) {
+    if (recovery || !session?.user?.id) {
       setProfile(null);
       setPTMember(null);
       setGroupContext(null);
@@ -143,9 +143,9 @@ export default function EntryGate() {
     return () => {
       live = false;
     };
-  }, [session?.user?.id, refresh]);
+  }, [session?.user?.id, refresh, recovery]);
   useEffect(() => {
-    if (!session?.user?.id) return;
+    if (recovery || !session?.user?.id) return;
     let live = true;
     const check = async () => {
       const { data, error } = await supabase.from("profiles").select("full_name,deleted_at").eq("id", session.user.id).single();
@@ -159,7 +159,7 @@ export default function EntryGate() {
     const timer = setInterval(check, 30000);
     window.addEventListener("focus", check);
     return () => { live = false; clearInterval(timer); window.removeEventListener("focus", check); };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, recovery]);
   async function logout() {
     const { error: e } = await supabase.auth.signOut({ scope: "local" });
     if (e) setError(e.message);
@@ -207,9 +207,11 @@ export default function EntryGate() {
       setBusy(false);
     }
   }
+  // AuthGate mounts after the recovery event. Pass the already-observed mode
+  // explicitly rather than waiting for Supabase to emit the event again.
+  if (recovery) return <AuthGate initialRecoveryMode />;
   if (accountDeleted) return <main className="manage center-state"><h1>삭제된 계정이에요</h1><p>앱 이용이 중지되었습니다. 이용 관련 문의는 코치에게 해주세요.</p><button onClick={logout}>로그아웃</button></main>;
   if (session && profile && needsMemberName(profile.full_name)) return <RequiredMemberName onSaved={() => setRefresh((v) => v + 1)} onLogout={logout} />;
-  if (recovery) return <AuthGate />;
   if (session === undefined || loading)
     return (
       <div className="manage center-state">
