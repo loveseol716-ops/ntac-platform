@@ -10,7 +10,7 @@ import {
 } from './data/weeklyPrograms.js'
 
 const PASSWORD_RECOVERY_REDIRECT_URL =
-  'https://loveseol716-ops.github.io/ntac-platform/'
+  new URL(import.meta.env.BASE_URL, window.location.origin).href
 
 const trainingGoalOptions = [
   'HYROX 첫 완주',

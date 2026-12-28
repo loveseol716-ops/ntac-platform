@@ -23,12 +23,13 @@ Status: DRAFT. Do not merge or submit this URL to Garmin until the release gates
 
 ## Release gates
 
-1. **Operator facts pending:** adopt deletion on withdrawal except applicable statutory transaction records; confirm any off-app backups, exports or sharing. These are clarification questions, not authorization to delete existing members now.
+1. **Operator decisions confirmed (2026-12-28):** launch the current web app as a public service; delete member/training/health records on withdrawal except applicable statutory retention; do not add an external member backup. This is not authorization to delete existing members now, nor evidence that historical copies do not exist. Existing off-app exports/sharing remain unverified.
 2. **Erasure procedure:** map all user foreign keys and retained free text; separate any legitimate transaction retention from health/training data; implement or document a verified manual erasure workflow with access block, verification, deletion/anonymization, external-copy handling and result notice. Do not equate `deleteUser(id, true)` with record deletion. Never test against a real member.
 3. **Consent:** item-level required/optional purpose and retention; separate health information consent; consent version/time and withdrawal; TV and future league disclosure scope. Do not infer retrospective consent from policy publication.
 4. **Provider facts:** identify actual Supabase contracting entity, Auth email delivery provider, log/backup processing countries and schedules, applicable subprocessors, transfer basis and refusal consequences. Main DB location does not settle all processing locations.
 5. **Retention:** confirm operator copies; distinguish Supabase Free API/DB log access period (1 day) from internal system/security logs. DPA project/account termination deletion periods must not be misapplied to deleting a single member while the project stays active. Official backup documents include different historical statements; confirm actual project conditions rather than claiming “no backup exists.”
 6. **Publication:** replace all pending paragraphs with confirmed operational statements; remove draft label/noindex; set effective date/version; check required policy sections and current access controls; publish and verify public URL + existing app functionality. Only then resume Garmin form submission.
+7. **Hosting:** GitHub Pages' published limits restrict commercial SaaS and sensitive transactions. Prepare the current React/PWA for Netlify, preserving Supabase. See `docs/web-release.md` for cutover order. No new host has been provisioned and no production URL has changed.
 
 ## External workflow status
 

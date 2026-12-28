@@ -26,5 +26,19 @@ jobs:
       - name: Lint
         working-directory: web
         run: npm run lint
+      - name: Existing-host artifacts
+        run: node tests/hosting-artifacts.mjs /ntac-platform/
       - name: Reviewer tracking checks
         run: node tests/reviewer-progress.mjs
+      - name: Admin authorization and hosting checks
+        run: |
+          node tests/admin-password.mjs
+          node tests/member-identity.mjs
+          node tests/hosting-cors.mjs
+      - name: Root-host build
+        working-directory: web
+        env:
+          VITE_APP_BASE_PATH: /
+        run: npm run build
+      - name: Root-host artifacts
+        run: node tests/hosting-artifacts.mjs /

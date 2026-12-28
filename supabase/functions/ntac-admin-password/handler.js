@@ -1,15 +1,10 @@
 // Authentication and authorization are deliberately inside the handler so ES256
 // sessions work without relying on the legacy gateway JWT verifier.
+import { corsHeaders } from '../_shared/cors.js';
+
 export function passwordHandler(createClient, env) {
   return async (req) => {
-    const headers = {
-      "Access-Control-Allow-Origin": "https://loveseol716-ops.github.io",
-      "Access-Control-Allow-Headers":
-        "authorization, x-client-info, apikey, content-type",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store",
-    };
+    const headers = corsHeaders(req, env);
     const reply = (status, body) =>
       new Response(JSON.stringify(body), { status, headers });
     if (req.method === "OPTIONS")
