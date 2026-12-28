@@ -9,7 +9,7 @@ Status: preparation only. The operator selected a public release of the existing
 - Existing sites were checked first (none); created exactly one project `ntac-noltogym`.
 - Site ID: `57ba69bc-e18d-4079-a7f9-9b32da5af038`.
 - Dashboard: https://app.netlify.com/projects/ntac-noltogym
-- Assigned hostname: `ntac-noltogym.netlify.app`. No successful app deploy is confirmed; do not distribute it as a live service URL.
+- Assigned hostname: `ntac-noltogym.netlify.app`. Private app deployment verified; do not distribute as a public service URL.
 - Verified access: team login required on all deploys; no shared password. Keep private during preparation.
 - `.netlify/` is ignored so local account/project linkage is not committed.
 - The deployment helper was rejected by automatic approval review because withdrawal erasure, health consent and final privacy-policy verification are incomplete. No alternate production-deployment route was attempted. Resolve those gates before requesting a production deploy again.
@@ -40,7 +40,7 @@ The existing React/Vite app can build at `/` for Netlify using root `netlify.tom
 
 ## Remaining owner action
 
-Netlify connection and project provisioning are complete. Repository continuous deployment and final production activation are not complete. Account agreements, additional GitHub authorization if requested, and any paid plan require the operator; do not ask for a duplicate Netlify connection. The assigned hostname above is not yet a verified live app.
+Netlify connection, repository linkage and private deployment are complete. Final public activation is not complete. Account agreements or any paid plan require the operator; do not ask for duplicate Netlify connection. The hostname above is a private test app.
 
 ## References
 
@@ -52,12 +52,12 @@ Netlify states commercial use is supported on its Free plan within usage limits.
 
 ## Implementation update
 
-Consent, atomic NTAC erasure and TV opt-in/withdrawal controls are implemented and tested in isolation; see `docs/privacy-release-review.md`. Supabase dashboard settings require sign-in. No production schema or user data was changed. Live validation and final provider/email disclosures remain before requesting production deployment again.
+Consent, atomic NTAC erasure and TV opt-in/withdrawal controls are implemented and tested in isolation; see `docs/privacy-release-review.md`. Supabase dashboard settings require sign-in. Additive migrations have been applied to production with enforcement disabled; no existing member data was deleted or exported. Live validation and final provider disclosures remain before public activation.
 
 ## Verified live preparation
 
 - GitHub CI run 52214165551 passed for commit 4831d611a3b34ca59e5ee5347f1c22708721a775.
 - Additive privacy_release migration applied, enforcement remains false. Rollback-only synthetic Auth/profile/consent/withdrawal/erasure smoke passed; zero test users remained. No existing member was deleted.
-- Supabase dashboard login succeeded. Custom SMTP is disabled. Existing Auth redirects are the old NTAC URL plus arcgames.kr/account.html and www.arcgames.kr/account.html; no redirect edits made.
-- Netlify browser is signed into the personal loveseol716@gmail.com account, which cannot access the existing BUDCOMPANY project. No duplicate project was created. Switch to budcompany.kr@gmail.com for repository linkage.
-- User has an ARC domain; prior records include arcstation.kr and arcgames.kr. Registrar/DNS ownership still needs confirmation before adding any email-only subdomain. No DNS or SMTP changes were made.
+- Supabase dashboard login succeeded. Custom SMTP is now enabled through the official Resend integration for NTAC only, using verified `ntac.arcstation.kr`. Old NTAC and both ARC redirects were retained; exact Netlify root added. Existing Site URL retained. Synthetic signup confirmation and reset email both delivered; link completion and authenticated sessions still require validation.
+- Netlify BUDCOMPANY account verified, repository linked, private deployment confirmed for commit `0318a52147657b4fbaa0ec25731ff169baa49a69` (CI run `52255977860` passed). No duplicate project was created.
+- Gabia DNS for `arcstation.kr` was updated only with three Resend verification/sending records for `ntac.arcstation.kr`; existing web records retained. Resend domain verified; tracking and receiving disabled. See privacy release review for provider handling and remaining gates.
