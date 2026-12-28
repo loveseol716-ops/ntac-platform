@@ -15,7 +15,7 @@ export default function DeleteMemberDialog({ member, onClose, onDeleted }) {
       if (lock.current || !reviewed || confirmation.trim().toLowerCase() !== member.email?.trim().toLowerCase()) return;
       lock.current = true; setBusy(true); setError("");
       try {
-        const { data, error } = await supabase.functions.invoke("ntac-admin-delete-member", { body: { target_id: member.id, confirm_email: confirmation.trim(), review_confirmed: reviewed } });
+        const { data, error } = await supabase.functions.invoke("ntac-admin-delete-member-v2", { body: { target_id: member.id, confirm_email: confirmation.trim(), review_confirmed: reviewed } });
         if (error) {
           let detail; try { detail = await error.context?.json(); } catch {}
           throw Error(detail?.error || "계정 삭제에 실패했어요. 다시 시도해 주세요.");
