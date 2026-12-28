@@ -31,4 +31,7 @@ const authGate = fs.readFileSync(new URL('../web/src/AuthGate.jsx', import.meta.
 assert(entryGate.includes('if (recovery) return <AuthGate initialRecoveryMode />;'));
 assert(entryGate.indexOf('if (recovery) return <AuthGate initialRecoveryMode />;') < entryGate.indexOf('if (session && profile && needsMemberName'));
 assert(/setRecoveryMode,\s*\] = useState\(initialRecoveryMode\)/.test(authGate));
+assert(entryGate.includes('<AuthGate loginOnly />'));
+assert(authGate.includes('if (recoveryMode || loginOnly)'));
+assert(authGate.includes('if (loginOnly && session)'));
 console.log(`PASS: ${base} assets, recovery bundle, PWA scope, icon dimensions and policy page`);
