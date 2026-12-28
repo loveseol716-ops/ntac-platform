@@ -28,7 +28,7 @@ const trainingExperienceOptions = [
   '3년 이상',
 ]
 
-function AuthGate() {
+function AuthGate({ initialRecoveryMode = false } = {}) {
   const [session, setSession] =
     useState(undefined)
 
@@ -58,12 +58,12 @@ function AuthGate() {
   const [
     authView,
     setAuthView,
-  ] = useState('login')
+  ] = useState(initialRecoveryMode ? 'forgot' : 'login')
 
   const [
     recoveryMode,
     setRecoveryMode,
-  ] = useState(false)
+  ] = useState(initialRecoveryMode)
 
   const [
     recoveryEmail,
