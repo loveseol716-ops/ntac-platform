@@ -28,7 +28,7 @@ const trainingExperienceOptions = [
   '3년 이상',
 ]
 
-function AuthGate({ initialRecoveryMode = false } = {}) {
+function AuthGate({ initialRecoveryMode = false, loginOnly = false } = {}) {
   const [session, setSession] =
     useState(undefined)
 
@@ -253,7 +253,7 @@ function AuthGate({ initialRecoveryMode = false } = {}) {
     let isMounted = true
 
     const prepareApp = async () => {
-      if (recoveryMode) {
+      if (recoveryMode || loginOnly) {
         setProfile(null)
         setAppComponent(null)
         setAccountSetupRequired(false)
@@ -417,6 +417,7 @@ function AuthGate({ initialRecoveryMode = false } = {}) {
   }, [
     session?.user?.id,
     recoveryMode,
+    loginOnly,
   ])
 
   const handleAccountSetup = async (
@@ -951,6 +952,12 @@ function AuthGate({ initialRecoveryMode = false } = {}) {
         </section>
       </main>
     )
+  }
+
+  // EntryGate is the authority for service/consent routing. A nested login
+  // must not render legacy onboarding or App while the parent is loading.
+  if (loginOnly && session) {
+    return <main style={styles.loadingPage}><p role="status">회원 정보를 확인하고 있습니다.</p></main>
   }
 
   if (appLoading) {
