@@ -25,4 +25,10 @@ if (base === '/') {
     assert(!fs.readFileSync(new URL(file, assets), 'utf8').includes('https://loveseol716-ops.github.io/ntac-platform/'));
   }
 }
+// Regression: EntryGate observes PASSWORD_RECOVERY before AuthGate mounts.
+const entryGate = fs.readFileSync(new URL('../web/src/EntryGate.jsx', import.meta.url), 'utf8');
+const authGate = fs.readFileSync(new URL('../web/src/AuthGate.jsx', import.meta.url), 'utf8');
+assert(entryGate.includes('if (recovery) return <AuthGate initialRecoveryMode />;'));
+assert(entryGate.indexOf('if (recovery) return <AuthGate initialRecoveryMode />;') < entryGate.indexOf('if (session && profile && needsMemberName'));
+assert(/setRecoveryMode,\s*\] = useState\(initialRecoveryMode\)/.test(authGate));
 console.log(`PASS: ${base} assets, recovery bundle, PWA scope, icon dimensions and policy page`);
