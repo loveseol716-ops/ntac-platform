@@ -1,6 +1,6 @@
 # NTAC privacy release review — 2026-12-28
 
-Status: implemented and tested in isolation, not deployed. Policy remains a draft until provider/email configuration and live checks are verified. No existing member has been deleted or exported.
+Status: frontend/Edge changes remain on the release branch; additive server migration applied with enforcement disabled. Policy remains a draft until provider/email configuration and live checks are verified. No existing member has been deleted or exported.
 
 ## Implemented
 
@@ -20,11 +20,11 @@ The real Edge handler is tested with mocked Supabase calls for JWT/role boundari
 
 ## Remaining rollout gates
 
-1. Apply the additive migration with enforcement off, then deploy frontend and origin-limited Edge Functions. No production migration has been applied yet.
-2. Verify Supabase Auth redirects and actual SMTP provider/delivery. Connected database tools do not expose these settings; browser currently reaches the Supabase sign-in page.
+1. Apply the additive migration with enforcement off, then deploy frontend and origin-limited Edge Functions. Migrations `20261228031941_privacy_release` and `20261228082133_privacy_release_followup` were applied; source filenames match live migration history. The follow-up covers the legacy TV endpoint and fixes the running timestamp function search_path. A rollback-only transaction on the real project verified Auth signup, consent, withdrawal and atomic erasure using synthetic accounts; zero test accounts remained.
+2. Verify Supabase Auth redirects and actual SMTP provider/delivery. Supabase dashboard login succeeded. Site URL still points to GitHub Pages; allowlist also contains the two ARC callback URLs. Custom SMTP is disabled, so production member-email delivery remains blocked.
 3. Finish actual provider/overseas processing and retention disclosures, including email provider. The draft is not suitable for Garmin submission.
 4. Verify live sign-in, recovery delivery/return, profile/training/admin and TV flows using designated test accounts. Activate enforcement only with the new frontend ready.
-5. Netlify is provisioned and private; repository/CD linkage and app deployment are incomplete. Retire old hosting after verified cutover.
+5. Netlify is provisioned and private; repository/CD linkage and app deployment are incomplete. Browser login currently uses loveseol716@gmail.com and cannot access the project owned by budcompany.kr@gmail.com. Retire old hosting after verified cutover.
 
 Garmin form is not submitted. Zepp inquiry was already sent; do not resend. Neither watch import is available. Public contact: budcompany.kr@gmail.com.
 

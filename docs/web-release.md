@@ -53,3 +53,11 @@ Netlify states commercial use is supported on its Free plan within usage limits.
 ## Implementation update
 
 Consent, atomic NTAC erasure and TV opt-in/withdrawal controls are implemented and tested in isolation; see `docs/privacy-release-review.md`. Supabase dashboard settings require sign-in. No production schema or user data was changed. Live validation and final provider/email disclosures remain before requesting production deployment again.
+
+## Verified live preparation
+
+- GitHub CI run 52214165551 passed for commit 4831d611a3b34ca59e5ee5347f1c22708721a775.
+- Additive privacy_release migration applied, enforcement remains false. Rollback-only synthetic Auth/profile/consent/withdrawal/erasure smoke passed; zero test users remained. No existing member was deleted.
+- Supabase dashboard login succeeded. Custom SMTP is disabled. Existing Auth redirects are the old NTAC URL plus arcgames.kr/account.html and www.arcgames.kr/account.html; no redirect edits made.
+- Netlify browser is signed into the personal loveseol716@gmail.com account, which cannot access the existing BUDCOMPANY project. No duplicate project was created. Switch to budcompany.kr@gmail.com for repository linkage.
+- User has an ARC domain; prior records include arcstation.kr and arcgames.kr. Registrar/DNS ownership still needs confirmation before adding any email-only subdomain. No DNS or SMTP changes were made.

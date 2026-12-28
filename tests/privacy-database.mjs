@@ -17,7 +17,9 @@ try {
  await db.exec(`create table public.tg_test_entries(user_id uuid references auth.users(id),note text);`);
  // Scheduling and pace computation are independent of the consent filter under test.
  await db.exec(`create function private.group_wall_class(w public.group_walls,at_time timestamptz) returns public.group_classes language sql as $$select c.* from public.group_classes c where c.id=(w).class_id$$;create function private.group_sweat_rules(description text) returns setof text language sql as $$select null::text where false$$;create function private.group_sweat_targets(description text,member_id uuid) returns jsonb language sql as $$select '{}'::jsonb$$;`);
- await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261228024818_privacy_release.sql',import.meta.url),'utf8'));
+ await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261228031941_privacy_release.sql',import.meta.url),'utf8'));
+ await db.exec(`create function public.update_running_profile_timestamp() returns trigger language plpgsql as $$begin new.updated_at=now();return new;end$$;create function private.group_display_class() returns uuid language sql as $$select class_id from public.group_walls limit 1$$;create function private.group_class_phase(status text,starts_at timestamptz,duration_minutes int) returns text language sql as $$select status$$;`);
+ await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261228082133_privacy_release_followup.sql',import.meta.url),'utf8'));
  await db.exec(`insert into auth.users values('${owner}'),('${member}'),('${other}');insert into public.profiles(id,email,full_name,role) values('${owner}','owner@example.invalid','운영자','owner'),('${member}','member@example.invalid','테스트회원','member'),('${other}','other@example.invalid','다른회원','member');`);
  const actor=async id=>db.exec(`reset role;select set_config('request.jwt.claim.sub','${id}',false);set role authenticated;`);
  const call=async(sql,args=[])=>db.query(sql,args);
@@ -51,8 +53,12 @@ try {
  await db.exec(`insert into public.group_classes(id,title,starts_at,coach_id,created_by,status) values('${classId}','테스트 수업',now(),'${owner}','${owner}','live');insert into public.group_walls(id,title,class_id,created_by) values('${wallId}','테스트 TV','${classId}','${owner}');insert into private.group_display_tokens(token_hash,wall_id,kind,expires_at) values(encode(sha256(convert_to('${tvToken}','UTF8')),'hex'),'${wallId}','recommendations',now()+interval '1 hour'),(encode(sha256(convert_to('${heartToken}','UTF8')),'hex'),'${wallId}','results',now()+interval '1 hour');insert into public.group_participants(class_id,user_id) values('${classId}','${member}');insert into private.group_heart_rate_settings(user_id,widget_url,share_on_tv) values('${member}','https://pulsoid.net/widget/view/test',true);`);
  const display=async token=>(await call('select public.group_live_display($1) as v',[token])).rows[0].v;
  assert.equal((await display(tvToken)).participants.length,0,'Hidden member absent from TV response');
- await db.exec(`update public.group_members set show_on_tv=true where user_id='${member}'`);
+ await db.exec(`update public.group_members set show_on_tv=true,nickname='테스트회원' where user_id='${member}'`);
  assert.equal((await display(tvToken)).participants.length,1,'Opted-in member visible');
+ assert.equal((await call('select public.group_display($1) as v',[tvToken])).rows[0].v.participants.length,1);
+ await db.exec(`update private.ntac_privacy_preferences set health_consent=false where user_id='${member}'`);
+ assert.equal((await call('select public.group_display($1) as v',[tvToken])).rows[0].v.participants.length,0,'Legacy TV endpoint also filters missing consent');
+ await db.exec(`update private.ntac_privacy_preferences set health_consent=true where user_id='${member}'`);
  assert.equal((await display(heartToken)).heart_rates.length,1,'Separately opted-in heart widget visible');
  await actor(member);await call(`select public.ntac_accept_privacy('2026-12-28.1',false)`);
  assert.equal((await display(tvToken)).participants.length,0);
