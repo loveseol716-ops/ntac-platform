@@ -35,6 +35,11 @@ jobs:
           node tests/admin-password.mjs
           node tests/member-identity.mjs
           node tests/hosting-cors.mjs
+      - name: Privacy database and consent interface
+        run: |
+          npm install --prefix /tmp/ntac-privacy-tools --no-audit --no-fund @electric-sql/pglite@0.3.14
+          node tests/privacy-database.mjs
+          node tests/member-identity-render.mjs
       - name: Root-host build
         working-directory: web
         env:

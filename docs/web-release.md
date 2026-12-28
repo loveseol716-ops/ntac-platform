@@ -49,3 +49,7 @@ Netlify connection and project provisioning are complete. Repository continuous 
 - https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/
 
 Netlify states commercial use is supported on its Free plan within usage limits. Confirm actual account limits before public release; free hosting is not unlimited availability.
+
+## Implementation update
+
+Consent, atomic NTAC erasure and TV opt-in/withdrawal controls are implemented and tested in isolation; see `docs/privacy-release-review.md`. Supabase dashboard settings require sign-in. No production schema or user data was changed. Live validation and final provider/email disclosures remain before requesting production deployment again.

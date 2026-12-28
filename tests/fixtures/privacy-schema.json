@@ -1,0 +1,5085 @@
+{
+  "columns": [
+    {
+      "type": "text",
+      "table": "group_display_tokens",
+      "column": "token_hash",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_display_tokens",
+      "column": "wall_id",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_display_tokens",
+      "column": "kind",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_display_tokens",
+      "column": "expires_at",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_display_tokens",
+      "column": "revoked",
+      "schema": "private",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_display_tokens",
+      "column": "managed_token",
+      "schema": "private",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_heart_rate_settings",
+      "column": "user_id",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_heart_rate_settings",
+      "column": "widget_url",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_heart_rate_settings",
+      "column": "share_on_tv",
+      "schema": "private",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_heart_rate_settings",
+      "column": "share_outside_class",
+      "schema": "private",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_sweat_paces",
+      "column": "user_id",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_sweat_paces",
+      "column": "machine",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "group_sweat_paces",
+      "column": "seconds",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_sweat_paces",
+      "column": "source",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_sweat_threshold_overrides",
+      "column": "user_id",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_sweat_threshold_overrides",
+      "column": "machine",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_sweat_threshold_overrides",
+      "column": "seconds",
+      "schema": "private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "body_composition_records",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "body_composition_records",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "body_composition_records",
+      "column": "measured_at",
+      "schema": "public",
+      "default": "CURRENT_DATE",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "body_composition_records",
+      "column": "measurement_method",
+      "schema": "public",
+      "default": "'inbody'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "body_composition_records",
+      "column": "sex",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "height_cm",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "weight_kg",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "body_fat_percent",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "height_weight_value",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "lean_mass",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "ffmi",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "body_fat_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "height_weight_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "ffmi_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "height_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "body_composition_records",
+      "column": "weight_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int2",
+      "table": "body_composition_records",
+      "column": "body_fit_total_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "body_composition_records",
+      "column": "body_fit_grade",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "body_composition_records",
+      "column": "score_version",
+      "schema": "public",
+      "default": "'v1'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "body_composition_records",
+      "column": "note",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "body_composition_records",
+      "column": "created_by",
+      "schema": "public",
+      "default": "auth.uid()",
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "body_composition_records",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "body_composition_records",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "coach_session_requests",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "coach_session_requests",
+      "column": "member_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "coach_session_requests",
+      "column": "coach_name",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "coach_session_requests",
+      "column": "request_month",
+      "schema": "public",
+      "default": "(date_trunc('month'::text, (CURRENT_DATE)::timestamp with time zone))::date",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "coach_session_requests",
+      "column": "request_message",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "coach_session_requests",
+      "column": "status",
+      "schema": "public",
+      "default": "'REQUESTED'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "coach_session_requests",
+      "column": "is_read",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "coach_session_requests",
+      "column": "requested_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "coach_session_requests",
+      "column": "contacted_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "coach_session_requests",
+      "column": "completed_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "coach_session_requests",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "community_attendance",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "community_attendance",
+      "column": "event_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "community_attendance",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "community_attendance",
+      "column": "attendance_status",
+      "schema": "public",
+      "default": "'registered'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "community_attendance",
+      "column": "checked_in_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "community_attendance",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "community_attendance",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "community_events",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "community_events",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "community_events",
+      "column": "event_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "time",
+      "table": "community_events",
+      "column": "start_time",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "time",
+      "table": "community_events",
+      "column": "end_time",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "community_events",
+      "column": "status",
+      "schema": "public",
+      "default": "'scheduled'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "community_events",
+      "column": "capacity",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "community_events",
+      "column": "description",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "community_events",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "community_events",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "community_events",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "int8",
+      "table": "connection_test",
+      "column": "id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "connection_test",
+      "column": "message",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "connection_test",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "daily_checkins",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "daily_checkins",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "daily_checkins",
+      "column": "checkin_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int2",
+      "table": "daily_checkins",
+      "column": "condition_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "daily_checkins",
+      "column": "sleep_hours",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int2",
+      "table": "daily_checkins",
+      "column": "soreness_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int2",
+      "table": "daily_checkins",
+      "column": "stress_score",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "daily_checkins",
+      "column": "pain_level",
+      "schema": "public",
+      "default": "'없음'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "daily_checkins",
+      "column": "pain_area",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "daily_checkins",
+      "column": "message",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "daily_checkins",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "daily_checkins",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "int8",
+      "table": "group_audit",
+      "column": "id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_audit",
+      "column": "class_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_audit",
+      "column": "participant_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_audit",
+      "column": "actor_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "group_audit",
+      "column": "action",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_audit",
+      "column": "detail",
+      "schema": "public",
+      "default": "'{}'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_audit",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_baselines",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_baselines",
+      "column": "exercise_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_baselines",
+      "column": "target_reps",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_baselines",
+      "column": "unit",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_baselines",
+      "column": "load_basis",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_baselines",
+      "column": "difficulty",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "group_baselines",
+      "column": "weight",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_baselines",
+      "column": "reason",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_baselines",
+      "column": "updated_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_baselines",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_block_goals",
+      "column": "block_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_block_goals",
+      "column": "programs",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_block_goals",
+      "column": "revision",
+      "schema": "public",
+      "default": "1",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_block_goals",
+      "column": "updated_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_block_goals",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_class_types",
+      "column": "id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_class_types",
+      "column": "name",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "_int4",
+      "table": "group_class_types",
+      "column": "days",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_class_types",
+      "column": "sort_order",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_classes",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_classes",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_classes",
+      "column": "starts_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_classes",
+      "column": "duration_minutes",
+      "schema": "public",
+      "default": "50",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_classes",
+      "column": "coach_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_classes",
+      "column": "description",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_classes",
+      "column": "movements",
+      "schema": "public",
+      "default": "'[]'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_classes",
+      "column": "program_version",
+      "schema": "public",
+      "default": "1",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_classes",
+      "column": "status",
+      "schema": "public",
+      "default": "'draft'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_classes",
+      "column": "ended_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_classes",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_classes",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_classes",
+      "column": "revision",
+      "schema": "public",
+      "default": "1",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_classes",
+      "column": "archived_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int4",
+      "table": "group_classes",
+      "column": "recording_version",
+      "schema": "public",
+      "default": "1",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_classes",
+      "column": "week_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_classes",
+      "column": "slot_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "group_classes",
+      "column": "class_type_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_design_guides",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_design_guides",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_design_guides",
+      "column": "body",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_design_guides",
+      "column": "is_foundation",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_design_guides",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_exercises",
+      "column": "id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_exercises",
+      "column": "name",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_key_descriptions",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_key_descriptions",
+      "column": "week_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_key_descriptions",
+      "column": "class_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_key_descriptions",
+      "column": "template_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "group_key_descriptions",
+      "column": "program_key",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_key_descriptions",
+      "column": "key_description",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_key_descriptions",
+      "column": "updated_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_key_descriptions",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_key_descriptions",
+      "column": "design_exception_reason",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_key_descriptions",
+      "column": "design_issues",
+      "schema": "public",
+      "default": "'[]'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_last_sets",
+      "column": "participant_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_last_sets",
+      "column": "movement_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_last_sets",
+      "column": "class_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_last_sets",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_last_sets",
+      "column": "exercise_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_last_sets",
+      "column": "set_index",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "group_last_sets",
+      "column": "weight",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_last_sets",
+      "column": "reps",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "group_last_sets",
+      "column": "rpe",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_last_sets",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_members",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_members",
+      "column": "active",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_members",
+      "column": "nickname",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_members",
+      "column": "show_on_tv",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_members",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_notices",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_notices",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_notices",
+      "column": "body",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_notices",
+      "column": "link_url",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "bool",
+      "table": "group_notices",
+      "column": "pinned",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_notices",
+      "column": "is_published",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_notices",
+      "column": "revision",
+      "schema": "public",
+      "default": "1",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_notices",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_notices",
+      "column": "updated_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_notices",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_notices",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_notices",
+      "column": "deleted_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "group_notices",
+      "column": "image_data",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "bool",
+      "table": "group_notices",
+      "column": "has_image",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_participants",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_participants",
+      "column": "class_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_participants",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_participants",
+      "column": "status",
+      "schema": "public",
+      "default": "'active'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_participants",
+      "column": "difficulty",
+      "schema": "public",
+      "default": "'standard'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_participants",
+      "column": "recommendations",
+      "schema": "public",
+      "default": "'{}'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_participants",
+      "column": "results",
+      "schema": "public",
+      "default": "'{}'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_participants",
+      "column": "note",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_participants",
+      "column": "finalized",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_participants",
+      "column": "exception_access",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_participants",
+      "column": "joined_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_participants",
+      "column": "completed_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int4",
+      "table": "group_participants",
+      "column": "revision",
+      "schema": "public",
+      "default": "1",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_participants",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "group_participants",
+      "column": "session_rpe",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_strength_maxes",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_strength_maxes",
+      "column": "exercise_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_strength_maxes",
+      "column": "unit",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_strength_maxes",
+      "column": "load_basis",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "group_strength_maxes",
+      "column": "weight",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "group_strength_maxes",
+      "column": "measured_on",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_strength_maxes",
+      "column": "basis",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_strength_maxes",
+      "column": "reason",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_strength_maxes",
+      "column": "updated_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_strength_maxes",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_templates",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_templates",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_templates",
+      "column": "description",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_templates",
+      "column": "movements",
+      "schema": "public",
+      "default": "'[]'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_templates",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_templates",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_templates",
+      "column": "archived_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "bool",
+      "table": "group_timetable",
+      "column": "id",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_timetable",
+      "column": "slots",
+      "schema": "public",
+      "default": "'[]'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_timetable",
+      "column": "revision",
+      "schema": "public",
+      "default": "1",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_timetable",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_walls",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_walls",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_walls",
+      "column": "class_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "group_walls",
+      "column": "movement_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_walls",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_walls",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_walls",
+      "column": "live_until",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int4",
+      "table": "group_walls",
+      "column": "live_movement",
+      "schema": "public",
+      "default": "0",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_walls",
+      "column": "timer_end",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int4",
+      "table": "group_walls",
+      "column": "timer_remaining",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "group_walls",
+      "column": "stopped_class_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "bool",
+      "table": "group_walls",
+      "column": "heart_rate_enabled",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "group_walls",
+      "column": "heart_rate_outside_class",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "_uuid",
+      "table": "group_walls",
+      "column": "heart_rate_hidden_members",
+      "schema": "public",
+      "default": "'{}'::uuid[]",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_weeks",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "group_weeks",
+      "column": "week_start",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_weeks",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_weeks",
+      "column": "days",
+      "schema": "public",
+      "default": "'[]'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_weeks",
+      "column": "status",
+      "schema": "public",
+      "default": "'draft'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "group_weeks",
+      "column": "revision",
+      "schema": "public",
+      "default": "1",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "group_weeks",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "group_weeks",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "group_weeks",
+      "column": "program_mode",
+      "schema": "public",
+      "default": "'day'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "group_weeks",
+      "column": "programs",
+      "schema": "public",
+      "default": "'[]'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "member_program_overrides",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "member_program_overrides",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "member_program_overrides",
+      "column": "event_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "member_program_overrides",
+      "column": "session_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "member_program_overrides",
+      "column": "week_key",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "jsonb",
+      "table": "member_program_overrides",
+      "column": "override_data",
+      "schema": "public",
+      "default": "'{}'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "member_program_overrides",
+      "column": "coach_note",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "member_program_overrides",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "member_program_overrides",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "member_program_overrides",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "profiles",
+      "column": "id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "email",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "full_name",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "role",
+      "schema": "public",
+      "default": "'member'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "profiles",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "membership",
+      "schema": "public",
+      "default": "'NTAC RUN'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "membership_status",
+      "schema": "public",
+      "default": "'active'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "profiles",
+      "column": "coach_care",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "coach_name",
+      "schema": "public",
+      "default": "'미배정'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "profiles",
+      "column": "onboarding_completed",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "sex",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "date",
+      "table": "profiles",
+      "column": "birth_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "phone",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "training_goal",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "training_experience",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "profiles",
+      "column": "privacy_consent_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "date",
+      "table": "profiles",
+      "column": "paid_until",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "date",
+      "table": "profiles",
+      "column": "trial_ends_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "date",
+      "table": "profiles",
+      "column": "access_override_until",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "profiles",
+      "column": "trial_started_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "signup_source",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "profiles",
+      "column": "referrer_name",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "bool",
+      "table": "profiles",
+      "column": "ntac_enabled",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "profiles",
+      "column": "assigned_coach_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "profiles",
+      "column": "deleted_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "profiles",
+      "column": "deleted_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_assessments",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_assessments",
+      "column": "member_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "pt_assessments",
+      "column": "assessed_on",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_assessments",
+      "column": "metric",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_assessments",
+      "column": "side",
+      "schema": "public",
+      "default": "'해당 없음'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "pt_assessments",
+      "column": "value",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_assessments",
+      "column": "unit",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_assessments",
+      "column": "conditions",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_assessments",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_availability_defaults",
+      "column": "coach_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "pt_availability_defaults",
+      "column": "weekday_enabled",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "time",
+      "table": "pt_availability_defaults",
+      "column": "weekday_start",
+      "schema": "public",
+      "default": "'09:00:00'::time without time zone",
+      "nullable": "NO"
+    },
+    {
+      "type": "time",
+      "table": "pt_availability_defaults",
+      "column": "weekday_end",
+      "schema": "public",
+      "default": "'18:00:00'::time without time zone",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "pt_availability_defaults",
+      "column": "weekend_enabled",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "time",
+      "table": "pt_availability_defaults",
+      "column": "weekend_start",
+      "schema": "public",
+      "default": "'09:00:00'::time without time zone",
+      "nullable": "NO"
+    },
+    {
+      "type": "time",
+      "table": "pt_availability_defaults",
+      "column": "weekend_end",
+      "schema": "public",
+      "default": "'13:00:00'::time without time zone",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_members",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_members",
+      "column": "profile_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_members",
+      "column": "goal",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_members",
+      "column": "experience",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_members",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "pt_members",
+      "column": "active",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_members",
+      "column": "coach_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_packages",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_packages",
+      "column": "member_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_packages",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "pt_packages",
+      "column": "total_sessions",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "pt_packages",
+      "column": "starts_on",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "pt_packages",
+      "column": "expires_on",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_packages",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "pt_packages",
+      "column": "purchased_on",
+      "schema": "public",
+      "default": "((now() AT TIME ZONE 'Asia/Seoul'::text))::date",
+      "nullable": "NO"
+    },
+    {
+      "type": "int8",
+      "table": "pt_pass_events",
+      "column": "id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_pass_events",
+      "column": "package_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_pass_events",
+      "column": "session_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_pass_events",
+      "column": "actor_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "pt_pass_events",
+      "column": "kind",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "pt_pass_events",
+      "column": "delta",
+      "schema": "public",
+      "default": "0",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "pt_pass_events",
+      "column": "details",
+      "schema": "public",
+      "default": "'{}'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_pass_events",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "int8",
+      "table": "pt_session_audit",
+      "column": "id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_session_audit",
+      "column": "session_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_session_audit",
+      "column": "actor_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_session_audit",
+      "column": "old_status",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "pt_session_audit",
+      "column": "new_status",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_session_audit",
+      "column": "changed_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_session_private",
+      "column": "session_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_session_private",
+      "column": "member_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_session_private",
+      "column": "note",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_sessions",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_sessions",
+      "column": "member_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_sessions",
+      "column": "package_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "pt_sessions",
+      "column": "session_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "time",
+      "table": "pt_sessions",
+      "column": "start_time",
+      "schema": "public",
+      "default": "'10:00:00'::time without time zone",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_sessions",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_sessions",
+      "column": "status",
+      "schema": "public",
+      "default": "'scheduled'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "pt_sessions",
+      "column": "workout",
+      "schema": "public",
+      "default": "'[]'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_sessions",
+      "column": "feedback",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_sessions",
+      "column": "homework",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "pt_sessions",
+      "column": "session_rpe",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_sessions",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_sessions",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_sessions",
+      "column": "warm_up",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_sessions",
+      "column": "main",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_sessions",
+      "column": "notes",
+      "schema": "public",
+      "default": "''::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_sessions",
+      "column": "coach_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int4",
+      "table": "pt_sessions",
+      "column": "duration_minutes",
+      "schema": "public",
+      "default": "60",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_sessions",
+      "column": "slot_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_slots",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_slots",
+      "column": "coach_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_slots",
+      "column": "starts_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_slots",
+      "column": "ends_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "pt_slots",
+      "column": "is_open",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_slots",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_slots",
+      "column": "recurrence_state",
+      "schema": "public",
+      "default": "'manual'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "pt_templates",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "pt_templates",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "pt_templates",
+      "column": "workout",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "pt_templates",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "purchase_inquiries",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "purchase_inquiries",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "purchase_inquiries",
+      "column": "desired_membership",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "purchase_inquiries",
+      "column": "message",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "purchase_inquiries",
+      "column": "status",
+      "schema": "public",
+      "default": "'NEW'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "purchase_inquiries",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "purchase_inquiries",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "reviewer_enrollments",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "reviewer_enrollments",
+      "column": "program_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "reviewer_enrollments",
+      "column": "starts_on",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "reviewer_enrollments",
+      "column": "ends_on",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "reviewer_enrollments",
+      "column": "active",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "reviewer_enrollments",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "reviewer_enrollments",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "reviewer_enrollments",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "reviewer_post_completions",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int2",
+      "table": "reviewer_post_completions",
+      "column": "post_number",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "reviewer_post_completions",
+      "column": "completed",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "reviewer_post_completions",
+      "column": "marked_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "reviewer_weekly_attendance",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int2",
+      "table": "reviewer_weekly_attendance",
+      "column": "week_number",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bool",
+      "table": "reviewer_weekly_attendance",
+      "column": "completed",
+      "schema": "public",
+      "default": "true",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "reviewer_weekly_attendance",
+      "column": "marked_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "run_trainer_records",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "run_trainer_records",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "run_trainer_records",
+      "column": "calendar_event_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "run_trainer_records",
+      "column": "program_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "run_trainer_records",
+      "column": "program_name",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "run_trainer_records",
+      "column": "base_pace_seconds",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "run_trainer_records",
+      "column": "target_rpe_min",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int4",
+      "table": "run_trainer_records",
+      "column": "target_rpe_max",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int4",
+      "table": "run_trainer_records",
+      "column": "actual_rpe",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "run_trainer_records",
+      "column": "started_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "run_trainer_records",
+      "column": "completed_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "run_trainer_records",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "running_profiles",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "running_profiles",
+      "column": "average_pace_seconds",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "running_profiles",
+      "column": "test_type",
+      "schema": "public",
+      "default": "'30_min_tt'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "running_profiles",
+      "column": "tested_at",
+      "schema": "public",
+      "default": "CURRENT_DATE",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "running_profiles",
+      "column": "note",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "running_profiles",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "running_profiles",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "weekly_athlete_reports",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "weekly_athlete_reports",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_athlete_reports",
+      "column": "week_key",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_athlete_reports",
+      "column": "week_label",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_athlete_reports",
+      "column": "week_type",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "weekly_athlete_reports",
+      "column": "start_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "weekly_athlete_reports",
+      "column": "end_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "weekly_athlete_reports",
+      "column": "planned_sessions",
+      "schema": "public",
+      "default": "0",
+      "nullable": "NO"
+    },
+    {
+      "type": "int4",
+      "table": "weekly_athlete_reports",
+      "column": "completed_sessions",
+      "schema": "public",
+      "default": "0",
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "weekly_athlete_reports",
+      "column": "expected_rpe_average",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "numeric",
+      "table": "weekly_athlete_reports",
+      "column": "actual_rpe_average",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "numeric",
+      "table": "weekly_athlete_reports",
+      "column": "rpe_gap_average",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int4",
+      "table": "weekly_athlete_reports",
+      "column": "checkin_days",
+      "schema": "public",
+      "default": "0",
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "weekly_athlete_reports",
+      "column": "average_condition",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "numeric",
+      "table": "weekly_athlete_reports",
+      "column": "average_sleep",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "numeric",
+      "table": "weekly_athlete_reports",
+      "column": "average_soreness",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "numeric",
+      "table": "weekly_athlete_reports",
+      "column": "average_stress",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "bool",
+      "table": "weekly_athlete_reports",
+      "column": "pain_detected",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_athlete_reports",
+      "column": "analysis_status",
+      "schema": "public",
+      "default": "'COACH_REVIEW'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_athlete_reports",
+      "column": "analysis_summary",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "jsonb",
+      "table": "weekly_athlete_reports",
+      "column": "analysis_payload",
+      "schema": "public",
+      "default": "'{}'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_athlete_reports",
+      "column": "coach_comment",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "weekly_athlete_reports",
+      "column": "reviewed_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "weekly_athlete_reports",
+      "column": "reviewed_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "bool",
+      "table": "weekly_athlete_reports",
+      "column": "is_published",
+      "schema": "public",
+      "default": "false",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "weekly_athlete_reports",
+      "column": "published_at",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "weekly_athlete_reports",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "weekly_athlete_reports",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "weekly_programs",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_programs",
+      "column": "week_key",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_programs",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "weekly_programs",
+      "column": "start_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "date",
+      "table": "weekly_programs",
+      "column": "end_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_programs",
+      "column": "status",
+      "schema": "public",
+      "default": "'draft'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "weekly_programs",
+      "column": "program_data",
+      "schema": "public",
+      "default": "'[]'::jsonb",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "weekly_programs",
+      "column": "created_by",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamptz",
+      "table": "weekly_programs",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "weekly_programs",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "weekly_programs",
+      "column": "week_type",
+      "schema": "public",
+      "default": "'STABILIZATION_CONDITIONING'::text",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "workout_records",
+      "column": "id",
+      "schema": "public",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "workout_records",
+      "column": "user_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "workout_records",
+      "column": "record_key",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "workout_records",
+      "column": "session_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "workout_records",
+      "column": "event_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "date",
+      "table": "workout_records",
+      "column": "workout_date",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "workout_records",
+      "column": "title",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "workout_records",
+      "column": "workout_type",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "int2",
+      "table": "workout_records",
+      "column": "rpe",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "workout_records",
+      "column": "completed_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "workout_records",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamptz",
+      "table": "workout_records",
+      "column": "updated_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "numeric",
+      "table": "workout_records",
+      "column": "target_rpe",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "workout_records",
+      "column": "target_rpe_label",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "workout_records",
+      "column": "week_key",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "workout_records",
+      "column": "week_type",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "connection_test_pkey",
+      "type": "p",
+      "table": "connection_test",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "profiles_pkey",
+      "type": "p",
+      "table": "profiles",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "profiles_id_fkey",
+      "type": "f",
+      "table": "profiles",
+      "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "weekly_programs_status_check",
+      "type": "c",
+      "table": "weekly_programs",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text])))"
+    },
+    {
+      "name": "weekly_programs_pkey",
+      "type": "p",
+      "table": "weekly_programs",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "weekly_programs_week_key_key",
+      "type": "u",
+      "table": "weekly_programs",
+      "definition": "UNIQUE (week_key)"
+    },
+    {
+      "name": "weekly_programs_created_by_fkey",
+      "type": "f",
+      "table": "weekly_programs",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "daily_checkins_condition_score_check",
+      "type": "c",
+      "table": "daily_checkins",
+      "definition": "CHECK (((condition_score >= 1) AND (condition_score <= 5)))"
+    },
+    {
+      "name": "coach_session_requests_pkey",
+      "type": "p",
+      "table": "coach_session_requests",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "coach_session_requests_month_unique",
+      "type": "u",
+      "table": "coach_session_requests",
+      "definition": "UNIQUE (member_id, request_month)"
+    },
+    {
+      "name": "coach_session_requests_member_id_fkey",
+      "type": "f",
+      "table": "coach_session_requests",
+      "definition": "FOREIGN KEY (member_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "daily_checkins_sleep_hours_check",
+      "type": "c",
+      "table": "daily_checkins",
+      "definition": "CHECK (((sleep_hours >= (0)::numeric) AND (sleep_hours <= (24)::numeric)))"
+    },
+    {
+      "name": "daily_checkins_soreness_score_check",
+      "type": "c",
+      "table": "daily_checkins",
+      "definition": "CHECK (((soreness_score >= 1) AND (soreness_score <= 5)))"
+    },
+    {
+      "name": "daily_checkins_stress_score_check",
+      "type": "c",
+      "table": "daily_checkins",
+      "definition": "CHECK (((stress_score >= 1) AND (stress_score <= 5)))"
+    },
+    {
+      "name": "daily_checkins_pain_level_check",
+      "type": "c",
+      "table": "daily_checkins",
+      "definition": "CHECK ((pain_level = ANY (ARRAY['없음'::text, '가벼움'::text, '훈련 조절 필요'::text])))"
+    },
+    {
+      "name": "daily_checkins_pkey",
+      "type": "p",
+      "table": "daily_checkins",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "daily_checkins_user_id_checkin_date_key",
+      "type": "u",
+      "table": "daily_checkins",
+      "definition": "UNIQUE (user_id, checkin_date)"
+    },
+    {
+      "name": "daily_checkins_user_id_fkey",
+      "type": "f",
+      "table": "daily_checkins",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "workout_records_rpe_check",
+      "type": "c",
+      "table": "workout_records",
+      "definition": "CHECK (((rpe >= 1) AND (rpe <= 10)))"
+    },
+    {
+      "name": "workout_records_pkey",
+      "type": "p",
+      "table": "workout_records",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "workout_records_user_id_record_key_key",
+      "type": "u",
+      "table": "workout_records",
+      "definition": "UNIQUE (user_id, record_key)"
+    },
+    {
+      "name": "workout_records_user_id_fkey",
+      "type": "f",
+      "table": "workout_records",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "profiles_membership_status_check",
+      "type": "c",
+      "table": "profiles",
+      "definition": "CHECK ((membership_status = ANY (ARRAY['active'::text, 'paused'::text, 'expired'::text])))"
+    },
+    {
+      "name": "community_events_status_check",
+      "type": "c",
+      "table": "community_events",
+      "definition": "CHECK ((status = ANY (ARRAY['scheduled'::text, 'completed'::text, 'cancelled'::text])))"
+    },
+    {
+      "name": "community_events_capacity_check",
+      "type": "c",
+      "table": "community_events",
+      "definition": "CHECK (((capacity IS NULL) OR (capacity > 0)))"
+    },
+    {
+      "name": "community_events_pkey",
+      "type": "p",
+      "table": "community_events",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "community_events_created_by_fkey",
+      "type": "f",
+      "table": "community_events",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "community_attendance_attendance_status_check",
+      "type": "c",
+      "table": "community_attendance",
+      "definition": "CHECK ((attendance_status = ANY (ARRAY['registered'::text, 'attended'::text, 'cancelled'::text, 'no_show'::text])))"
+    },
+    {
+      "name": "community_attendance_pkey",
+      "type": "p",
+      "table": "community_attendance",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "community_attendance_event_id_user_id_key",
+      "type": "u",
+      "table": "community_attendance",
+      "definition": "UNIQUE (event_id, user_id)"
+    },
+    {
+      "name": "community_attendance_event_id_fkey",
+      "type": "f",
+      "table": "community_attendance",
+      "definition": "FOREIGN KEY (event_id) REFERENCES community_events(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "community_attendance_user_id_fkey",
+      "type": "f",
+      "table": "community_attendance",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "member_program_overrides_pkey",
+      "type": "p",
+      "table": "member_program_overrides",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "member_program_overrides_user_id_event_id_key",
+      "type": "u",
+      "table": "member_program_overrides",
+      "definition": "UNIQUE (user_id, event_id)"
+    },
+    {
+      "name": "member_program_overrides_user_id_fkey",
+      "type": "f",
+      "table": "member_program_overrides",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "member_program_overrides_created_by_fkey",
+      "type": "f",
+      "table": "member_program_overrides",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "profiles_sex_check",
+      "type": "c",
+      "table": "profiles",
+      "definition": "CHECK (((sex IS NULL) OR (sex = ANY (ARRAY['male'::text, 'female'::text]))))"
+    },
+    {
+      "name": "body_composition_records_measurement_method_check",
+      "type": "c",
+      "table": "body_composition_records",
+      "definition": "CHECK ((measurement_method = ANY (ARRAY['inbody'::text, 'manual'::text, 'other'::text])))"
+    },
+    {
+      "name": "body_composition_records_sex_check",
+      "type": "c",
+      "table": "body_composition_records",
+      "definition": "CHECK ((sex = ANY (ARRAY['male'::text, 'female'::text])))"
+    },
+    {
+      "name": "body_composition_records_height_cm_check",
+      "type": "c",
+      "table": "body_composition_records",
+      "definition": "CHECK (((height_cm >= (100)::numeric) AND (height_cm <= (250)::numeric)))"
+    },
+    {
+      "name": "body_composition_records_weight_kg_check",
+      "type": "c",
+      "table": "body_composition_records",
+      "definition": "CHECK (((weight_kg >= (25)::numeric) AND (weight_kg <= (300)::numeric)))"
+    },
+    {
+      "name": "body_composition_records_body_fat_percent_check",
+      "type": "c",
+      "table": "body_composition_records",
+      "definition": "CHECK (((body_fat_percent >= (1)::numeric) AND (body_fat_percent <= (70)::numeric)))"
+    },
+    {
+      "name": "body_composition_records_body_fit_total_score_check",
+      "type": "c",
+      "table": "body_composition_records",
+      "definition": "CHECK (((body_fit_total_score >= 0) AND (body_fit_total_score <= 100)))"
+    },
+    {
+      "name": "body_composition_records_body_fit_grade_check",
+      "type": "c",
+      "table": "body_composition_records",
+      "definition": "CHECK ((body_fit_grade = ANY (ARRAY['Elite Fit'::text, 'Performance Fit'::text, 'Ready Fit'::text, 'Build Fit'::text, 'Base Fit'::text])))"
+    },
+    {
+      "name": "body_composition_records_pkey",
+      "type": "p",
+      "table": "body_composition_records",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "body_composition_records_user_id_fkey",
+      "type": "f",
+      "table": "body_composition_records",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "body_composition_records_created_by_fkey",
+      "type": "f",
+      "table": "body_composition_records",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "running_profiles_average_pace_seconds_check",
+      "type": "c",
+      "table": "running_profiles",
+      "definition": "CHECK (((average_pace_seconds >= 120) AND (average_pace_seconds <= 900)))"
+    },
+    {
+      "name": "running_profiles_test_type_check",
+      "type": "c",
+      "table": "running_profiles",
+      "definition": "CHECK ((test_type = '30_min_tt'::text))"
+    },
+    {
+      "name": "running_profiles_pkey",
+      "type": "p",
+      "table": "running_profiles",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "running_profiles_user_id_fkey",
+      "type": "f",
+      "table": "running_profiles",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "run_trainer_records_target_rpe_min_check",
+      "type": "c",
+      "table": "run_trainer_records",
+      "definition": "CHECK (((target_rpe_min >= 1) AND (target_rpe_min <= 10)))"
+    },
+    {
+      "name": "run_trainer_records_target_rpe_max_check",
+      "type": "c",
+      "table": "run_trainer_records",
+      "definition": "CHECK (((target_rpe_max >= 1) AND (target_rpe_max <= 10)))"
+    },
+    {
+      "name": "run_trainer_records_actual_rpe_check",
+      "type": "c",
+      "table": "run_trainer_records",
+      "definition": "CHECK (((actual_rpe >= 1) AND (actual_rpe <= 10)))"
+    },
+    {
+      "name": "run_trainer_records_pkey",
+      "type": "p",
+      "table": "run_trainer_records",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "run_trainer_records_user_id_fkey",
+      "type": "f",
+      "table": "run_trainer_records",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "weekly_programs_week_type_check",
+      "type": "c",
+      "table": "weekly_programs",
+      "definition": "CHECK ((week_type = ANY (ARRAY['STABILIZATION_CONDITIONING'::text, 'HYPERTROPHY'::text, 'SUBMAXIMAL'::text, 'MAX_STRENGTH'::text, 'DELOAD'::text, 'CONDITIONING_RECOVERY'::text, 'TEST'::text, 'SIMULATION'::text])))"
+    },
+    {
+      "name": "workout_records_target_rpe_check",
+      "type": "c",
+      "table": "workout_records",
+      "definition": "CHECK (((target_rpe IS NULL) OR ((target_rpe >= (1)::numeric) AND (target_rpe <= (10)::numeric))))"
+    },
+    {
+      "name": "workout_records_week_type_check",
+      "type": "c",
+      "table": "workout_records",
+      "definition": "CHECK (((week_type IS NULL) OR (week_type = ANY (ARRAY['STABILIZATION_CONDITIONING'::text, 'HYPERTROPHY'::text, 'SUBMAXIMAL'::text, 'MAX_STRENGTH'::text, 'DELOAD'::text, 'CONDITIONING_RECOVERY'::text, 'TEST'::text, 'SIMULATION'::text]))))"
+    },
+    {
+      "name": "weekly_athlete_reports_week_type_check",
+      "type": "c",
+      "table": "weekly_athlete_reports",
+      "definition": "CHECK ((week_type = ANY (ARRAY['STABILIZATION_CONDITIONING'::text, 'HYPERTROPHY'::text, 'SUBMAXIMAL'::text, 'MAX_STRENGTH'::text, 'DELOAD'::text, 'CONDITIONING_RECOVERY'::text, 'TEST'::text, 'SIMULATION'::text])))"
+    },
+    {
+      "name": "weekly_athlete_reports_analysis_status_check",
+      "type": "c",
+      "table": "weekly_athlete_reports",
+      "definition": "CHECK ((analysis_status = ANY (ARRAY['ALIGNED'::text, 'UNDER_TARGET'::text, 'OVER_TARGET'::text, 'RECOVERY_LOW'::text, 'COACH_REVIEW'::text])))"
+    },
+    {
+      "name": "weekly_athlete_reports_session_count_check",
+      "type": "c",
+      "table": "weekly_athlete_reports",
+      "definition": "CHECK (((planned_sessions >= 0) AND (completed_sessions >= 0) AND (completed_sessions <= planned_sessions)))"
+    },
+    {
+      "name": "weekly_athlete_reports_date_check",
+      "type": "c",
+      "table": "weekly_athlete_reports",
+      "definition": "CHECK ((end_date >= start_date))"
+    },
+    {
+      "name": "weekly_athlete_reports_pkey",
+      "type": "p",
+      "table": "weekly_athlete_reports",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "weekly_athlete_reports_user_week_unique",
+      "type": "u",
+      "table": "weekly_athlete_reports",
+      "definition": "UNIQUE (user_id, week_key)"
+    },
+    {
+      "name": "weekly_athlete_reports_user_id_fkey",
+      "type": "f",
+      "table": "weekly_athlete_reports",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "weekly_athlete_reports_reviewed_by_fkey",
+      "type": "f",
+      "table": "weekly_athlete_reports",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES profiles(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "coach_session_requests_status_check",
+      "type": "c",
+      "table": "coach_session_requests",
+      "definition": "CHECK ((status = ANY (ARRAY['REQUESTED'::text, 'CONTACTED'::text, 'COMPLETED'::text, 'CANCELLED'::text])))"
+    },
+    {
+      "name": "coach_session_requests_month_check",
+      "type": "c",
+      "table": "coach_session_requests",
+      "definition": "CHECK ((request_month = (date_trunc('month'::text, (request_month)::timestamp with time zone))::date))"
+    },
+    {
+      "name": "purchase_inquiries_desired_membership_check",
+      "type": "c",
+      "table": "purchase_inquiries",
+      "definition": "CHECK ((desired_membership = ANY (ARRAY['NTAC RUN'::text, 'NTAC BUILD'::text, 'NTAC COMPLETE'::text, 'NTAC ATHLETE'::text, 'NTAC COMMUNITY'::text])))"
+    },
+    {
+      "name": "purchase_inquiries_status_check",
+      "type": "c",
+      "table": "purchase_inquiries",
+      "definition": "CHECK ((status = ANY (ARRAY['NEW'::text, 'CONTACTED'::text, 'COMPLETED'::text, 'CANCELLED'::text])))"
+    },
+    {
+      "name": "purchase_inquiries_pkey",
+      "type": "p",
+      "table": "purchase_inquiries",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "purchase_inquiries_user_id_fkey",
+      "type": "f",
+      "table": "purchase_inquiries",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "pt_sessions_workout_check",
+      "type": "c",
+      "table": "pt_sessions",
+      "definition": "CHECK ((jsonb_typeof(workout) = 'array'::text))"
+    },
+    {
+      "name": "profiles_membership_check",
+      "type": "c",
+      "table": "profiles",
+      "definition": "CHECK ((membership = ANY (ARRAY['NTAC RUN'::text, 'NTAC BUILD'::text, 'NTAC COMPLETE'::text, 'NTAC ATHLETE'::text, 'NTAC COMMUNITY'::text, 'TRIAL'::text, 'PT'::text])))"
+    },
+    {
+      "name": "pt_members_pkey",
+      "type": "p",
+      "table": "pt_members",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "pt_members_profile_id_key",
+      "type": "u",
+      "table": "pt_members",
+      "definition": "UNIQUE (profile_id)"
+    },
+    {
+      "name": "pt_members_profile_id_fkey",
+      "type": "f",
+      "table": "pt_members",
+      "definition": "FOREIGN KEY (profile_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "pt_packages_title_check",
+      "type": "c",
+      "table": "pt_packages",
+      "definition": "CHECK ((length(TRIM(BOTH FROM title)) > 0))"
+    },
+    {
+      "name": "pt_packages_total_sessions_check",
+      "type": "c",
+      "table": "pt_packages",
+      "definition": "CHECK (((total_sessions >= 1) AND (total_sessions <= 1000)))"
+    },
+    {
+      "name": "pt_packages_check",
+      "type": "c",
+      "table": "pt_packages",
+      "definition": "CHECK (((expires_on IS NULL) OR (expires_on >= starts_on)))"
+    },
+    {
+      "name": "pt_packages_pkey",
+      "type": "p",
+      "table": "pt_packages",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "pt_packages_id_member_id_key",
+      "type": "u",
+      "table": "pt_packages",
+      "definition": "UNIQUE (id, member_id)"
+    },
+    {
+      "name": "pt_packages_member_id_fkey",
+      "type": "f",
+      "table": "pt_packages",
+      "definition": "FOREIGN KEY (member_id) REFERENCES pt_members(id)"
+    },
+    {
+      "name": "pt_sessions_title_check",
+      "type": "c",
+      "table": "pt_sessions",
+      "definition": "CHECK ((length(TRIM(BOTH FROM title)) > 0))"
+    },
+    {
+      "name": "pt_sessions_status_check",
+      "type": "c",
+      "table": "pt_sessions",
+      "definition": "CHECK ((status = ANY (ARRAY['scheduled'::text, 'completed'::text, 'cancelled'::text])))"
+    },
+    {
+      "name": "pt_no_coach_overlap",
+      "type": "x",
+      "table": "pt_sessions",
+      "definition": "EXCLUDE USING gist (coach_id WITH =, tsrange((session_date + start_time), ((session_date + start_time) + ((duration_minutes)::double precision * '00:01:00'::interval)), '[)'::text) WITH &&) WHERE ((status <> 'cancelled'::text))"
+    },
+    {
+      "name": "pt_no_member_overlap",
+      "type": "x",
+      "table": "pt_sessions",
+      "definition": "EXCLUDE USING gist (member_id WITH =, tsrange((session_date + start_time), ((session_date + start_time) + ((duration_minutes)::double precision * '00:01:00'::interval)), '[)'::text) WITH &&) WHERE ((status <> 'cancelled'::text))"
+    },
+    {
+      "name": "pt_sessions_session_rpe_check",
+      "type": "c",
+      "table": "pt_sessions",
+      "definition": "CHECK (((session_rpe >= (0)::numeric) AND (session_rpe <= (10)::numeric)))"
+    },
+    {
+      "name": "pt_sessions_pkey",
+      "type": "p",
+      "table": "pt_sessions",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "pt_sessions_id_member_id_key",
+      "type": "u",
+      "table": "pt_sessions",
+      "definition": "UNIQUE (id, member_id)"
+    },
+    {
+      "name": "pt_sessions_member_id_fkey",
+      "type": "f",
+      "table": "pt_sessions",
+      "definition": "FOREIGN KEY (member_id) REFERENCES pt_members(id)"
+    },
+    {
+      "name": "pt_sessions_package_id_member_id_fkey",
+      "type": "f",
+      "table": "pt_sessions",
+      "definition": "FOREIGN KEY (package_id, member_id) REFERENCES pt_packages(id, member_id)"
+    },
+    {
+      "name": "pt_session_private_pkey",
+      "type": "p",
+      "table": "pt_session_private",
+      "definition": "PRIMARY KEY (session_id)"
+    },
+    {
+      "name": "pt_session_private_session_id_member_id_fkey",
+      "type": "f",
+      "table": "pt_session_private",
+      "definition": "FOREIGN KEY (session_id, member_id) REFERENCES pt_sessions(id, member_id)"
+    },
+    {
+      "name": "pt_assessments_metric_check",
+      "type": "c",
+      "table": "pt_assessments",
+      "definition": "CHECK ((length(TRIM(BOTH FROM metric)) > 0))"
+    },
+    {
+      "name": "pt_assessments_side_check",
+      "type": "c",
+      "table": "pt_assessments",
+      "definition": "CHECK ((side = ANY (ARRAY['해당 없음'::text, '좌'::text, '우'::text])))"
+    },
+    {
+      "name": "pt_assessments_value_check",
+      "type": "c",
+      "table": "pt_assessments",
+      "definition": "CHECK ((value >= (0)::numeric))"
+    },
+    {
+      "name": "pt_assessments_unit_check",
+      "type": "c",
+      "table": "pt_assessments",
+      "definition": "CHECK ((length(TRIM(BOTH FROM unit)) > 0))"
+    },
+    {
+      "name": "pt_assessments_pkey",
+      "type": "p",
+      "table": "pt_assessments",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "pt_assessments_member_id_fkey",
+      "type": "f",
+      "table": "pt_assessments",
+      "definition": "FOREIGN KEY (member_id) REFERENCES pt_members(id)"
+    },
+    {
+      "name": "pt_templates_title_check",
+      "type": "c",
+      "table": "pt_templates",
+      "definition": "CHECK ((length(TRIM(BOTH FROM title)) > 0))"
+    },
+    {
+      "name": "pt_availability_defaults_check",
+      "type": "c",
+      "table": "pt_availability_defaults",
+      "definition": "CHECK (((NOT weekday_enabled) OR ((weekday_end > weekday_start) AND (mod(EXTRACT(epoch FROM (weekday_end - weekday_start)), (3600)::numeric) = (0)::numeric))))"
+    },
+    {
+      "name": "pt_templates_workout_check",
+      "type": "c",
+      "table": "pt_templates",
+      "definition": "CHECK ((jsonb_typeof(workout) = 'array'::text))"
+    },
+    {
+      "name": "pt_templates_pkey",
+      "type": "p",
+      "table": "pt_templates",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "pt_session_audit_pkey",
+      "type": "p",
+      "table": "pt_session_audit",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "pt_session_audit_session_id_fkey",
+      "type": "f",
+      "table": "pt_session_audit",
+      "definition": "FOREIGN KEY (session_id) REFERENCES pt_sessions(id)"
+    },
+    {
+      "name": "profiles_assigned_coach_id_fkey",
+      "type": "f",
+      "table": "profiles",
+      "definition": "FOREIGN KEY (assigned_coach_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "profiles_role_check",
+      "type": "c",
+      "table": "profiles",
+      "definition": "CHECK ((role = ANY (ARRAY['owner'::text, 'admin'::text, 'coach'::text, 'member'::text])))"
+    },
+    {
+      "name": "pt_members_coach_id_fkey",
+      "type": "f",
+      "table": "pt_members",
+      "definition": "FOREIGN KEY (coach_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "pt_slots_check",
+      "type": "c",
+      "table": "pt_slots",
+      "definition": "CHECK (((ends_at > starts_at) AND (ends_at <= (starts_at + '03:00:00'::interval))))"
+    },
+    {
+      "name": "pt_slots_pkey",
+      "type": "p",
+      "table": "pt_slots",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "pt_slots_coach_id_fkey",
+      "type": "f",
+      "table": "pt_slots",
+      "definition": "FOREIGN KEY (coach_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "pt_sessions_coach_id_fkey",
+      "type": "f",
+      "table": "pt_sessions",
+      "definition": "FOREIGN KEY (coach_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "pt_sessions_duration_minutes_check",
+      "type": "c",
+      "table": "pt_sessions",
+      "definition": "CHECK (((duration_minutes >= 15) AND (duration_minutes <= 180)))"
+    },
+    {
+      "name": "pt_sessions_slot_id_fkey",
+      "type": "f",
+      "table": "pt_sessions",
+      "definition": "FOREIGN KEY (slot_id) REFERENCES pt_slots(id)"
+    },
+    {
+      "name": "pt_availability_defaults_check1",
+      "type": "c",
+      "table": "pt_availability_defaults",
+      "definition": "CHECK (((NOT weekend_enabled) OR ((weekend_end > weekend_start) AND (mod(EXTRACT(epoch FROM (weekend_end - weekend_start)), (3600)::numeric) = (0)::numeric))))"
+    },
+    {
+      "name": "pt_availability_defaults_pkey",
+      "type": "p",
+      "table": "pt_availability_defaults",
+      "definition": "PRIMARY KEY (coach_id)"
+    },
+    {
+      "name": "pt_availability_defaults_coach_id_fkey",
+      "type": "f",
+      "table": "pt_availability_defaults",
+      "definition": "FOREIGN KEY (coach_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "pt_open_slots_no_overlap",
+      "type": "x",
+      "table": "pt_slots",
+      "definition": "EXCLUDE USING gist (coach_id WITH =, tstzrange(starts_at, ends_at, '[)'::text) WITH &&) WHERE (is_open)"
+    },
+    {
+      "name": "pt_pass_events_delta_check",
+      "type": "c",
+      "table": "pt_pass_events",
+      "definition": "CHECK (((delta >= '-1'::integer) AND (delta <= 1)))"
+    },
+    {
+      "name": "pt_pass_events_pkey",
+      "type": "p",
+      "table": "pt_pass_events",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "pt_pass_events_package_id_fkey",
+      "type": "f",
+      "table": "pt_pass_events",
+      "definition": "FOREIGN KEY (package_id) REFERENCES pt_packages(id)"
+    },
+    {
+      "name": "pt_pass_events_session_id_fkey",
+      "type": "f",
+      "table": "pt_pass_events",
+      "definition": "FOREIGN KEY (session_id) REFERENCES pt_sessions(id)"
+    },
+    {
+      "name": "pt_pass_events_actor_id_fkey",
+      "type": "f",
+      "table": "pt_pass_events",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_members_nickname_check",
+      "type": "c",
+      "table": "group_members",
+      "definition": "CHECK ((length(nickname) <= 30))"
+    },
+    {
+      "name": "group_members_pkey",
+      "type": "p",
+      "table": "group_members",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "group_members_user_id_fkey",
+      "type": "f",
+      "table": "group_members",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_exercises_id_check",
+      "type": "c",
+      "table": "group_exercises",
+      "definition": "CHECK (((length(id) >= 1) AND (length(id) <= 80)))"
+    },
+    {
+      "name": "group_classes_created_by_fkey",
+      "type": "f",
+      "table": "group_classes",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_exercises_name_check",
+      "type": "c",
+      "table": "group_exercises",
+      "definition": "CHECK (((length(name) >= 1) AND (length(name) <= 100)))"
+    },
+    {
+      "name": "group_exercises_pkey",
+      "type": "p",
+      "table": "group_exercises",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_templates_pkey",
+      "type": "p",
+      "table": "group_templates",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_templates_created_by_fkey",
+      "type": "f",
+      "table": "group_templates",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_classes_title_check",
+      "type": "c",
+      "table": "group_classes",
+      "definition": "CHECK (((length(TRIM(BOTH FROM title)) >= 1) AND (length(TRIM(BOTH FROM title)) <= 120)))"
+    },
+    {
+      "name": "group_classes_duration_minutes_check",
+      "type": "c",
+      "table": "group_classes",
+      "definition": "CHECK (((duration_minutes >= 10) AND (duration_minutes <= 240)))"
+    },
+    {
+      "name": "group_classes_description_check",
+      "type": "c",
+      "table": "group_classes",
+      "definition": "CHECK ((length(description) <= 10000))"
+    },
+    {
+      "name": "group_classes_movements_check",
+      "type": "c",
+      "table": "group_classes",
+      "definition": "CHECK ((jsonb_typeof(movements) = 'array'::text))"
+    },
+    {
+      "name": "group_classes_status_check",
+      "type": "c",
+      "table": "group_classes",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'open'::text, 'live'::text, 'ended'::text, 'cancelled'::text])))"
+    },
+    {
+      "name": "group_classes_pkey",
+      "type": "p",
+      "table": "group_classes",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_classes_coach_id_fkey",
+      "type": "f",
+      "table": "group_classes",
+      "definition": "FOREIGN KEY (coach_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_participants_difficulty_check",
+      "type": "c",
+      "table": "group_participants",
+      "definition": "CHECK ((difficulty = ANY (ARRAY['foundation'::text, 'standard'::text, 'advanced'::text])))"
+    },
+    {
+      "name": "group_participants_note_check",
+      "type": "c",
+      "table": "group_participants",
+      "definition": "CHECK ((length(note) <= 1000))"
+    },
+    {
+      "name": "group_participants_pkey",
+      "type": "p",
+      "table": "group_participants",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_participants_class_id_user_id_key",
+      "type": "u",
+      "table": "group_participants",
+      "definition": "UNIQUE (class_id, user_id)"
+    },
+    {
+      "name": "group_participants_class_id_fkey",
+      "type": "f",
+      "table": "group_participants",
+      "definition": "FOREIGN KEY (class_id) REFERENCES group_classes(id)"
+    },
+    {
+      "name": "group_participants_user_id_fkey",
+      "type": "f",
+      "table": "group_participants",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_baselines_target_reps_check",
+      "type": "c",
+      "table": "group_baselines",
+      "definition": "CHECK (((target_reps >= 1) AND (target_reps <= 1000)))"
+    },
+    {
+      "name": "group_baselines_unit_check",
+      "type": "c",
+      "table": "group_baselines",
+      "definition": "CHECK ((unit = ANY (ARRAY['kg'::text, 'lb'::text])))"
+    },
+    {
+      "name": "group_baselines_load_basis_check",
+      "type": "c",
+      "table": "group_baselines",
+      "definition": "CHECK ((load_basis = ANY (ARRAY['total'::text, 'each'::text])))"
+    },
+    {
+      "name": "group_baselines_difficulty_check",
+      "type": "c",
+      "table": "group_baselines",
+      "definition": "CHECK ((difficulty = ANY (ARRAY['foundation'::text, 'standard'::text, 'advanced'::text])))"
+    },
+    {
+      "name": "group_baselines_weight_check",
+      "type": "c",
+      "table": "group_baselines",
+      "definition": "CHECK (((weight >= (0)::numeric) AND (weight <= (2000)::numeric)))"
+    },
+    {
+      "name": "group_baselines_reason_check",
+      "type": "c",
+      "table": "group_baselines",
+      "definition": "CHECK (((length(TRIM(BOTH FROM reason)) >= 1) AND (length(TRIM(BOTH FROM reason)) <= 300)))"
+    },
+    {
+      "name": "group_baselines_pkey",
+      "type": "p",
+      "table": "group_baselines",
+      "definition": "PRIMARY KEY (user_id, exercise_id, target_reps, unit, load_basis, difficulty)"
+    },
+    {
+      "name": "group_baselines_user_id_fkey",
+      "type": "f",
+      "table": "group_baselines",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_baselines_exercise_id_fkey",
+      "type": "f",
+      "table": "group_baselines",
+      "definition": "FOREIGN KEY (exercise_id) REFERENCES group_exercises(id)"
+    },
+    {
+      "name": "group_baselines_updated_by_fkey",
+      "type": "f",
+      "table": "group_baselines",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_audit_pkey",
+      "type": "p",
+      "table": "group_audit",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_audit_class_id_fkey",
+      "type": "f",
+      "table": "group_audit",
+      "definition": "FOREIGN KEY (class_id) REFERENCES group_classes(id)"
+    },
+    {
+      "name": "group_audit_participant_id_fkey",
+      "type": "f",
+      "table": "group_audit",
+      "definition": "FOREIGN KEY (participant_id) REFERENCES group_participants(id)"
+    },
+    {
+      "name": "group_audit_actor_id_fkey",
+      "type": "f",
+      "table": "group_audit",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_walls_pkey",
+      "type": "p",
+      "table": "group_walls",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_walls_class_id_fkey",
+      "type": "f",
+      "table": "group_walls",
+      "definition": "FOREIGN KEY (class_id) REFERENCES group_classes(id)"
+    },
+    {
+      "name": "group_walls_created_by_fkey",
+      "type": "f",
+      "table": "group_walls",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_display_tokens_kind_check",
+      "type": "c",
+      "table": "private.group_display_tokens",
+      "definition": "CHECK ((kind = ANY (ARRAY['recommendations'::text, 'results'::text])))"
+    },
+    {
+      "name": "group_display_tokens_pkey",
+      "type": "p",
+      "table": "private.group_display_tokens",
+      "definition": "PRIMARY KEY (token_hash)"
+    },
+    {
+      "name": "group_display_tokens_wall_id_fkey",
+      "type": "f",
+      "table": "private.group_display_tokens",
+      "definition": "FOREIGN KEY (wall_id) REFERENCES group_walls(id)"
+    },
+    {
+      "name": "group_strength_maxes_unit_check",
+      "type": "c",
+      "table": "group_strength_maxes",
+      "definition": "CHECK ((unit = ANY (ARRAY['kg'::text, 'lb'::text])))"
+    },
+    {
+      "name": "group_participants_status_check",
+      "type": "c",
+      "table": "group_participants",
+      "definition": "CHECK ((status = ANY (ARRAY['planned'::text, 'active'::text, 'completed'::text, 'left'::text, 'cancelled'::text])))"
+    },
+    {
+      "name": "group_participants_session_rpe_check",
+      "type": "c",
+      "table": "group_participants",
+      "definition": "CHECK (((session_rpe >= (0)::numeric) AND (session_rpe <= (10)::numeric)))"
+    },
+    {
+      "name": "group_timetable_id_check",
+      "type": "c",
+      "table": "group_timetable",
+      "definition": "CHECK (id)"
+    },
+    {
+      "name": "group_timetable_pkey",
+      "type": "p",
+      "table": "group_timetable",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_weeks_week_start_check",
+      "type": "c",
+      "table": "group_weeks",
+      "definition": "CHECK ((EXTRACT(isodow FROM week_start) = (1)::numeric))"
+    },
+    {
+      "name": "group_weeks_title_check",
+      "type": "c",
+      "table": "group_weeks",
+      "definition": "CHECK (((length(TRIM(BOTH FROM title)) >= 1) AND (length(TRIM(BOTH FROM title)) <= 120)))"
+    },
+    {
+      "name": "group_weeks_status_check",
+      "type": "c",
+      "table": "group_weeks",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])))"
+    },
+    {
+      "name": "group_weeks_pkey",
+      "type": "p",
+      "table": "group_weeks",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_weeks_created_by_fkey",
+      "type": "f",
+      "table": "group_weeks",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_classes_week_id_fkey",
+      "type": "f",
+      "table": "group_classes",
+      "definition": "FOREIGN KEY (week_id) REFERENCES group_weeks(id)"
+    },
+    {
+      "name": "group_strength_maxes_load_basis_check",
+      "type": "c",
+      "table": "group_strength_maxes",
+      "definition": "CHECK ((load_basis = ANY (ARRAY['total'::text, 'each'::text])))"
+    },
+    {
+      "name": "group_strength_maxes_weight_check",
+      "type": "c",
+      "table": "group_strength_maxes",
+      "definition": "CHECK (((weight > (0)::numeric) AND (weight <= (2000)::numeric)))"
+    },
+    {
+      "name": "group_strength_maxes_basis_check",
+      "type": "c",
+      "table": "group_strength_maxes",
+      "definition": "CHECK ((basis = ANY (ARRAY['measured'::text, 'estimated'::text])))"
+    },
+    {
+      "name": "group_strength_maxes_reason_check",
+      "type": "c",
+      "table": "group_strength_maxes",
+      "definition": "CHECK (((length(TRIM(BOTH FROM reason)) >= 1) AND (length(TRIM(BOTH FROM reason)) <= 300)))"
+    },
+    {
+      "name": "group_strength_maxes_pkey",
+      "type": "p",
+      "table": "group_strength_maxes",
+      "definition": "PRIMARY KEY (user_id, exercise_id, unit, load_basis)"
+    },
+    {
+      "name": "group_strength_maxes_user_id_fkey",
+      "type": "f",
+      "table": "group_strength_maxes",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_strength_maxes_exercise_id_fkey",
+      "type": "f",
+      "table": "group_strength_maxes",
+      "definition": "FOREIGN KEY (exercise_id) REFERENCES group_exercises(id)"
+    },
+    {
+      "name": "group_strength_maxes_updated_by_fkey",
+      "type": "f",
+      "table": "group_strength_maxes",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_class_types_pkey",
+      "type": "p",
+      "table": "group_class_types",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_class_types_name_key",
+      "type": "u",
+      "table": "group_class_types",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "name": "group_class_types_sort_order_key",
+      "type": "u",
+      "table": "group_class_types",
+      "definition": "UNIQUE (sort_order)"
+    },
+    {
+      "name": "group_weeks_program_mode_check",
+      "type": "c",
+      "table": "group_weeks",
+      "definition": "CHECK ((program_mode = ANY (ARRAY['day'::text, 'class_type'::text])))"
+    },
+    {
+      "name": "group_weeks_programs_check",
+      "type": "c",
+      "table": "group_weeks",
+      "definition": "CHECK ((jsonb_typeof(programs) = 'array'::text))"
+    },
+    {
+      "name": "group_classes_class_type_id_fkey",
+      "type": "f",
+      "table": "group_classes",
+      "definition": "FOREIGN KEY (class_type_id) REFERENCES group_class_types(id)"
+    },
+    {
+      "name": "group_block_goals_block_id_check",
+      "type": "c",
+      "table": "group_block_goals",
+      "definition": "CHECK ((block_id ~ '^20[0-9]{2}-(preseason|b0[1-4])$'::text))"
+    },
+    {
+      "name": "group_block_goals_revision_check",
+      "type": "c",
+      "table": "group_block_goals",
+      "definition": "CHECK ((revision > 0))"
+    },
+    {
+      "name": "group_block_goals_pkey",
+      "type": "p",
+      "table": "group_block_goals",
+      "definition": "PRIMARY KEY (block_id)"
+    },
+    {
+      "name": "group_block_goals_updated_by_fkey",
+      "type": "f",
+      "table": "group_block_goals",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "profiles_deleted_by_fkey",
+      "type": "f",
+      "table": "profiles",
+      "definition": "FOREIGN KEY (deleted_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_key_descriptions_key_description_check",
+      "type": "c",
+      "table": "group_key_descriptions",
+      "definition": "CHECK ((length(key_description) <= 4000))"
+    },
+    {
+      "name": "group_key_descriptions_check",
+      "type": "c",
+      "table": "group_key_descriptions",
+      "definition": "CHECK ((num_nonnulls(week_id, class_id, template_id) = 1))"
+    },
+    {
+      "name": "group_key_descriptions_check1",
+      "type": "c",
+      "table": "group_key_descriptions",
+      "definition": "CHECK ((((week_id IS NOT NULL) AND (program_key <> ''::text)) OR ((week_id IS NULL) AND (program_key = ''::text))))"
+    },
+    {
+      "name": "group_key_descriptions_pkey",
+      "type": "p",
+      "table": "group_key_descriptions",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_key_descriptions_week_id_fkey",
+      "type": "f",
+      "table": "group_key_descriptions",
+      "definition": "FOREIGN KEY (week_id) REFERENCES group_weeks(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_key_descriptions_class_id_fkey",
+      "type": "f",
+      "table": "group_key_descriptions",
+      "definition": "FOREIGN KEY (class_id) REFERENCES group_classes(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_key_descriptions_template_id_fkey",
+      "type": "f",
+      "table": "group_key_descriptions",
+      "definition": "FOREIGN KEY (template_id) REFERENCES group_templates(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_key_descriptions_updated_by_fkey",
+      "type": "f",
+      "table": "group_key_descriptions",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_last_sets_set_index_check",
+      "type": "c",
+      "table": "group_last_sets",
+      "definition": "CHECK (((set_index >= 1) AND (set_index <= 12)))"
+    },
+    {
+      "name": "group_last_sets_weight_check",
+      "type": "c",
+      "table": "group_last_sets",
+      "definition": "CHECK (((weight > (0)::numeric) AND (weight <= (2000)::numeric)))"
+    },
+    {
+      "name": "group_last_sets_reps_check",
+      "type": "c",
+      "table": "group_last_sets",
+      "definition": "CHECK (((reps >= 1) AND (reps <= 30)))"
+    },
+    {
+      "name": "group_last_sets_rpe_check",
+      "type": "c",
+      "table": "group_last_sets",
+      "definition": "CHECK (((rpe >= (1)::numeric) AND (rpe <= (10)::numeric)))"
+    },
+    {
+      "name": "group_last_sets_pkey",
+      "type": "p",
+      "table": "group_last_sets",
+      "definition": "PRIMARY KEY (participant_id, movement_id)"
+    },
+    {
+      "name": "group_last_sets_participant_id_fkey",
+      "type": "f",
+      "table": "group_last_sets",
+      "definition": "FOREIGN KEY (participant_id) REFERENCES group_participants(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_last_sets_class_id_fkey",
+      "type": "f",
+      "table": "group_last_sets",
+      "definition": "FOREIGN KEY (class_id) REFERENCES group_classes(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_last_sets_user_id_fkey",
+      "type": "f",
+      "table": "group_last_sets",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_last_sets_exercise_id_fkey",
+      "type": "f",
+      "table": "group_last_sets",
+      "definition": "FOREIGN KEY (exercise_id) REFERENCES group_exercises(id)"
+    },
+    {
+      "name": "group_key_descriptions_design_exception_reason_check",
+      "type": "c",
+      "table": "group_key_descriptions",
+      "definition": "CHECK ((length(design_exception_reason) <= 2000))"
+    },
+    {
+      "name": "group_key_descriptions_design_issues_check",
+      "type": "c",
+      "table": "group_key_descriptions",
+      "definition": "CHECK ((jsonb_typeof(design_issues) = 'array'::text))"
+    },
+    {
+      "name": "group_last_sets_core_exercise_check",
+      "type": "c",
+      "table": "group_last_sets",
+      "definition": "CHECK ((exercise_id = ANY (ARRAY['back_squat'::text, 'front_squat'::text, 'bench_press'::text, 'pendlay_row'::text, 'deadlift'::text, 'overhead_press'::text, 'push_press'::text, 'push_jerk'::text, 'power_clean'::text, 'hang_power_clean'::text])))"
+    },
+    {
+      "name": "group_notices_title_check",
+      "type": "c",
+      "table": "group_notices",
+      "definition": "CHECK (((length(TRIM(BOTH FROM title)) >= 1) AND (length(TRIM(BOTH FROM title)) <= 120)))"
+    },
+    {
+      "name": "reviewer_attendance_mark_consistent",
+      "type": "c",
+      "table": "reviewer_weekly_attendance",
+      "definition": "CHECK (((completed AND (marked_at IS NOT NULL)) OR ((NOT completed) AND (marked_at IS NULL))))"
+    },
+    {
+      "name": "reviewer_weekly_attendance_pkey",
+      "type": "p",
+      "table": "reviewer_weekly_attendance",
+      "definition": "PRIMARY KEY (user_id, week_number)"
+    },
+    {
+      "name": "group_notices_body_check",
+      "type": "c",
+      "table": "group_notices",
+      "definition": "CHECK (((length(TRIM(BOTH FROM body)) >= 1) AND (length(TRIM(BOTH FROM body)) <= 10000)))"
+    },
+    {
+      "name": "group_notices_link_url_check",
+      "type": "c",
+      "table": "group_notices",
+      "definition": "CHECK (((link_url IS NULL) OR ((length(link_url) <= 2000) AND (link_url ~* '^https?://[^[:space:]]+$'::text))))"
+    },
+    {
+      "name": "group_notices_revision_check",
+      "type": "c",
+      "table": "group_notices",
+      "definition": "CHECK ((revision > 0))"
+    },
+    {
+      "name": "group_notices_pkey",
+      "type": "p",
+      "table": "group_notices",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_notices_created_by_fkey",
+      "type": "f",
+      "table": "group_notices",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "group_notices_updated_by_fkey",
+      "type": "f",
+      "table": "group_notices",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "pt_slots_recurrence_state_check",
+      "type": "c",
+      "table": "pt_slots",
+      "definition": "CHECK ((recurrence_state = ANY (ARRAY['manual'::text, 'automatic'::text, 'retired'::text])))"
+    },
+    {
+      "name": "group_design_guides_title_check",
+      "type": "c",
+      "table": "group_design_guides",
+      "definition": "CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 120)))"
+    },
+    {
+      "name": "reviewer_weekly_attendance_user_id_fkey",
+      "type": "f",
+      "table": "reviewer_weekly_attendance",
+      "definition": "FOREIGN KEY (user_id) REFERENCES reviewer_enrollments(user_id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_design_guides_body_check",
+      "type": "c",
+      "table": "group_design_guides",
+      "definition": "CHECK (((char_length(btrim(body)) >= 1) AND (char_length(btrim(body)) <= 8000)))"
+    },
+    {
+      "name": "group_design_guides_pkey",
+      "type": "p",
+      "table": "group_design_guides",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "group_heart_rate_settings_widget_url_check",
+      "type": "c",
+      "table": "private.group_heart_rate_settings",
+      "definition": "CHECK ((widget_url ~ '^https://pulsoid[.]net/widget/view/[a-zA-Z0-9_-]{1,128}$'::text))"
+    },
+    {
+      "name": "group_heart_rate_settings_pkey",
+      "type": "p",
+      "table": "private.group_heart_rate_settings",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "group_heart_rate_settings_user_id_fkey",
+      "type": "f",
+      "table": "private.group_heart_rate_settings",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_sweat_paces_machine_check",
+      "type": "c",
+      "table": "private.group_sweat_paces",
+      "definition": "CHECK ((machine = ANY (ARRAY['RowErg'::text, 'SkiErg'::text, 'BikeErg'::text, '트레드밀'::text])))"
+    },
+    {
+      "name": "group_sweat_paces_pkey",
+      "type": "p",
+      "table": "private.group_sweat_paces",
+      "definition": "PRIMARY KEY (user_id, machine)"
+    },
+    {
+      "name": "group_sweat_paces_user_id_fkey",
+      "type": "f",
+      "table": "private.group_sweat_paces",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_sweat_paces_seconds_check",
+      "type": "c",
+      "table": "private.group_sweat_paces",
+      "definition": "CHECK (((seconds >= (30)::numeric) AND (seconds <= (1200)::numeric)))"
+    },
+    {
+      "name": "reviewer_enrollments_program_id_check",
+      "type": "c",
+      "table": "reviewer_enrollments",
+      "definition": "CHECK ((program_id = ANY (ARRAY['gentle_strength'::text, 'gentle_sweat'::text, 'bomb_sweat'::text, 'bomb_strength'::text])))"
+    },
+    {
+      "name": "reviewer_enrollment_dates_valid",
+      "type": "c",
+      "table": "reviewer_enrollments",
+      "definition": "CHECK ((ends_on >= starts_on))"
+    },
+    {
+      "name": "reviewer_enrollments_pkey",
+      "type": "p",
+      "table": "reviewer_enrollments",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "reviewer_enrollments_user_id_fkey",
+      "type": "f",
+      "table": "reviewer_enrollments",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "reviewer_enrollments_created_by_fkey",
+      "type": "f",
+      "table": "reviewer_enrollments",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+    },
+    {
+      "name": "reviewer_weekly_attendance_week_number_check",
+      "type": "c",
+      "table": "reviewer_weekly_attendance",
+      "definition": "CHECK (((week_number >= 1) AND (week_number <= 12)))"
+    },
+    {
+      "name": "reviewer_post_completions_post_number_check",
+      "type": "c",
+      "table": "reviewer_post_completions",
+      "definition": "CHECK (((post_number >= 1) AND (post_number <= 3)))"
+    },
+    {
+      "name": "reviewer_post_mark_consistent",
+      "type": "c",
+      "table": "reviewer_post_completions",
+      "definition": "CHECK (((completed AND (marked_at IS NOT NULL)) OR ((NOT completed) AND (marked_at IS NULL))))"
+    },
+    {
+      "name": "reviewer_post_completions_pkey",
+      "type": "p",
+      "table": "reviewer_post_completions",
+      "definition": "PRIMARY KEY (user_id, post_number)"
+    },
+    {
+      "name": "reviewer_post_completions_user_id_fkey",
+      "type": "f",
+      "table": "reviewer_post_completions",
+      "definition": "FOREIGN KEY (user_id) REFERENCES reviewer_enrollments(user_id) ON DELETE CASCADE"
+    },
+    {
+      "name": "group_sweat_paces_source_check",
+      "type": "c",
+      "table": "private.group_sweat_paces",
+      "definition": "CHECK (((source = ANY (ARRAY['tt'::text, 'steady'::text, 'estimated'::text, 'questionnaire'::text])) AND ((source <> 'questionnaire'::text) OR (machine <> '트레드밀'::text))))"
+    },
+    {
+      "name": "group_sweat_threshold_overrides_machine_check",
+      "type": "c",
+      "table": "private.group_sweat_threshold_overrides",
+      "definition": "CHECK ((machine = ANY (ARRAY['RowErg'::text, 'SkiErg'::text, 'BikeErg'::text])))"
+    },
+    {
+      "name": "group_sweat_threshold_overrides_seconds_check",
+      "type": "c",
+      "table": "private.group_sweat_threshold_overrides",
+      "definition": "CHECK (((seconds >= 30) AND (seconds <= 1200)))"
+    },
+    {
+      "name": "group_sweat_threshold_overrides_pkey",
+      "type": "p",
+      "table": "private.group_sweat_threshold_overrides",
+      "definition": "PRIMARY KEY (user_id, machine)"
+    },
+    {
+      "name": "group_sweat_threshold_overrides_user_id_fkey",
+      "type": "f",
+      "table": "private.group_sweat_threshold_overrides",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    }
+  ],
+  "identityGuard": "CREATE OR REPLACE FUNCTION private.ntac_check_account_request()\n RETURNS void\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare p public.profiles; path text:=coalesce(current_setting('request.path',true),'');\nbegin\n if auth.uid() is null then return; end if;\n select * into p from public.profiles where id=auth.uid();\n if p.deleted_at is not null then raise sqlstate 'PT403' using message='삭제된 계정입니다. 이용 문의는 코치에게 해주세요.'; end if;\n if p.id is not null and not private.ntac_valid_member_name(p.full_name)\n  and path !~ '(^|/)profiles$|(^|/)rpc/(ntac_set_my_name|ntac_save_profile)$' then\n  raise sqlstate 'PT428' using message='이름을 먼저 입력해 주세요.';\n end if;\nend $function$\n"
+}

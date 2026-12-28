@@ -1,48 +1,36 @@
 # NTAC privacy release review — 2026-12-28
 
-Status: DRAFT. Do not merge or submit this URL to Garmin until the release gates below are resolved. The public static page explicitly labels itself as a review document and has no effective date. This branch does not enable watch collection or change database records.
+Status: implemented and tested in isolation, not deployed. Policy remains a draft until provider/email configuration and live checks are verified. No existing member has been deleted or exported.
 
-## Verified baseline
+## Implemented
 
-- Repository inspected at `dd3edfca38667d91d6a22c4c372058a583be698d`.
-- Project `tdhdmlhwahxcadoeywxi`, Seoul `ap-northeast-2`, organization Free plan (connector metadata).
-- Only schema, configuration and code were inspected; no member records were exported.
-- `profiles`, `running_profiles` and private heart-rate settings have RLS enabled. This is not proof that every policy or RPC grants the intended scope.
-- Current `ntac_disable_member_account` blocks app access and disables memberships. The Edge Function then soft-deletes the Auth account, retaining profile/PT/training records. A successful response is not full erasure.
-- `EntryGate` signup has one general privacy checkbox; `AuthGate` setup has another general consent statement. Neither is a complete record of separate health data/league/foreign transfer consents.
-- Pulsoid widget URL and sharing settings are stored in the private schema. TV rendering retrieves the external widget; this is separate from the planned Garmin/Zepp integration.
-- Weekly report generation in `weeklyAthleteReports.js` uses local `analyzeAthleteWeek`, not an external model call. This finding does not certify all operator activity outside the app.
-- Run Trainer currently saves prescription/pace/RPE/start/completion fields, not a measured distance stream.
-- Public business contact approved by the operator: `budcompany.kr@gmail.com`.
+- Separate unchecked general/health consent, server timestamps and version `2026-12-28.1`.
+- Refusal retains account management and rights requests; member training access and new health writes are blocked when enforcement is enabled. Guards cover coach-originated writes, PT notes, fitness paces and profile health text.
+- Withdrawal confirms the member email, withdraws health consent, stops TV sharing and enters the owner/admin processing queue.
+- Erasure requires owner/admin, exact target email, explicit identity/retention review and a non-staff target. NTAC profile/training/health/PT records are deleted in one transaction; unexpected restrictive FKs roll the whole operation back.
+- Auth is deleted atomically only when no other service/storage reference remains. Shared event identities are retained with a minimal NTAC-withdrawn marker; NTAC access is blocked and external event records are preserved.
+- TV has a visible opt-in control. Its response filters hidden/nonconsenting/pending-withdrawal members. First consent and revocation reset TV sharing; members can opt in again from their profile.
+- No external member backup is added. Operator review includes separately held copies and legitimate transaction retention, which cannot be inferred from database deletion.
 
-## Proposed delivery
+## Validation and limits
 
-- `web/public/privacy.html`: independent static policy page. It loads without sign-in, JavaScript, database access, external fonts or trackers. Intended final URL: `https://loveseol716-ops.github.io/ntac-platform/privacy.html`.
-- Reusable policy/contact links on welcome, login, signup, member shell and profile dialog. Signup opens item/purpose/retention information in a new tab so typed form fields remain intact.
-- No migration, credentials, collection endpoints or account deletion operation is included.
+The PGlite test uses actual NTAC column/constraint metadata and synthetic users, never production member data. It covers consent versions/choices, permissions, write guards, TV payload filtering, withdrawal, PT/health erasure, atomic rollback, shared-event preservation, Auth deletion and old-token blocking. Scheduling/pace helpers are stubbed for the TV privacy test. The reduced Auth/schema fixture does not replace a live Supabase smoke test.
 
-## Release gates
+The real Edge handler is tested with mocked Supabase calls for JWT/role boundaries, review/email checks, RPC error propagation and shared-auth results. Render tests verify unchecked consent and disabled deletion confirmation. Existing password, reviewer, CORS, build and hosting checks remain required.
 
-1. **Operator decisions confirmed (2026-12-28):** launch the current web app as a public service; delete member/training/health records on withdrawal except applicable statutory retention; do not add an external member backup. This is not authorization to delete existing members now, nor evidence that historical copies do not exist. Existing off-app exports/sharing remain unverified.
-2. **Erasure procedure:** map all user foreign keys and retained free text; separate any legitimate transaction retention from health/training data; implement or document a verified manual erasure workflow with access block, verification, deletion/anonymization, external-copy handling and result notice. Do not equate `deleteUser(id, true)` with record deletion. Never test against a real member.
-3. **Consent:** item-level required/optional purpose and retention; separate health information consent; consent version/time and withdrawal; TV and future league disclosure scope. Do not infer retrospective consent from policy publication.
-4. **Provider facts:** identify actual Supabase contracting entity, Auth email delivery provider, log/backup processing countries and schedules, applicable subprocessors, transfer basis and refusal consequences. Main DB location does not settle all processing locations.
-5. **Retention:** confirm operator copies; distinguish Supabase Free API/DB log access period (1 day) from internal system/security logs. DPA project/account termination deletion periods must not be misapplied to deleting a single member while the project stays active. Official backup documents include different historical statements; confirm actual project conditions rather than claiming “no backup exists.”
-6. **Publication:** replace all pending paragraphs with confirmed operational statements; remove draft label/noindex; set effective date/version; check required policy sections and current access controls; publish and verify public URL + existing app functionality. Only then resume Garmin form submission.
-7. **Hosting:** GitHub Pages' published limits restrict commercial SaaS and sensitive transactions. Prepare the current React/PWA for Netlify, preserving Supabase. See `docs/web-release.md` for cutover order. No new host has been provisioned and no production URL has changed.
+## Remaining rollout gates
 
-## External workflow status
+1. Apply the additive migration with enforcement off, then deploy frontend and origin-limited Edge Functions. No production migration has been applied yet.
+2. Verify Supabase Auth redirects and actual SMTP provider/delivery. Connected database tools do not expose these settings; browser currently reaches the Supabase sign-in page.
+3. Finish actual provider/overseas processing and retention disclosures, including email provider. The draft is not suitable for Garmin submission.
+4. Verify live sign-in, recovery delivery/return, profile/training/admin and TV flows using designated test accounts. Activate enforcement only with the new frontend ready.
+5. Netlify is provisioned and private; repository/CD linkage and app deployment are incomplete. Retire old hosting after verified cutover.
 
-- Zepp onboarding inquiry already sent from/reply-to `budcompany.kr@gmail.com`; awaiting support. Do not resend the same inquiry.
-- Garmin access form not submitted. The browser draft is not durable application storage; restore from the saved registration document when resuming.
+Garmin form is not submitted. Zepp inquiry was already sent; do not resend. Neither watch import is available. Public contact: budcompany.kr@gmail.com.
 
-## Primary references
+## References
 
-- https://www.privacy.go.kr/front/bbs/bbsView.do?bbsNo=BBSMSTR_000000000049&bbscttNo=20885
-- https://www.privacy.go.kr/front/contents/cntntsView.do?contsNo=367
-- https://supabase.com/terms
+- https://supabase.com/docs/guides/auth/managing-user-data
+- https://supabase.com/docs/guides/auth/auth-smtp
 - https://supabase.com/legal/customer-resources/data-processing-addendum
-- https://supabase.com/legal/customer-resources/subprocessor-list
-- https://supabase.com/docs/guides/observability/logs
-- https://supabase.com/kb/faqs/platform/free-plan-backups
-- https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+- https://www.privacy.go.kr/front/contents/cntntsView.do?contsNo=367

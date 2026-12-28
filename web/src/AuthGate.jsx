@@ -785,6 +785,7 @@ function AuthGate() {
           import.meta.env.BASE_URL,
         )
 
+        window.location.replace(import.meta.env.BASE_URL)
         setRecoveryMode(false)
         setSession(null)
         setRecoveryPassword('')

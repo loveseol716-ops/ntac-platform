@@ -3,6 +3,7 @@ import ProfileDialog from "./ProfileDialog.jsx";
 import NTACLogo from "./NTACLogo.jsx";
 import AuthGate from "./AuthGate.jsx";
 import PrivacyLinks from "./PrivacyLinks.jsx";
+import PrivacyCenter, { PRIVACY_VERSION } from "./PrivacyCenter.jsx";
 import RequiredMemberName from "./RequiredMemberName.jsx";
 import { needsMemberName, normalizeMemberName } from "./management/memberIdentity.js";
 import PTMember from "./pt/PTMember.jsx";
@@ -37,6 +38,7 @@ export default function EntryGate() {
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [privacyStatus, setPrivacyStatus] = useState(null), [privacyOpen, setPrivacyOpen] = useState(false);
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
@@ -72,6 +74,7 @@ export default function EntryGate() {
       setReviewerEnrollment(null);
       setGroupError("");
       setMode("");
+      setPrivacyStatus(null);
       return;
     }
     setLoading(true);
@@ -83,6 +86,13 @@ export default function EntryGate() {
         .eq("id", session.user.id)
         .single();
       if (e) throw e;
+      const { data: privacy, error: privacyError } = await supabase.rpc("ntac_privacy_status");
+      if (privacyError) throw privacyError;
+      if (live) setPrivacyStatus(privacy);
+      if (privacy?.enabled && !privacy.staff && (privacy.withdrawal_requested || !privacy.health_consent || privacy.policy_version !== PRIVACY_VERSION)) {
+        if (live) { setProfile(p); setPTMember(null); setGroupContext(null); setReviewerEnrollment(null); setMode(""); }
+        return;
+      }
       if (p.deleted_at || needsMemberName(p.full_name)) {
         if (live) { setProfile(p); setAccountDeleted(!!p.deleted_at); setPTMember(null); setGroupContext(null); setMode(""); }
         return;
@@ -219,6 +229,12 @@ export default function EntryGate() {
           <button onClick={logout}>로그아웃</button>
         </div>
       );
+    if (privacyOpen || (privacyStatus?.enabled && !privacyStatus.staff && (privacyStatus.withdrawal_requested || !privacyStatus.health_consent || privacyStatus.policy_version !== PRIVACY_VERSION))) return <main className="member-shell">
+      <PrivacyCenter status={privacyStatus} onSaved={() => { setPrivacyOpen(false); setRefresh(v=>v+1); }} onLogout={logout} />
+      <button onClick={()=>setProfileOpen(true)}>내 프로필 관리</button>
+      {privacyOpen && <button onClick={()=>setPrivacyOpen(false)}>돌아가기</button>}
+      {profileOpen && <ProfileDialog targetId={profile.id} onClose={()=>setProfileOpen(false)} onSaved={()=>setRefresh(v=>v+1)} />}
+    </main>;
     const views = availableViews(profile, ptMember, groupContext, reviewerEnrollment),
       labels = {
         management: ["owner", "admin"].includes(profile.role)
@@ -238,6 +254,7 @@ export default function EntryGate() {
             <NTACLogo />
           </a>
           <div className="account-actions">
+            <button onClick={() => setPrivacyOpen(true)}>개인정보 관리</button>
             <button onClick={() => setProfileOpen(true)} aria-label="내 프로필">
               {profile.full_name || "회원"} <span aria-hidden="true">›</span>
             </button>

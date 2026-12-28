@@ -11,6 +11,10 @@ try {
   const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props));
   const Name = (await server.ssrLoadModule("/src/RequiredMemberName.jsx")).default;
   const Delete = (await server.ssrLoadModule("/src/management/DeleteMemberDialog.jsx")).default;
+  const Privacy = (await server.ssrLoadModule("/src/PrivacyCenter.jsx")).default;
+  const consent = render(Privacy, {status:{health_consent:false}});
+  assert(consent.includes("건강정보 수집·이용에 별도로 동의") && consent.includes("건강정보 동의 없이 계정 관리"));
+  assert(!consent.includes("checked=\"\""));
   const Directory = (await server.ssrLoadModule("/src/management/MemberDirectory.jsx")).default;
   const name = render(Name, {});
   assert(name.includes("이름을 알려주세요") && name.includes("required=\"\"") && name.includes("maxLength=\"80\""));
@@ -18,7 +22,7 @@ try {
   const member = { id: "member", email: "member@example.invalid", role: "member", full_name: "" };
   const deletion = render(Delete, { member });
   assert(deletion.includes("회원 계정 삭제") && deletion.includes("member@example.invalid") && deletion.includes("disabled=\"\""));
-  assert(deletion.includes("복구할 수 없으며") && deletion.includes("수업 기록"));
+  assert(deletion.includes("복구할 수 없어요") && deletion.includes("수업 기록"));
   const directory = render(Directory, { rows: [{ p: member, services: {} }, { p: { ...member, id: "owner", role: "owner", full_name: "설재현" }, services: {} }], coaches: [], onDelete() {} });
   assert.equal((directory.match(/>계정 삭제</g) || []).length, 1);
   assert(directory.includes("이름 입력 필요") && directory.includes("이름 미입력"));
