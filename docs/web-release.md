@@ -2,6 +2,20 @@
 
 Status: preparation only. The operator selected a public release of the existing web app, not app-store distribution. This branch is not a production deployment. Public contact: budcompany.kr@gmail.com. Garmin and Zepp automatic imports are not available yet.
 
+## Provisioned hosting
+
+- Account verified through the Netlify connection: BUDCOMPANY, budcompany.kr@gmail.com.
+- Team: `budcompany`, Free plan, current user Owner.
+- Existing sites were checked first (none); created exactly one project `ntac-noltogym`.
+- Site ID: `57ba69bc-e18d-4079-a7f9-9b32da5af038`.
+- Dashboard: https://app.netlify.com/projects/ntac-noltogym
+- Assigned hostname: `ntac-noltogym.netlify.app`. No successful app deploy is confirmed; do not distribute it as a live service URL.
+- Verified access: team login required on all deploys; no shared password. Keep private during preparation.
+- `.netlify/` is ignored so local account/project linkage is not committed.
+- The deployment helper was rejected by automatic approval review because withdrawal erasure, health consent and final privacy-policy verification are incomplete. No alternate production-deployment route was attempted. Resolve those gates before requesting a production deploy again.
+- Full environment-variable listing was denied by automatic review to avoid exposing secrets. No secret enumeration workaround was attempted. Targeted writes using build-only scope initially returned HTTP 403. Official Netlify documentation identifies custom scopes as a Pro/Enterprise feature. Retrying the two non-secret browser variables with Free-plan `all` scopes succeeded: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, production context. No server/service-role credential was supplied, and no paid upgrade was made.
+- GitHub validation for commit `d9b8c0713d61cfac60d8516d9cb23decafe100b8` completed successfully (run `52210575485`).
+
 ## Hosting package
 
 The existing React/Vite app can build at `/` for Netlify using root `netlify.toml`. The default build still uses `/ntac-platform/` until the current host is retired. Supabase database/auth remain in the existing project; this is not a database migration or member export.
@@ -26,7 +40,7 @@ The existing React/Vite app can build at `/` for Netlify using root `netlify.tom
 
 ## Remaining owner action
 
-Netlify account sign-in/connection is required to provision the actual site. Account agreements and any paid plan require the operator. Application code, builds and settings can be prepared beforehand. No final hostname is invented in this document.
+Netlify connection and project provisioning are complete. Repository continuous deployment and final production activation are not complete. Account agreements, additional GitHub authorization if requested, and any paid plan require the operator; do not ask for a duplicate Netlify connection. The assigned hostname above is not yet a verified live app.
 
 ## References
 
