@@ -21,10 +21,10 @@ The real Edge handler is tested with mocked Supabase calls for JWT/role boundari
 ## Remaining rollout gates
 
 1. Apply the additive migration with enforcement off, then deploy frontend and origin-limited Edge Functions. Migrations `20261228031941_privacy_release` and `20261228082133_privacy_release_followup` were applied; source filenames match live migration history. The follow-up covers the legacy TV endpoint and fixes the running timestamp function search_path. A rollback-only transaction on the real project verified Auth signup, consent, withdrawal and atomic erasure using synthetic accounts; zero test accounts remained.
-2. Verify Supabase Auth redirects and actual SMTP provider/delivery. Supabase dashboard login succeeded. Site URL still points to GitHub Pages; allowlist also contains the two ARC callback URLs. Custom SMTP is disabled, so production member-email delivery remains blocked.
-3. Finish actual provider/overseas processing and retention disclosures, including email provider. The draft is not suitable for Garmin submission.
+2. Auth redirect and SMTP delivery verified: Site URL remains GitHub Pages; exact Netlify root added to allowlist, retaining both ARC callbacks and old NTAC callback. Resend custom SMTP enabled for NTAC project only with `no-reply@ntac.arcstation.kr` (Tokyo sending region), verified domain and tracking disabled. Synthetic signup confirmation and reset emails both reported Delivered. Clicking recovery/confirmation links and completing sign-in remain unverified.
+3. Resend disclosures updated: Plus Five Five, Inc., Tokyo sending, US storage, 30-day general email/log retention and 90-day post-termination deletion per official documentation. Confirm remaining provider/overseas processing, applicable legal basis, retention/disposal records and operational disclosures. The draft is not suitable for Garmin submission.
 4. Verify live sign-in, recovery delivery/return, profile/training/admin and TV flows using designated test accounts. Activate enforcement only with the new frontend ready.
-5. Netlify is provisioned and private; repository/CD linkage and app deployment are incomplete. Browser login currently uses loveseol716@gmail.com and cannot access the project owned by budcompany.kr@gmail.com. Retire old hosting after verified cutover.
+5. Netlify BUDCOMPANY repository linkage and private deployment verified for commit `0318a52147657b4fbaa0ec25731ff169baa49a69`; project remains team-login protected. Verify later release commits and retire old hosting only after verified cutover.
 
 Garmin form is not submitted. Zepp inquiry was already sent; do not resend. Neither watch import is available. Public contact: budcompany.kr@gmail.com.
 
@@ -32,5 +32,7 @@ Garmin form is not submitted. Zepp inquiry was already sent; do not resend. Neit
 
 - https://supabase.com/docs/guides/auth/managing-user-data
 - https://supabase.com/docs/guides/auth/auth-smtp
+- https://resend.com/security/gdpr
+- https://resend.com/legal/dpa
 - https://supabase.com/legal/customer-resources/data-processing-addendum
 - https://www.privacy.go.kr/front/contents/cntntsView.do?contsNo=367
