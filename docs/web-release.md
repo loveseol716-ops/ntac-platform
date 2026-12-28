@@ -61,3 +61,9 @@ Consent, atomic NTAC erasure and TV opt-in/withdrawal controls are implemented a
 - Supabase dashboard login succeeded. Custom SMTP is now enabled through the official Resend integration for NTAC only, using verified `ntac.arcstation.kr`. Old NTAC and both ARC redirects were retained; exact Netlify root added. Existing Site URL retained. Synthetic signup confirmation and reset email both delivered; link completion and authenticated sessions still require validation.
 - Netlify BUDCOMPANY account verified, repository linked, private deployment confirmed for commit `0318a52147657b4fbaa0ec25731ff169baa49a69` (CI run `52255977860` passed). No duplicate project was created.
 - Gabia DNS for `arcstation.kr` was updated only with three Resend verification/sending records for `ntac.arcstation.kr`; existing web records retained. Resend domain verified; tracking and receiving disabled. See privacy release review for provider handling and remaining gates.
+
+## Latest cutover checkpoints
+
+- Actual synthetic account erasure and Resend unused-key cleanup completed; no actual member deleted. Signup confirmation and password recovery return completed; changing the password and signing in again remain unverified.
+- Existing members have not recorded new-version health consent. Do not switch enforcement on without the final-policy notice and a tested member transition path. Maintain the current address and avoid a surprise service interruption; final rollout still requires the checks in the privacy release review.
+- Privacy draft v0.5 includes additional Supabase, Netlify and Pulsoid documentation. It is not a final policy. Do not submit it as a public final privacy URL to Garmin.
