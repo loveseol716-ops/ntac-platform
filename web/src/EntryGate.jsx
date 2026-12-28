@@ -337,7 +337,7 @@ export default function EntryGate() {
   if (view === "login")
     return (
       <>
-        <AuthGate />
+        <AuthGate loginOnly />
         <div className="login-footer">
           <button onClick={() => setView("welcome")}>처음으로</button>
           <button
