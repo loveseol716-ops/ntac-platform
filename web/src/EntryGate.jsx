@@ -14,6 +14,9 @@ const GroupMember = lazy(() => import("./groups/GroupMember.jsx"));
 const ReviewerMember = lazy(() => import("./ReviewerMember.jsx"));
 const App = lazy(() => import("./App.jsx"));
 const Management = lazy(() => import("./CoachAdminPage.jsx"));
+function privacyChoiceRequired(status) {
+  return !!status && !status.staff && (status.withdrawal_requested || ((status.enabled || status.accepted_at) && (!status.health_consent || status.policy_version !== PRIVACY_VERSION)));
+}
 function availableViews(profile, ptMember, groupContext, reviewerEnrollment) {
   const views = [];
   if (["owner", "admin", "coach"].includes(profile?.role))
@@ -89,7 +92,7 @@ export default function EntryGate() {
       const { data: privacy, error: privacyError } = await supabase.rpc("ntac_privacy_status");
       if (privacyError) throw privacyError;
       if (live) setPrivacyStatus(privacy);
-      if (privacy?.enabled && !privacy.staff && (privacy.withdrawal_requested || !privacy.health_consent || privacy.policy_version !== PRIVACY_VERSION)) {
+      if (privacyChoiceRequired(privacy)) {
         if (live) { setProfile(p); setPTMember(null); setGroupContext(null); setReviewerEnrollment(null); setMode(""); }
         return;
       }
@@ -231,7 +234,7 @@ export default function EntryGate() {
           <button onClick={logout}>로그아웃</button>
         </div>
       );
-    if (privacyOpen || (privacyStatus?.enabled && !privacyStatus.staff && (privacyStatus.withdrawal_requested || !privacyStatus.health_consent || privacyStatus.policy_version !== PRIVACY_VERSION))) return <main className="member-shell">
+    if (privacyOpen || (privacyChoiceRequired(privacyStatus))) return <main className="member-shell">
       <PrivacyCenter status={privacyStatus} onSaved={() => { setPrivacyOpen(false); setRefresh(v=>v+1); }} onLogout={logout} />
       <button onClick={()=>setProfileOpen(true)}>내 프로필 관리</button>
       {privacyOpen && <button onClick={()=>setPrivacyOpen(false)}>돌아가기</button>}
