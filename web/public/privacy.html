@@ -19,7 +19,7 @@
   <a href="./">NTAC로 돌아가기</a>
   <p class="kicker">NOLTO GYM · NTAC</p>
   <h1>개인정보처리방침 검토안</h1>
-  <p class="meta">작성일 2026년 12월 28일 · 검토 버전 0.4 · 시행일 미정</p>
+  <p class="meta">작성일 2026년 12월 28일 · 검토 버전 0.5 · 시행일 미정</p>
   <div class="notice" role="note"><strong>검토용 문서이며 아직 시행되지 않았습니다.</strong><br>보유·파기 운영과 국외 처리 세부사항을 확정하고 필요한 기능을 검증한 뒤 공개합니다. Garmin 승인 신청에 최종 처리방침으로 제출하지 않습니다.</div>
 </header>
 <main id="main">
@@ -69,7 +69,7 @@
     <p><strong>운영자가 채택한 원칙(구현·검증 후 시행):</strong>계정·프로필·운동·건강 기록은 회원이 NTAC 서비스를 이용하는 동안 필요한 범위에서 보유하고, 탈퇴 또는 해당 정보 삭제 요청 시 법정 보존 대상을 제외하고 지체 없이 파기합니다. 이용권 만료와 회원 탈퇴는 구분합니다.</p>
     <p>법령에 따라 보존해야 하는 거래 자료가 있다면 실제 적용 법령·대상 항목·보존기간을 별도로 명시하고, 운동·건강 기록 전체를 거래자료로 간주하여 보존하지 않습니다.</p>
     <p>전자 기록은 복원되지 않도록 삭제하거나 더 이상 개인과 연결되지 않도록 처리하고, 문서 사본이 있다면 함께 처리합니다. 삭제 완료 전에는 접근 제한, 처리 범위 확인, 결과 통지를 포함한 절차를 운영하는 안입니다.</p>
-    <div class="pending"><strong>현재 확인된 차이:</strong>새 출시안에는 탈퇴 요청과 관리자 확인 후 NTAC 프로필·건강·훈련·PT 기록을 삭제하는 절차를 구현했습니다. 별도 테스트 DB 검증을 마쳤으며 아직 운영 서비스에 적용되지 않았습니다. 다른 대회 서비스를 이용 중인 공통 로그인 계정은 대회 이용을 위해 유지하되 NTAC 접근을 차단하는 식별자만 남기는 구조입니다. 실제 배포와 최종 검증 후 시행합니다.</div>
+    <div class="pending"><strong>현재 확인된 차이:</strong>새 출시안에는 탈퇴 요청과 관리자 확인 후 NTAC 프로필·건강·훈련·PT 기록을 삭제하는 절차를 구현했습니다. 별도 테스트 DB 및 운영 서버의 전용 테스트 계정에 대한 삭제 검증을 마쳤습니다. 새 탈퇴 인터페이스와 건강정보 동의 강제 적용은 아직 정식 서비스에 적용되지 않았습니다. 다른 대회 서비스를 이용 중인 공통 로그인 계정은 대회 이용을 위해 유지하되 NTAC 접근을 차단하는 식별자만 남기는 구조입니다. 실제 배포와 최종 검증 후 시행합니다.</div>
     <p>운영자는 별도 외부 회원정보 백업을 추가하지 않기로 결정했습니다. 이 결정이 과거 사본이나 공급자 내부 백업이 없다는 뜻은 아닙니다. Supabase의 현재 조직 요금제는 Free입니다. 공식 문서상 API·DB 로그의 조회 보관 범위는 1일이며, 이를 모든 내부 보안 로그와 백업이 1일 후 삭제된다는 의미로 안내하지 않습니다. 기존 사본과 공급자 보존 범위를 확인한 뒤 최종 기간을 명시합니다.</p>
   </section>
   <section id="providers">
@@ -77,15 +77,15 @@
     <div class="table-wrap" role="region" aria-label="외부 서비스 표" tabindex="0"><table>
       <thead><tr><th scope="col">서비스</th><th scope="col">현재 확인한 역할</th><th scope="col">위치·상태</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Supabase</th><td>회원 인증, 데이터베이스, 서버 기능</td><td>주 데이터베이스는 대한민국 서울 리전(ap-northeast-2). 운영·지원 로그의 국외 처리는 별도 확인 대상</td></tr>
-        <tr><th scope="row">Netlify</th><td>정식 서비스 정적 웹앱 호스팅 예정</td><td>비공개 테스트 배포 및 저장소 연결 완료. 접속 IP·요청 정보 처리. 회원·건강 DB는 Supabase에 유지</td></tr>
+        <tr><th scope="row">Supabase</th><td>회원 인증, 데이터베이스, 서버 기능</td><td>DB·인증·저장소와 해당 백업은 대한민국 서울 리전(ap-northeast-2). 공급자 공식 안내에 따르면 운영 로그는 EU 소재 데이터센터에서 처리·보관되며, 필요한 경우 글로벌 지원팀의 제한된 접근이 발생할 수 있음. <a href="mailto:privacy@supabase.io">privacy@supabase.io</a></td></tr>
+        <tr><th scope="row">Netlify</th><td>정식 서비스 정적 웹앱 호스팅 예정</td><td>비공개 테스트 배포 및 저장소 연결 완료. 미국 Netlify, Inc. 및 관련 처리업체를 통해 접속 IP·요청 정보 처리. 회원·건강 DB는 Supabase에 유지. 구체적인 접속 로그의 처리 위치·보존기간은 확인 중. <a href="mailto:privacy@netlify.com">privacy@netlify.com</a></td></tr>
         <tr><th scope="row">GitHub Pages</th><td>기존 공개 NTAC 웹앱의 정적 파일 제공(전환 전)</td><td>접속 관련 정보 처리. 전환 검증 후 기존 호스팅 종료 예정</td></tr>
         <tr><th scope="row">Resend (Plus Five Five, Inc.)</th><td>가입 인증 및 비밀번호 재설정 등 계정 인증 이메일 발송. 받는 이메일 주소, 메시지 내용, 발송 결과를 처리하며 열람·링크 추적은 비활성화</td><td>발송 리전: 일본 도쿄. 메시지 및 발송 기록 등 저장: 미국. 일반 요금제 이메일·로그 30일, 서비스 계약 종료 후 잔여 고객 데이터 90일 이내 삭제(공식 문서 기준). <a href="mailto:privacy@resend.com">privacy@resend.com</a></td></tr>
-        <tr><th scope="row">Pulsoid</th><td>회원이 등록한 위젯을 통한 실시간 심박 표시</td><td>외부 계정과 위젯 서비스. 자체 수집·보관은 Pulsoid 정책에 따름</td></tr>
+        <tr><th scope="row">Pulsoid</th><td>회원이 등록한 위젯을 통한 실시간 심박 표시</td><td>회원이 직접 부여한 권한으로 기기 심박과 시각을 Pulsoid에 전송하고 위젯을 통해 표시합니다. 해당 서비스의 자체 데이터는 Pulsoid가 보관하며 권한은 해당 앱 또는 OS에서 철회할 수 있습니다. 국외 처리 위치·보유기간은 확인 중. <a href="https://pulsoid.net/legal">Pulsoid 정책</a></td></tr>
       </tbody>
     </table></div>
     <p>Supabase는 계약·공식 문서에서 주 DB와 그 백업의 리전, 시스템 로그·지원 기록의 처리 위치를 구분합니다. 서울 리전을 사용한다는 사실만으로 모든 정보가 국내에서만 처리된다고 안내하지 않습니다.</p>
-    <div class="pending"><strong>최종 공개에 필요한 항목:</strong>적용 계약의 수탁 법인명·연락처, NTAC에 실제 적용되는 재수탁 범위, 국외 이전 국가·정보 항목·시기·방법·목적·보유기간·근거, 거부 방법과 영향을 확정해야 합니다. 공급자의 전체 재수탁자 명단을 NTAC 회원정보가 모두 전달되는 업체 목록으로 옮기지 않습니다. 인증 이메일 발송업체 Resend의 실제 설정 및 테스트 배달은 확인했습니다. 계정 인증 요청 시 Supabase에서 SMTP로 수신자 주소·인증 메시지를 전달합니다. 국외이전 법적 근거, 거부 방법 및 영향, 다른 처리업체의 세부사항과 별도 백업은 공개 전 확정합니다.</div>
+    <div class="pending"><strong>최종 공개에 필요한 항목:</strong>적용 계약의 수탁 법인명·연락처, NTAC에 실제 적용되는 재수탁 범위, 국외 이전 국가·정보 항목·시기·방법·목적·보유기간·근거, 거부 방법과 영향을 확정해야 합니다. 공급자의 전체 재수탁자 명단을 NTAC 회원정보가 모두 전달되는 업체 목록으로 옮기지 않습니다. 인증 이메일 발송업체 Resend의 실제 설정 및 테스트 배달은 확인했습니다. Netlify와 Supabase의 공식 처리 문서를 검토했으나 법적 이전 근거와 실제 적용 범위는 추가로 확정해야 합니다. 계정 인증 요청 시 Supabase에서 SMTP로 수신자 주소·인증 메시지를 전달합니다. 국외이전 법적 근거, 거부 방법 및 영향, 다른 처리업체의 세부사항과 별도 백업은 공개 전 확정합니다.</div>
   </section>
   <section id="running">
     <h2>6. Garmin·Zepp 러닝 연동 준비 안내</h2>
@@ -119,7 +119,9 @@
       <li><a href="https://www.privacy.go.kr/front/bbs/bbsView.do?bbsNo=BBSMSTR_000000000049&amp;bbscttNo=20885">개인정보보호위원회 · 2026 처리방침 작성지침</a></li>
       <li><a href="https://www.privacy.go.kr/front/contents/cntntsView.do?contsNo=367">개인정보 포털 · 국외이전 제도</a></li>
       <li><a href="https://supabase.com/legal/customer-resources/data-processing-addendum">Supabase 데이터 처리 부속약정</a> · <a href="https://supabase.com/legal/customer-resources/subprocessor-list">재수탁자 목록</a></li>
-      <li><a href="https://supabase.com/docs/guides/observability/logs">Supabase 로그 안내</a></li>
+      <li><a href="https://supabase.com/docs/guides/observability/logs">Supabase 로그 안내</a> · <a href="https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq">데이터 처리 위치</a></li>
+      <li><a href="https://www.netlify.com/privacy/">Netlify 개인정보처리방침</a> · <a href="https://www.netlify.com/pdf/netlify-dpa.pdf">데이터 처리 약정</a></li>
+      <li><a href="https://pulsoid.net/legal">Pulsoid 개인정보처리방침</a></li>
       <li><a href="https://resend.com/security/gdpr">Resend 데이터 저장·보존 안내</a> · <a href="https://resend.com/legal/dpa">Resend 데이터 처리 부속약정</a></li>
       <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub 개인정보처리방침</a></li>
     </ul></details>
