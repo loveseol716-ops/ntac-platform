@@ -20,6 +20,7 @@ try {
  await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261228031941_privacy_release.sql',import.meta.url),'utf8'));
  await db.exec(`create function public.update_running_profile_timestamp() returns trigger language plpgsql as $$begin new.updated_at=now();return new;end$$;create function private.group_display_class() returns uuid language sql as $$select class_id from public.group_walls limit 1$$;create function private.group_class_phase(status text,starts_at timestamptz,duration_minutes int) returns text language sql as $$select status$$;`);
  await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261228082133_privacy_release_followup.sql',import.meta.url),'utf8'));
+ await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261228221905_ntac_tv_consent_transition.sql',import.meta.url),'utf8'));
  await db.exec(`insert into auth.users values('${owner}'),('${member}'),('${other}');insert into public.profiles(id,email,full_name,role) values('${owner}','owner@example.invalid','운영자','owner'),('${member}','member@example.invalid','테스트회원','member'),('${other}','other@example.invalid','다른회원','member');`);
  const actor=async id=>db.exec(`reset role;select set_config('request.jwt.claim.sub','${id}',false);set role authenticated;`);
  const call=async(sql,args=[])=>db.query(sql,args);
@@ -63,6 +64,11 @@ try {
  await actor(member);await call(`select public.ntac_accept_privacy('2026-12-28.1',false)`);
  assert.equal((await display(tvToken)).participants.length,0);
  assert.equal((await display(heartToken)).heart_rates.length,0,'Revocation removes heart widget from payload');
+ await db.exec(`reset role;update private.ntac_privacy_release set enabled=false;update public.group_members set show_on_tv=true where user_id='${member}';insert into private.group_heart_rate_settings(user_id,widget_url,share_on_tv) values('${member}','https://pulsoid.net/widget/view/test',true);`);
+ assert.equal((await display(tvToken)).participants.length,0,'Explicit refusal is honored while legacy transition is off');
+ assert.equal((await display(heartToken)).heart_rates.length,0,'Explicit refusal prevents stale heart-rate reenable during transition');
+ assert.equal((await call('select public.group_display($1) as v',[tvToken])).rows[0].v.participants.length,0,'Explicit refusal honored by legacy endpoint during transition');
+ await db.exec('update private.ntac_privacy_release set enabled=true;');await actor(member);
  await call(`select public.ntac_accept_privacy('2026-12-28.1',true)`);
  await actor(member);await assert.rejects(()=>call(`select public.ntac_request_withdrawal('wrong@example.invalid')`),/이메일/);
  await call(`select public.ntac_request_withdrawal('member@example.invalid')`);
