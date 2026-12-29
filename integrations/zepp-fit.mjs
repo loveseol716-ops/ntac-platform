@@ -3,12 +3,7 @@
 export async function fetchZeppFit(callbackURL, grant, request = fetch) {
   if (grant?.active !== true || grant.fitRead !== true || grant.importConsent !== true ||
       typeof grant.accessToken !== 'string' || !grant.accessToken.trim()) throw Error('No FIT grant');
-  let url;
-  try { url = new URL(callbackURL); } catch { throw Error('Invalid FIT link'); }
-  if (typeof callbackURL !== 'string' || url.origin !== 'https://api-open.zepp.com' ||
-      url.username || url.password || url.hash || url.pathname !== '/api/activity/file' ||
-      !['id','token'].every(k => url.searchParams.getAll(k).length === 1 && url.searchParams.get(k)))
-    throw Error('Invalid FIT link');
+  validateLink(callbackURL);
   const maxBytes = 16 * 1024 * 1024;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30000);
@@ -35,4 +30,41 @@ export async function fetchZeppFit(callbackURL, grant, request = fetch) {
     controller.abort();
     clearTimeout(timer);
   }
+}
+
+function validateLink(callbackURL) {
+  let url;
+  try { url = new URL(callbackURL); } catch { throw Error('Invalid FIT link'); }
+  if (typeof callbackURL !== 'string' || url.origin !== 'https://api-open.zepp.com' ||
+      url.username || url.password || url.hash || url.pathname !== '/api/activity/file' ||
+      !['id','token'].every(k => url.searchParams.getAll(k).length === 1 && url.searchParams.get(k)))
+    throw Error('Invalid FIT link');
+  return url;
+}
+
+// Parse only. No network or database work during notification handling.
+// Use a durable unique key across deliveries. Never log the one-time URL.
+// Check the linked account, consent and decoded FIT activity before import.
+export function parseZeppRuns(body) {
+  try {
+    if (typeof body !== 'string' || Buffer.byteLength(body) > 1048576) throw Error();
+    const messages = JSON.parse(body);
+    if (!Array.isArray(messages)) throw Error();
+    const jobs = new Map();
+    for (const message of messages) {
+      if (typeof message !== 'string') throw Error();
+      const {activityFiles} = JSON.parse(message);
+      if (!Array.isArray(activityFiles)) throw Error();
+      for (const {userId,summaryId,fileType,activityType,callbackURL} of activityFiles) {
+        if (!['OUTDOOR_RUN','TRAILRUN','TREADMILL'].includes(activityType)) continue;
+        if (fileType !== 'FIT' || typeof userId !== 'string' || !userId.trim() || userId.length > 160 ||
+            typeof summaryId !== 'string' || !/^\d{1,32}-file$/.test(summaryId)) throw Error();
+        const url = validateLink(callbackURL);
+        if (url.searchParams.get('id')+'-file' !== summaryId) throw Error();
+        const key = JSON.stringify(['zepp',userId,summaryId]);
+        jobs.set(key,{key,userId,summaryId,activityType,callbackURL});
+      }
+    }
+    return [...jobs.values()];
+  } catch { throw Error('Invalid Zepp notification'); }
 }
