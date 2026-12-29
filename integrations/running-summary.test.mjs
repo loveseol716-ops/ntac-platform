@@ -31,3 +31,16 @@ test('Zepp rejects failed, oversized and malformed responses without logging sec
   for (const reply of [()=>{throw Error(link)},()=>new Response(null,{status:401}),()=>new Response('bad',{headers:{'content-type':'application/octet-stream'}}),()=>new Response(null,{headers:{'content-length':'99999999','content-type':'application/octet-stream'}})])
     await assert.rejects(fetchZeppFit(link,grant,reply),{message:'Zepp FIT download failed'});
 });
+
+import {parseZeppRuns} from './zepp-fit.mjs';
+const ping = {userId:'test',summaryId:'5-file',fileType:'FIT',activityType:'TREADMILL',callbackURL:link};
+const batch = (...activityFiles)=>JSON.stringify([JSON.stringify({activityFiles})]);
+test('Zepp deduplicates per account, drops cycling and ignores extra fields',()=>{
+  const jobs=parseZeppRuns(batch(ping,{...ping,deviceName:'private'},{...ping,userId:'other'},{...ping,userId:'bike',activityType:'CYCLING'}));
+  assert.equal(jobs.length,2); assert.ok(!('deviceName' in jobs[0]));
+  assert.equal(jobs[0].key,parseZeppRuns(batch(ping))[0].key);
+});
+test('Zepp rejects mismatched activity IDs and malformed envelopes',()=>{
+  for(const body of [batch({...ping,summaryId:'6-file'}),JSON.stringify([ping]),'not JSON'])
+    assert.throws(()=>parseZeppRuns(body),{message:'Invalid Zepp notification'});
+});
