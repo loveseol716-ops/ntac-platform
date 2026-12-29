@@ -8,3 +8,26 @@ test("unsupported activities and invalid measurements fail closed",()=>{for(cons
 test("raw payload, GPS, identity and secrets are not persisted in summary",()=>{const x=normalize({...base,route:[1,2],token:"synthetic",memberId:"untrusted"});assert.equal(x.route,undefined);assert.equal(x.token,undefined);assert.equal(x.memberId,undefined);assert.ok(Object.isFrozen(x));});
 test("idempotency is scoped by provider, linked account, member and workout",()=>{const a=normalize(base);assert.equal(importKey("m1","acct1",a),importKey("m1","acct1",a));assert.notEqual(importKey("m1","acct1",a),importKey("m2","acct1",a));assert.notEqual(importKey("m1","acct1",a),importKey("m1","acct2",a));assert.notEqual(importKey("m1","acct1",a),importKey("m1","acct1",normalize({...base,provider:"zepp"})));});
 test("possible duplicate only flags cross-provider matching runs",()=>{const a=normalize(base),b=normalize({...base,provider:"garmin",distanceMeters:5100});assert.equal(duplicate(a,b),true);assert.equal(duplicate(a,a),false);assert.equal(duplicate(a,normalize({...base,provider:"zepp",distanceMeters:8000})),false);assert.equal(duplicate(a,normalize({...base,provider:"zepp",distanceMeters:null})),false);});
+
+import {fetchZeppFit} from './zepp-fit.mjs';
+const grant = {active:true, fitRead:true, importConsent:true, accessToken:'synthetic'};
+const link = 'https://api-open.zepp.com/api/activity/file?id=5&token=test%2Btoken';
+test('Zepp rejects missing grants and untrusted URLs before sending anything', async()=>{
+  let calls = 0;
+  const spy = () => { calls++; };
+  for (const key of ['active','fitRead','importConsent']) await assert.rejects(fetchZeppFit(link,{...grant,[key]:false},spy));
+  for (const url of [link.replace('.com','.com.invalid'),link.replace('https','http'),link+'&id=6']) await assert.rejects(fetchZeppFit(url,grant,spy));
+  assert.equal(calls,0);
+});
+test('Zepp passes original URL and bearer to a nonredirecting GET',async()=>{
+  const bytes=Buffer.alloc(16); bytes[0]=14; bytes.write('.FIT',8);
+  const result=await fetchZeppFit(link,grant,async(url,opts)=>{
+    assert.equal(url,link); assert.equal(opts.redirect,'error'); assert.equal(opts.headers.Authorization,'Bearer synthetic');
+    return new Response(bytes,{headers:{'content-type':'application/octet-stream'}});
+  });
+  assert.deepEqual(result,bytes);
+});
+test('Zepp rejects failed, oversized and malformed responses without logging secrets',async()=>{
+  for (const reply of [()=>{throw Error(link)},()=>new Response(null,{status:401}),()=>new Response('bad',{headers:{'content-type':'application/octet-stream'}}),()=>new Response(null,{headers:{'content-length':'99999999','content-type':'application/octet-stream'}})])
+    await assert.rejects(fetchZeppFit(link,grant,reply),{message:'Zepp FIT download failed'});
+});
