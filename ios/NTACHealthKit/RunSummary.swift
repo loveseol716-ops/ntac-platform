@@ -1,5 +1,17 @@
 import Foundation
 
+enum RunEnvironment: String, Equatable {
+    case outdoor, indoor, unknown
+
+    init(indoor: Bool?) {
+        switch indoor { case .some(true): self = .indoor; case .some(false): self = .outdoor; case .none: self = .unknown }
+    }
+
+    var label: String {
+        switch self { case .indoor: return "실내 러닝"; case .outdoor: return "야외 러닝"; case .unknown: return "러닝 환경 미기록" }
+    }
+}
+
 /// Device-local view model. Missing measurements remain nil, never fabricated.
 struct RunSummary: Identifiable, Equatable {
     let id: UUID
@@ -8,6 +20,7 @@ struct RunSummary: Identifiable, Equatable {
     let distanceMeters: Double?
     let meanHeartRate: Double?
     let sourceName: String
+    var environment: RunEnvironment = .unknown
 
     static func positive(_ value: Double?) -> Double? {
         guard let value, value.isFinite, value > 0 else { return nil }
