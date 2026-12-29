@@ -318,6 +318,7 @@ export default function EntryGate() {
       <>
         <AuthGate />
         <div className="login-footer">
+          <a style={{color:"inherit",textDecoration:"underline",fontSize:"14px"}} href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
           <button onClick={() => setView("welcome")}>처음으로</button>
           <button
             onClick={() => {
@@ -355,6 +356,7 @@ export default function EntryGate() {
             <button className="full" onClick={() => setView("signup")}>
               회원 가입
             </button>
+            <a style={{color:"inherit",textDecoration:"underline",fontSize:"14px"}} href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
           </>
         ) : (
           <>
@@ -408,6 +410,7 @@ export default function EntryGate() {
                     required
                   />
                 </label>
+                <a style={{color:"inherit",textDecoration:"underline",fontSize:"14px"}} href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
                 <label className="check-line">
                   <input type="checkbox" required />
                   회원 식별 및 훈련 관리에 필요한 개인정보 수집·이용에
