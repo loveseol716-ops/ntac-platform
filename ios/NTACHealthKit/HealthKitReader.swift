@@ -41,7 +41,8 @@ final class HealthKitReader {
                               durationSeconds: workout.duration,
                               distanceMeters: RunSummary.positive(distance),
                               meanHeartRate: RunSummary.positive(heartRate),
-                              sourceName: workout.sourceRevision.source.name)
+                              sourceName: workout.sourceRevision.source.name,
+                              environment: RunEnvironment(indoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool))
         }
     }
 }
