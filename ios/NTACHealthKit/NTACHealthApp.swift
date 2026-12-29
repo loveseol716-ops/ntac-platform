@@ -177,7 +177,7 @@ struct RunDashboard: View {
                 Spacer()
                 Image(systemName: "figure.run").foregroundStyle(green)
             }
-            Text(run.sourceName).font(.caption).foregroundStyle(.secondary)
+            Text("\(run.environment.label) · \(run.sourceName)").font(.caption).foregroundStyle(.secondary)
             HStack {
                 metric("거리", run.distanceLabel)
                 metric("운동 시간", RunSummary.clock(run.durationSeconds))
