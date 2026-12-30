@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'web/src/App.jsx'
+      - 'web/src/pages/TrainingPage.jsx'
+      - 'web/src/RunPreview.jsx'
+      - 'web/src/EntryRouter.jsx'
       - 'web/src/EntryGate.jsx'
       - 'web/src/CoachAdminPage.jsx'
       - 'web/src/RunningHub.*'
@@ -23,6 +26,7 @@ jobs:
       - working-directory: web
         run: |
           npm ci
+          sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
           npm install --no-save --ignore-scripts playwright-core@1.55.0
           cat > src/lib/supabase.js <<'EOF'
           const state={today:'2026-12-30',week:'2026-12-28',staff:true,visible:true,people:[{id:'other',name:'테스트',shared:true}],goal:{meters:10000,runs:2},entries:[]}
@@ -43,9 +47,10 @@ jobs:
           import './management/Management.css'
           import RunningHub from './RunningHub.jsx'
           import App from './App.jsx'
+          import RunPreview from './RunPreview.jsx'
           const root=createRoot(document.getElementById('root'))
           const profile={id:'me',full_name:'검증',ntac_enabled:true}
-          root.render(<div className="member-shell"><button onClick={()=>root.render(<div className="member-shell"><RunningHub profile={profile} mode="coach"/></div>)}>코치 테스트</button><App profile={profile}/></div>)
+          if(location.search) root.render(<RunPreview initial="stats"/>);else root.render(<div className="member-shell"><button onClick={()=>root.render(<div className="member-shell"><RunningHub profile={profile} mode="coach"/></div>)}>코치 테스트</button><App profile={profile}/></div>)
           EOF
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright-core'
@@ -89,10 +94,41 @@ jobs:
             await page.getByText('50%').waitFor()
             await click('코치 테스트')
             await page.locator('select').first().selectOption('other')
+            await page.getByText('주간 목표 및 피드백 작성',{exact:true}).click()
             await field('feedback').fill('진행 확인')
             await click('피드백 저장')
             await page.locator('.nrNote p').getByText('진행 확인',{exact:true}).waitFor()
             await check()
+            await page.setViewportSize({width:412,height:960})
+            await page.goto(server.resolvedUrls.local[0]+'?demo')
+            await page.locator('.nrPace').waitFor()
+            await check()
+            await page.screenshot({path:'shots/NTAC_Member.png'})
+            await page.getByText('관리자 통계',{exact:true}).click()
+            await page.getByText('75%',{exact:true}).first().waitFor()
+            await check()
+            await page.setViewportSize({width:760,height:1280})
+            await page.screenshot({path:'shots/NTAC_Coach.png'})
+            await page.setViewportSize({width:412,height:1060})
+            await page.getByText('훈련 캘린더',{exact:true}).click()
+            await page.locator('.training-calendar-day.selected').waitFor()
+            assert.equal(await page.locator('button.training-calendar-day').count(),31)
+            await check()
+            await page.screenshot({path:'shots/NTAC_Calendar.png'})
+            await click('다음 달')
+            await page.getByText('2027년 1월',{exact:true}).waitFor()
+            await click('오늘')
+            await page.getByText('2026년 12월',{exact:true}).waitFor()
+            await page.getByRole('button',{name:/12월 29일/}).click()
+            await page.getByText('인터벌 러닝',{exact:true}).waitFor()
+            await click('＋ 러닝 기록하기')
+            assert.equal(await field('day').inputValue(),'2026-12-29')
             console.log('PASS: mobile enrollment, logging, periods, leaderboard and coach feedback')
           } finally {await browser.close();await server.close()}
           EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ntac-synthetic-previews
+          path: web/shots
+          retention-days: 3
