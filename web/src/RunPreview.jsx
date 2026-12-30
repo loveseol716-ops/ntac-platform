@@ -26,7 +26,7 @@ function createDemo(){
  }
  plans.push({date:'2026-12-31',eventId:'next',category:'RUN',sessionType:'ZONE 2',title:'6 km 회복런',target:'RPE 4'})
  goals['2026-12-28']={meters:24000,runs:4,task:'이지런 2회 · 인터벌 1회 · 회복런 1회',feedback:'이번 주 18 km를 달렸어요. 남은 6 km는 대화할 수 있는 강도로 편하게 마무리해 주세요.'}
- return {member,plans,race:{name:"NTAC 테스트 레이스",race_day:"2027-03-24"},request(p,mode){
+ return {member,plans,race:{name:"BYD HYROX Incheon",race_day:"2027-05-13",end_day:"2027-05-16"},request(p,mode){
    const week=monday(p.day||today)
    const goal=goals[week]??={meters:22000,runs:3,task:'주 3회 러닝',feedback:''}
    if(p.action==='goal') Object.assign(goal,{meters:p.meters,runs:p.runs,task:p.task})
