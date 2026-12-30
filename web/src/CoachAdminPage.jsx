@@ -17,10 +17,7 @@ import "./management/Management.css";
 import { REVIEWER_PROGRAMS } from "./reviewerProgress.js";
 const GroupAdmin = lazy(() => import("./groups/GroupAdmin.jsx"));
 const WeeklyProgramAdmin = lazy(() => import("./WeeklyProgramAdmin.jsx"));
-const PersonalProgramAdmin = lazy(() => import("./PersonalProgramAdmin.jsx"));
-const WeeklyAthleteReportAdmin = lazy(
-  () => import("./WeeklyAthleteReportAdmin.jsx"),
-);
+const RunningHub = lazy(() => import("./RunningHub.jsx"));
 const CommunityAdmin = lazy(() => import("./CommunityAdmin.jsx"));
 const ReviewerAdmin = lazy(() => import("./ReviewerAdmin.jsx"));
 const DEFAULT_REVIEWER_START = "2027-01-04";
@@ -314,7 +311,7 @@ export default function CoachAdminPage({
               : tab === "pt"
                 ? "개인 수업 일정과 회원별 횟수권을 관리하세요."
                 : tab === "ntac"
-                  ? "NTAC 회원의 프로그램과 훈련 리포트를 관리하세요."
+                  ? "러닝 훈련을 편성하고 회원별 목표와 러닝 통계를 확인하세요."
                   : tab === "group"
                     ? "수업 참여와 추천 중량을 확인하고, 수업 후 기록을 남기세요."
                     : tab === "reviewers"
@@ -334,6 +331,7 @@ export default function CoachAdminPage({
           ...(admin ? [["members", "회원 통합 관리"]] : []),
           ["pt", "PT 관리"],
           ["group", "그룹수업"],
+          ...(!admin ? [["ntac","러닝 통계"]] : []),
           ...(admin
             ? [
                 ["ntac", "NTAC 관리"],
@@ -413,9 +411,8 @@ export default function CoachAdminPage({
         <nav className="sub-tabs" aria-label="NTAC 관리 메뉴">
           {[
             ["members", "NTAC 회원"],
-            ["programs", "주간 프로그램"],
-            ["personal", "개인 프로그램"],
-            ["reports", "주간 리포트"],
+            ["programs", "러닝 트레이닝"],
+            ["running", "러닝 통계"],
             ["community", "커뮤니티"],
           ].map(([id, label]) => (
             <button
@@ -428,7 +425,7 @@ export default function CoachAdminPage({
           ))}
         </nav>
       )}
-      {(tab === "pt" || (tab === "ntac" && ntacTab === "members")) && (
+      {(tab === "pt" || (tab === "ntac" && admin && ntacTab === "members")) && (
         <section
           className={`surface member-roster ${tab === "ntac" ? "ntac-roster" : ""}`}
         >
@@ -556,15 +553,16 @@ export default function CoachAdminPage({
           )}
         </section>
       )}
-      {tab === "ntac" && ntacTab !== "members" && admin && (
+      {tab === "ntac" && profile && (!admin || ntacTab==="running") && (
+        <Suspense fallback={<p>불러오는 중...</p>}><RunningHub profile={profile} mode="coach"/></Suspense>
+      )}
+      {tab === "ntac" && ["programs","community"].includes(ntacTab) && admin && (
         <section
           className={ntacTab === "programs" ? "program-workspace" : "surface"}
         >
           <div className={ntacTab === "programs" ? "" : "legacy-panel"}>
             <Suspense fallback={<p>불러오는 중...</p>}>
               {ntacTab === "programs" && <WeeklyProgramAdmin />}
-              {ntacTab === "personal" && <PersonalProgramAdmin />}
-              {ntacTab === "reports" && <WeeklyAthleteReportAdmin />}
               {ntacTab === "community" && <CommunityAdmin />}
             </Suspense>
           </div>

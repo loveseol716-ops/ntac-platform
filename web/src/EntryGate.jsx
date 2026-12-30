@@ -11,18 +11,16 @@ import "./management/Management.css";
 const GroupMember = lazy(() => import("./groups/GroupMember.jsx"));
 const ReviewerMember = lazy(() => import("./ReviewerMember.jsx"));
 const App = lazy(() => import("./App.jsx"));
-const RunningHub = lazy(() => import("./RunningHub.jsx"));
 const Management = lazy(() => import("./CoachAdminPage.jsx"));
 function availableViews(profile, ptMember, groupContext, reviewerEnrollment) {
   const views = [];
   if (["owner", "admin", "coach"].includes(profile?.role))
     views.push("management");
-  if (profile?.ntac_enabled) views.push("ntac");
+  if (profile?.ntac_enabled || ["owner","admin"].includes(profile?.role)) views.push("ntac");
   if (reviewerEnrollment?.active) views.push("reviewer");
   if (ptMember?.active) views.push("pt");
   if (groupContext?.member?.active || groupContext?.has_history)
     views.push("group");
-  if (views.includes("ntac") || views.includes("management")) views.push("running");
   return views;
 }
 export default function EntryGate() {
@@ -222,11 +220,10 @@ export default function EntryGate() {
       );
     const views = availableViews(profile, ptMember, groupContext, reviewerEnrollment),
       labels = {
-        running: "러닝",
         management: ["owner", "admin"].includes(profile.role)
           ? "관리"
           : "담당 회원",
-        ntac: views.includes("management") ? "나의 NTAC" : "NTAC",
+        ntac: "나의 NTAC",
         reviewer: "활동 현황판",
         pt: "나의 PT",
         group: "그룹수업",
@@ -307,8 +304,7 @@ export default function EntryGate() {
                 onServicesChanged={() => setRefresh((v) => v + 1)}
               />
             )}
-            {mode === "ntac" && <App profile={profile} />}
-            {mode === "running" && <RunningHub key={profile.id} profile={profile} />}
+            {mode === "ntac" && <App key={profile.id} profile={profile} />}
             {mode === "reviewer" && <ReviewerMember profile={profile} enrollment={reviewerEnrollment} />}
             {mode === "pt" && <PTMember profile={profile} embedded />}
             {mode === "group" && <GroupMember profile={profile} />}

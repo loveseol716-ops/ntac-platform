@@ -25,7 +25,7 @@ const dateLabel = (day) =>
     weekday: "short",
     timeZone: "Asia/Seoul",
   }).format(new Date(`${day}T12:00:00+09:00`));
-const sessionTypes = ["ZONE 2", "INTERVAL", "INDOOR ZONE 2", "STRENGTH"];
+const sessionTypes = ["ZONE 2", "INTERVAL", "INDOOR ZONE 2"];
 
 function Editor({ workout, week, busy, error, onClose, onSave, onDelete }) {
   const dialog = useRef(null);
@@ -100,20 +100,7 @@ function Editor({ workout, week, busy, error, onClose, onSave, onDelete }) {
           <div className="program-form-pair">
             <label>
               분류
-              <select
-                aria-label="분류"
-                value={draft.category}
-                onChange={(e) => {
-                  field("category", e.target.value);
-                  field(
-                    "sessionType",
-                    e.target.value === "BUILD" ? "STRENGTH" : "ZONE 2",
-                  );
-                }}
-              >
-                <option value="RUN">러닝</option>
-                <option value="BUILD">근력</option>
-              </select>
+              <select aria-label="분류" value="RUN" disabled><option value="RUN">러닝</option></select>
             </label>
             <label>
               세션 종류
@@ -248,9 +235,10 @@ export default function WeeklyProgramAdmin() {
     };
   }, [version]);
   const week = weekForDay(programs, day);
+  const runs = (week?.workouts || []).filter(x=>x.category==="RUN");
   const workouts = programs.flatMap((w) =>
     w.workouts
-      .filter((x) => x.date === day)
+      .filter((x) => x.date === day && x.category==="RUN")
       .map((x) => ({ week: w, workout: x })),
   );
   const period = periodFor(day, "week");
@@ -326,10 +314,10 @@ export default function WeeklyProgramAdmin() {
   async function publish() {
     if (!week || busy) return;
     if (!week.published) {
-      const invalid = week.workouts.find(
+      const invalid = runs.find(
         (w) => !w.title?.trim() || !String(w.targetRpe || "").trim(),
       );
-      if (!week.workouts.length) {
+      if (!runs.length) {
         setError("프로그램을 먼저 작성해 주세요.");
         return;
       }
@@ -354,8 +342,8 @@ export default function WeeklyProgramAdmin() {
     );
   }
   async function copyNext() {
-    if (!week?.workouts.length) return;
-    const copy = shiftedWeek(week);
+    if (!runs.length) return;
+    const copy = shiftedWeek({...week,workouts:runs});
     if (weekForDay(programs, copy.workouts[0].date)) {
       setError(
         "다음 주에 이미 프로그램이 있어요. 기존 프로그램을 확인해 주세요.",
@@ -371,7 +359,7 @@ export default function WeeklyProgramAdmin() {
       aria-label="주간 프로그램 캘린더"
     >
       <div className="program-heading">
-        <h2>프로그램</h2>
+        <h2>러닝 트레이닝</h2>
         <button type="button" onClick={() => setDay(today())}>
           오늘
         </button>
@@ -403,7 +391,7 @@ export default function WeeklyProgramAdmin() {
                 setError("");
                 setMessage("");
               }}
-              dates={programs.flatMap((w) => w.workouts.map((x) => x.date))}
+              dates={programs.flatMap((w) => w.workouts.filter(x=>x.category==="RUN").map((x) => x.date))}
               label="프로그램 날짜 선택"
               eventLabel="프로그램 있음"
               trainingLegend={false}
@@ -421,7 +409,7 @@ export default function WeeklyProgramAdmin() {
                     setError("");
                     setEditor({
                       week: clone(week || newWeek(day, DEFAULT_WEEK_TYPE)),
-                      workout: newWorkout(day),
+                      workout: {...newWorkout(day),category:"RUN",sessionType:"ZONE 2"},
                       existing: false,
                     });
                   }}
@@ -446,7 +434,7 @@ export default function WeeklyProgramAdmin() {
                     >
                       <span>
                         <small>
-                          {workout.category === "BUILD" ? "근력" : "러닝"} ·{" "}
+                          러닝 ·{" "}
                           {w.published ? "공개 중" : "비공개"}
                         </small>
                         <strong>{workout.title || "제목 없음"}</strong>
@@ -465,11 +453,11 @@ export default function WeeklyProgramAdmin() {
                     {period.last.slice(5).replace("-", "/")}
                   </strong>
                   <span>
-                    {week?.workouts.length || 0}개 ·{" "}
+                    {runs.length || 0}개 ·{" "}
                     {week?.published ? "공개 중" : "비공개"}
                   </span>
                 </div>
-                {!!week?.workouts.length && (
+                {!!runs.length && (
                   <button disabled={busy} onClick={publish}>
                     {week.published ? "공개 중지" : "이번 주 공개"}
                   </button>
@@ -515,7 +503,7 @@ export default function WeeklyProgramAdmin() {
                       <button
                         type="button"
                         onClick={copyNext}
-                        disabled={!week.workouts.length}
+                        disabled={!runs.length}
                       >
                         다음 주로 복사
                       </button>
