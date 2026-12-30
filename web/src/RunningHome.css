@@ -1,6 +1,6 @@
 .runOverview{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .member-shell .nr .runOverview section{margin:0;padding:18px 20px;min-width:0}
-.nr .runOverview :is(.homeRace,.overviewHead){display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nr .runOverview :is(.raceTop,.overviewHead){display:flex;justify-content:space-between;align-items:center;gap:12px}
 .member-shell .nr .runOverview .homeRace{background:linear-gradient(115deg,#0b4034,#122b25);border-color:#255244}
 .nr .homeRace strong{font-size:clamp(23px,6vw,42px);letter-spacing:-.05em;color:#c9f5dd;white-space:nowrap}
 .nr .runOverview .homeRace small{color:#b0dcc9}
@@ -8,7 +8,6 @@
 .nr .runOverview p{margin:5px 0 0;line-height:1.55}
 .nr .runOverview .nrSummary{margin:8px 0 0}
 .nr .runOverview .nrSummary h2{font-size:clamp(24px,5vw,32px)}
-.nr .runOverview .homeFeedback p{margin-top:10px;color:var(--ntac-ink)}
 .nr .runOverview .homeNext small{display:block;margin-top:14px}
 :root[data-theme="dark"] .member-shell .nr.nr .overviewHead button{background:transparent;width:auto;border:0;margin:-6px 0;padding:6px 0 6px 8px;color:var(--ntac-green-text);font-size:13px;white-space:nowrap}
 .program-manager .raceSettings{border:1px solid var(--ntac-line);border-radius:14px;padding:0 16px;min-width:0}
@@ -20,7 +19,7 @@
 .raceSettings>small{display:block;color:var(--ntac-muted);margin:12px 0 16px}
 @media(min-width:800px){
  .runOverview{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
- .runOverview :is(.homeRace,.homeFeedback){grid-column:1/-1}
+ .runOverview .homeRace{grid-column:1/-1}
  .member-shell .nr .runOverview section{padding:24px 26px}
 }
 @media(max-width:480px){
@@ -28,3 +27,11 @@
  .program-manager .raceSettings label{flex-basis:100%}
  .member-shell .nr .runOverview section{padding:15px 16px}
 }
+
+.nr .raceTop>div:first-child{min-width:0}
+.nr .raceTop b{display:block;margin-top:6px;font-size:14px}
+.nr .raceCount{display:grid;justify-items:end;flex-shrink:0}
+.nr .runOverview .homeRace p{color:#d1e5df}
+:root[data-theme="dark"] .member-shell .nr.nr .homeRace button.raceLink{width:auto;color:#b9eed7;border:0;background:none;padding:6px 0;margin:4px 0 -8px;font-size:13px}
+.member-shell .nr .homeRace .myRaceForm fieldset{margin:14px 0 0;border-top:1px solid #387060;padding-top:12px;gap:8px;max-width:520px}
+.nr .homeRace .myRaceForm label{margin:0}
