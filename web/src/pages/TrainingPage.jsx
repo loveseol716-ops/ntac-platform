@@ -2,7 +2,7 @@ import {shift,km,pace,period} from '../runMetrics.mjs'
 import {getRunTrainerProgram} from '../runTrainer/runTrainerPrograms.js'
 
 const weekdays=['월','화','수','목','금','토','일']
-export default function TrainingPage({day,today,entries,plans,select,start,limit}){
+export default function TrainingPage({day,today,entries,plans,select,start,limit,children}){
   const {start:first,end:last}=period(day,day,'월')
   const offset=(new Date(first).getUTCDay()+6)%7
   const next=shift(last,1),previous=shift(first,-1)
@@ -40,16 +40,17 @@ export default function TrainingPage({day,today,entries,plans,select,start,limit
       </div>
     </section>
     <section className="selected-training-section" aria-live="polite">
-     <div className="selected-training-head"><div><small>SELECTED DATE</small><h3>{label(day)}</h3></div>
-       <span>{selected.length?'러닝 '+selected.length+'개':'자율 훈련'}</span></div>
+     <div className="selected-training-head"><div><h3>{label(day)}</h3></div>
+       {selected.length>0&&<span>러닝 {selected.length}개</span>}</div>
      {selected.map(x=><article className="calendar-program-card runSlot" key={x.eventId}>
         <small>{x.sessionType||'RUN'}</small><h3>{x.title}</h3>
         <p>{x.description||x.subtitle} {x.target}</p>
         {(x.sections||[]).map((s,i)=><div key={i}><b>{s.title}</b>{(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
         {getRunTrainerProgram(x.runTrainerKey,x)&&<button className="nrPrimary" onClick={()=>start({...x,id:x.sessionId})}>런트레이너 시작</button>}
      </article>)}
-     {!selected.length&&!records.length&&<p>등록된 러닝 일정이 없습니다.</p>}
+     {!children&&!selected.length&&!records.length&&<p>등록된 러닝 일정이 없습니다.</p>}
      {records.map(e=><div className="nrLine" key={e.id}><span>{e.kind==='out'?'야외':e.kind==='in'?'트레드밀':'러닝'}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></div>)}
+     {children}
     </section>
   </div>
 }
