@@ -44,7 +44,7 @@ jobs:
           supabase.auth={getUser:async()=>({data:{user:{id:'coach'}}})}
           let race={name:null,race_day:null}
           const raceQuery={select:()=>({single:async()=>({data:race})}), update:v=>({eq:()=>{race=v;return raceQuery}})}
-          supabase.from=t=>t==='ntac_home_race'?raceQuery:({
+          supabase.from=t=>t==='ntac_personal_race'?{select:()=>({maybeSingle:async()=>({data:null})})}:t==='ntac_home_race'?raceQuery:({
             select:()=>({order:async()=>({data:[...weeks.values()]})}),
             upsert:row=>({select:()=>({single:async()=>{weeks.set(row.week_key,row);return {data:row}}})})
           })
@@ -83,7 +83,7 @@ jobs:
             const check=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),await page.evaluate(()=>JSON.stringify([...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth).map(e=>e.tagName+' '+e.className).slice(0,10))))
             await page.getByText('이번 주 러닝',{exact:true}).waitFor()
             await page.getByText('대회 일정 미정').waitFor()
-            assert.equal(await page.locator('.runOverview section').count(),4)
+            assert.equal(await page.locator('.runOverview section').count(),3)
             assert.deepEqual(await page.locator('.bottom-nav button').allTextContents(),['홈','러닝 트레이닝','러닝 통계','커뮤니티','마이'])
             assert.equal(await page.locator('.nr select').count(),0)
             await check()
@@ -168,7 +168,24 @@ jobs:
             await page.getByRole('button',{name:/12월 31일/}).click()
             assert.equal(await field('km').count(),0)
             await page.getByRole('link',{name:'홈',exact:true}).click()
-            await page.getByText('D-84',{exact:true}).waitFor()
+            await page.getByText('D-134',{exact:true}).waitFor()
+            await click('내 대회 설정 ›')
+            assert.equal(await field('date').locator('option').count(),5)
+            await field('date').selectOption('2027-05-15')
+            await page.getByLabel('출전 종목').selectOption('혼성 더블')
+            await check()
+            await click('내 대회 저장')
+            await page.getByText('D-136',{exact:true}).waitFor()
+            await page.getByText('혼성 더블',{exact:true}).waitFor()
+            await click('출전 정보 수정 ›')
+            await page.locator('.myRaceForm select').first().selectOption('custom')
+            await field('name').fill('NTAC 10K')
+            await field('date').fill('2026-12-30')
+            await page.getByLabel('출전 종목').selectOption('other')
+            await field('detail').fill('10K')
+            await click('내 대회 저장')
+            await page.getByText('D-DAY',{exact:true}).waitFor()
+            await page.getByText('NTAC 10K',{exact:true}).waitFor()
             await page.getByText('6 km 회복런',{exact:true}).waitFor()
             await check()
             await page.setViewportSize({width:1440,height:900})
