@@ -31,6 +31,42 @@ function WeeklyProgress({wk,goal,pct,visible}){
  {pct===null?<p>이번 주에 배정된 거리·횟수 목표가 없습니다.</p>:<p>{pct===100?'이번 주 목표를 달성했습니다.':goal.meters&&goal.runs?'거리와 횟수 중 낮은 달성률을 적용합니다.':''}</p>}</>
 }
 
+function allTime(list,today){
+ const start=list.reduce((first,e)=>e.day<first?e.day:first,today)
+ const [y,m]=start.split('-').map(Number)
+ const months=(+today.slice(0,4)-y)*12+Number(today.slice(5,7))-m+1
+ const annual=months>12
+ const chunks=[]
+ for(let i=0;i<(annual?+today.slice(0,4)-y+1:months);i++){
+  const date=new Date(Date.UTC(y,annual?i*12:m-1+i,1))
+  const from=date.toISOString().slice(0,10)
+  date.setUTCMonth(date.getUTCMonth()+(annual?12:1))
+  const to=shift(date.toISOString().slice(0,10),-1)
+  chunks.push([from,to>today?today:to,annual?from.slice(0,4):Number(from.slice(5,7))+'월'])
+ }
+ return {start,end:today,chunks}
+}
+
+function Activities({rows,mine,coach,open,request}){
+ const [month,filter]=useState('')
+ const [page,turn]=useState(0)
+ const sorted=[...rows].sort((a,b)=>b.day.localeCompare(a.day))
+ const months=[...new Set(sorted.map(e=>e.day.slice(0,7)))]
+ const items=sorted.filter(e=>e.day.startsWith(month))
+ const pages=Math.ceil(items.length/5)
+ return <section className="nrHistory">
+ <div className="nrRow"><h3>활동 내역 <small>{items.length}건</small></h3>
+ {months.length>1&&<select aria-label="활동 월 선택" value={month} onChange={e=>{filter(e.target.value);turn(0)}}>
+ <option value="">모든 월</option>{months.map(m=><option key={m} value={m}>{m.replace('-','년 ')}월</option>)}</select>}</div>
+ {items.slice(page*5,page*5+5).map(e=><details key={e.id}><summary><span>{e.day.slice(2).replaceAll("-",".")}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></summary>
+ <p>{e.day} · {kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?'· RPE '+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
+ {mine&&!coach&&<div className="nrRow"><button onClick={()=>{open(e);window.scrollTo(0,0)}}>수정</button><button onClick={()=>{if(window.confirm('이 러닝 기록을 삭제할까요?'))request({action:'delete',id:e.id})}}>삭제</button></div>}</details>)}
+ {pages>1&&<div className="nrRow"><button aria-label="이전 활동 페이지" disabled={!page} onClick={()=>turn(page-1)}>‹</button>
+ <strong aria-live="polite">{page+1} / {pages}</strong>
+ <button aria-label="다음 활동 페이지" disabled={page+1>=pages} onClick={()=>turn(page+1)}>›</button></div>}
+ </section>
+}
+
 function Trends({cur,bars,peak,unit,list,start,end,today,week,day}){
  const [chosen,choose]=useState(null)
  const prev=period(day,week,unit,-1)
@@ -44,7 +80,7 @@ function Trends({cur,bars,peak,unit,list,start,end,today,week,day}){
  const points=bars.map((b,i)=>b.meters?[(i+.5)*300/bars.length,high===low?39:10+58*(seconds(b)-low)/(high-low),i]:null).filter(Boolean)
  return <>
  <div className="nrSummary"><div><small>누적 거리</small><h2>{km(cur.meters)} <span>km</span></h2></div>
- {before.runs>0&&today>=start&&<div className="nrDelta">{unit==='주'?'지난주':unit==='월'?'지난달':'작년'} {today<end?'동기간':''} 대비<br/><b>{diff>0?'+':''}{km(diff)} km</b></div>}</div>
+ {unit!=='전체'&&before.runs>0&&today>=start&&<div className="nrDelta">{unit==='주'?'지난주':unit==='월'?'지난달':'작년'} {today<end?'동기간':''} 대비<br/><b>{diff>0?'+':''}{km(diff)} km</b></div>}</div>
  <div className="nrStats"><div>평균 페이스<b>{pace(cur)} /km</b></div><div>러닝 횟수<b>{cur.runs}회</b></div><div>총 시간 (분:초)<b>{clock(cur.seconds)}</b></div></div>
  {!cur.runs?<p>이 기간에 입력된 러닝 기록이 없습니다.</p>:<>
  <div className="nrLine"><b>거리</b><span>최대 {km(peak)} km</span></div>
@@ -103,7 +139,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample}){
  if(!data)return <div className="nr"><section>{error||'러닝 기록을 불러오는 중…'}{error&&<button onClick={()=>change(profile.id,'')}>내 기록 다시 열기</button>}</section></div>
  const {today,week,goal,visible,staff,consent}=data
  const list=data.entries||[],wk=total(list,week,shift(week,6)),pct=score(wk,goal)
- const {start,end,chunks}=period(day,week,unit),cur=total(list,start,end)
+ const {start,end,chunks}=unit==='전체'?allTime(list,today):period(day,week,unit),cur=total(list,start,end)
  const bars=chunks.map(([a,b,label])=>({...total(list,a,b),label}))
  const peak=Math.max(1,...bars.map(b=>b.meters))
  const board=(data.board||[]).filter(b=>b[sort]!=null).sort((a,b)=>b[sort]-a[sort]||a.alias.localeCompare(b.alias))
@@ -164,15 +200,13 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample}){
  <textarea name="task" aria-label="과제 설명" maxLength="200" placeholder="예시 · 이지런 2회, 템포런 1회" defaultValue={goal?.task||''}/>
  <button className="nrPrimary">과제 저장</button></form>
  {visible&&consent?<form onSubmit={submit(f=>({action:'note',feedback:f.get('feedback')}))}><textarea aria-label="코치 피드백" name="feedback" maxLength="600" defaultValue={goal?.feedback||''} placeholder="이번 주 피드백을 작성하세요."/><button>피드백 저장</button></form>:<p>회원이 기록을 공유하면 담당 코치가 피드백을 작성할 수 있습니다.</p>}</details>}
-{visible&&(stats||coach)&&<><section><div className="nrRow">{['주','월','년'].map(t=><button key={t} aria-pressed={unit===t} onClick={()=>periodTab(t)}>{t==='년'?'연간':t+'간'}</button>)}</div>
- <div className="nrRow"><button aria-label="이전 기간" disabled={period(day,week,unit,-1).start<'2020-01-01'} onClick={()=>move(-1)}>‹</button>
- <strong>{start} ~ {short(end)}</strong><button aria-label="다음 기간" disabled={period(day,week,unit,1).start>maxDay} onClick={()=>move(1)}>›</button></div>
+{visible&&(stats||coach)&&<><section><div className="nrRow">{['주','월','년','전체'].map(t=><button key={t} aria-pressed={unit===t} onClick={()=>periodTab(t)}>{t==='전체'?t:t==='년'?'연간':t+'간'}</button>)}</div>
+ {unit==='전체'?<p style={{textAlign:'center'}}>{cur.runs?start+' ~ '+end:'전체 기간'}</p>:<div className="nrRow"><button aria-label="이전 기간" disabled={period(day,week,unit,-1).start<'2020-01-01'} onClick={()=>move(-1)}>‹</button>
+ <strong>{start} ~ {short(end)}</strong><button aria-label="다음 기간" disabled={period(day,week,unit,1).start>maxDay} onClick={()=>move(1)}>›</button></div>}
 
 {stats&&unit==='주'&&pct!==null&&<div className="nrWeekRate"><div className="nrLine"><b>주간 과제 달성률</b><b>{pct}%</b></div><progress aria-label="주간 과제 달성률" max="100" value={pct}/><small>{[goal.meters?km(goal.meters)+' km':'',goal.runs?goal.runs+'회':''].filter(Boolean).join(' · ')} 목표</small></div>}
 <Trends key={unit+start} {...{cur,bars,peak,unit,list,start,end,today,week,day}}/></section>
- {cur.runs>0&&<section><h3>활동 내역</h3>{cur.rows.map(e=><details key={e.id}><summary>{short(e.day)}　{km(e.meters)} km　{pace(e)} /km</summary>
- <p>{e.day} · {kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?'· RPE '+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
- {mine&&!coach&&<div className="nrRow"><button onClick={()=>{open(e);window.scrollTo(0,0)}}>수정</button><button onClick={()=>{if(window.confirm('이 러닝 기록을 삭제할까요?'))request({action:'delete',id:e.id})}}>삭제</button></div>}</details>)}</section>}
+ {cur.runs>0&&<Activities key={who+unit+start+version} rows={cur.rows} {...{mine,coach,open,request}}/>}
  </>}
  {league&&<section><h3>주간 리더보드</h3>
  {data.alias?<><div className="nrRow"><button aria-pressed={sort==='meters'} onClick={()=>order('meters')}>누적 거리</button><button aria-pressed={sort==='percent'} onClick={()=>order('percent')}>과제 달성률</button></div>
