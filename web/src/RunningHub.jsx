@@ -4,26 +4,19 @@ import {shift,km,clock,pace,score,total,period} from './runMetrics.mjs'
 import './RunningHub.css'
 
 import {getPublishedWorkouts} from './data/weeklyPrograms.js'
-import {getRunTrainerProgram,runTrainerPrograms} from './runTrainer/runTrainerPrograms.js'
+import TrainingPage from './pages/TrainingPage.jsx'
+import {runTrainerPrograms} from './runTrainer/runTrainerPrograms.js'
 
-function RunPlan({week,today,start,home,navigate}){
- const runs=getPublishedWorkouts().filter(x=>x.category==='RUN'&&x.date>=week&&x.date<=shift(week,6))
+function RunPlan({week,today,start,home,navigate,plans}){
+ const runs=plans.filter(x=>x.category==='RUN'&&x.date>=week&&x.date<=shift(week,6))
  const upcoming=runs.find(x=>x.date>=today)
  if(home)return <section><small>{upcoming?.date===today?'TODAY':'UP NEXT'}</small>
   <h3>{upcoming?.title||'이번 주 남은 러닝 일정이 없습니다.'}</h3>
   {upcoming&&<p>{short(upcoming.date)} · {upcoming.sessionType} {upcoming.target}</p>}
   <button className="nrPrimary" onClick={()=>navigate('training')}>러닝 트레이닝 보기 →</button></section>
- return <><section><h3>이번 주 러닝 일정</h3>
- {!runs.length&&<p>이 주에 공개된 러닝 세션이 없습니다.</p>}
- {runs.map(x=><details key={x.eventId} open={x.date===today}>
-  <summary>{short(x.date)}　{x.title}</summary>
-  <p>{x.description||x.subtitle} {x.target}</p>
-  {(x.sections||[]).map((s,i)=><div key={i}><b>{s.title}</b>{(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
-  {getRunTrainerProgram(x.runTrainerKey,x)&&<button className="nrPrimary" onClick={()=>start({...x,id:x.sessionId})}>런트레이너 시작</button>}
- </details>)}</section>
- <details><summary>자율 훈련 · 런트레이너</summary>
+ return <details><summary>자율 훈련 · 런트레이너</summary>
  <p>마이 → 계정 설정에서 30분 TT 기준 페이스를 먼저 등록해 주세요.</p>
- {Object.values(runTrainerPrograms).map(x=><button key={x.key} onClick={()=>start({id:x.key,title:x.title,date:today,runTrainerKey:x.key})}>{x.title} · {x.buttonSubtitle}</button>)}</details></>
+ {Object.values(runTrainerPrograms).map(x=><button key={x.key} onClick={()=>start({id:x.key,title:x.title,date:today,runTrainerKey:x.key})}>{x.title} · {x.buttonSubtitle}</button>)}</details>
 }
 
 function WeeklyProgress({wk,goal,pct,visible}){
@@ -75,9 +68,9 @@ const short=d=>d.slice(5).replace('-','.')
 const number=(f,key)=>Number(f.get(key)||0)
 const meters=f=>Math.round(number(f,'km')*1000)
 
-export default function RunningHub({profile,mode,navigate,start:launch}){
- const [data,set]=useState(null),[who,target]=useState(profile.id),[day,date]=useState('')
- const [unit,periodTab]=useState('주'),[tab,go]=useState('기록'),[sort,order]=useState('meters')
+export default function RunningHub({profile,mode,navigate,start:launch,sample}){
+ const [data,set]=useState(null),[who,target]=useState(sample?.member.id||profile.id),[day,date]=useState('')
+ const [unit,periodTab]=useState(sample&&mode==='stats'?'월':'주'),[tab,go]=useState('기록'),[sort,order]=useState('meters')
  const [busy,wait]=useState(false),[error,warn]=useState(''),[msg,say]=useState('')
  const [edit,open]=useState(null),[version,bump]=useState(0)
  const serial=useRef(0)
@@ -87,7 +80,8 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
   const seq=++serial.current
   wait(true);warn('');say('')
   try{
-   const {data:r,error:e}=await supabase.rpc('ntac_runs',{payload:{who:id,day:when||null,...body}})
+   const payload={who:id,day:when||null,...body}
+   const {data:r,error:e}=sample?sample.request(payload,mode):await supabase.rpc('ntac_runs',{payload})
    if(seq!==serial.current)return
    if(e)throw e
    set(r);target(id);date(body.day||when||r.today)
@@ -104,7 +98,7 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
  useEffect(()=>{request();return()=>{serial.current++}},[])
  const submit=fn=>e=>{e.preventDefault();if(!busy)request(fn(new FormData(e.currentTarget)))}
  function change(id,when){
-  open(null);go('기록');set(null);target(id);date(when);request({},id,when)
+  open(null);go('기록');warn('');say('');request({},id,when)
  }
  if(!data)return <div className="nr"><section>{error||'러닝 기록을 불러오는 중…'}{error&&<button onClick={()=>change(profile.id,'')}>내 기록 다시 열기</button>}</section></div>
  const {today,week,goal,visible,staff,consent}=data
@@ -116,19 +110,25 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
  const maxDay=coach||training?shift(today,360):today
  const move=n=>{const s=period(day,week,unit,n).start;change(who,s)}
  const editingTrainer=edit?.trainer
+ const plans=(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN')
+ const selectDate=value=>{
+  if(value>=week&&value<=shift(week,6)&&value.slice(0,4)===day.slice(0,4)){
+   open(null);warn('');say('');date(value)
+  }else change(who,value)
+ }
  return <div className="nr">
  <fieldset disabled={busy}>
 <div className="nrRow"><h2>{({home:'이번 주 러닝',training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',board:'리더보드',settings:'러닝 설정'})[mode]}</h2>
-{!home&&mode!=='settings'&&<button className="nrToday" onClick={()=>change(who,'')}>오늘로</button>}</div>
+{!home&&!training&&mode!=='settings'&&<button className="nrToday" onClick={()=>change(who,'')}>오늘로</button>}</div>
  {staff&&coach&&<label>회원 선택
  <select value={who} onChange={e=>change(e.target.value,day)}>
- <option value={profile.id}>내 계정</option>
+ {!sample&&<option value={profile.id}>내 계정</option>}
  {(data.people||[]).map(p=><option key={p.id} value={p.id}>{p.name||'이름 미등록'} · {p.shared?'기록 공유':'과제 배정'}</option>)}
  </select></label>}
  {error&&<p role="alert">{error}</p>}{msg&&<p role="status">{msg}</p>}
 {tab==='설정'&&<button onClick={()=>go('기록')}>← 돌아가기</button>}
 {tab!=='설정'&&mode!=='settings'&&<>
- {training||coach||league&&<div className="nrRow">
+ {(coach||league)&&<div className="nrRow">
  <button aria-label="이전 주" disabled={week<'2020-01-08'} onClick={()=>change(who,shift(week,-7))}>‹</button>
  <label className="nrDate">{week.slice(0,4)} · {short(week)} – {short(shift(week,6))}<input aria-label="조회할 날짜" type="date" value={day} min="2020-01-01" max={maxDay} onChange={e=>{if(e.target.value&&e.target.validity.valid)change(who,e.target.value)}}/></label>
  <button aria-label="다음 주" disabled={shift(week,7)>maxDay} onClick={()=>change(who,shift(week,7))}>›</button></div>}
@@ -138,7 +138,8 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 {home&&<button className="nrPrimary" onClick={()=>navigate('stats')}>러닝 통계 보기 →</button>}
 </section>}
-{(training||stats)&&mine&&<>
+{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} start={launch}/>}
+{(training||stats)&&mine&&(!training||day<=today)&&<>
  {mine&&<button className="nrPrimary" onClick={()=>consent?open({day:day>today?today:day}):go('설정')}>{consent?'＋ 러닝 기록하기':'러닝 기록 시작하기'}</button>}
  {mine&&consent&&edit&&<section key={edit.id||editingTrainer||'new'}><h3>{edit.id?'기록 수정':'러닝 기록'}</h3>
  <form onSubmit={submit(f=>({action:'save',id:edit.id,day:f.get('day'),kind:f.get('kind'),meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'rpe')||null,trainer:edit.trainer||null}))}>
@@ -153,9 +154,9 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
  {mine&&consent&&!edit&&data.trainer?.length>0&&<details><summary>완료한 러닝 트레이너 기록 불러오기</summary><p>최근 40개 미연결 세션입니다. 실제 거리와 시간을 입력하면 통계에 반영됩니다.</p>
  {data.trainer.map(t=><button key={t.id} onClick={()=>{open({...t,trainer:t.id,id:null,rpe:t.actual_rpe});window.scrollTo(0,0)}}>{t.day} · {t.program_name} ＋</button>)}</details>}
 </>}
-{(training||home)&&<RunPlan week={week} today={today} start={launch} home={home} navigate={navigate}/>}
+{(training||home)&&<RunPlan plans={plans} week={week} today={today} start={launch} home={home} navigate={navigate}/>}
 {home&&<section><h3>최근 러닝</h3>{list.length?list.slice(0,3).map(e=><div className="nrLine" key={e.id}><span>{short(e.day)} · {kinds[e.kind]}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></div>):<p>러닝 트레이닝에서 첫 기록을 남겨 보세요.</p>}</section>}
- {coach&&staff&&<details key={who+week+version} open={!mine}><summary>주간 목표 및 피드백</summary>
+ {coach&&staff&&<details key={who+week+version} open={false}><summary>주간 목표 및 피드백 작성</summary>
  <form onSubmit={submit(f=>({action:'goal',meters:meters(f),runs:number(f,'runs'),task:f.get('task')}))}>
  <p>{short(week)} – {short(shift(week,6))} · 둘 중 하나만 설정해도 됩니다.</p>
  <div className="nrRow"><label>목표 거리 (km)<input type="number" name="km" step=".001" min="0" max="500" defaultValue={(goal?.meters||0)/1000}/></label>
