@@ -6,6 +6,8 @@ on:
       - 'web/src/programs/**'
       - 'web/src/RunningHome.*'
       - 'web/src/App.jsx'
+      - 'web/src/Season27.*'
+      - 'web/src/season27.mjs'
       - 'web/src/pages/TrainingPage.jsx'
       - 'web/src/RunPreview.jsx'
       - 'web/src/EntryRouter.jsx'
@@ -63,6 +65,7 @@ jobs:
           const root=createRoot(document.getElementById('root'))
           const profile={id:'me',full_name:'검증',ntac_enabled:true}
           if(location.search==='?planner')root.render(<div className="member-shell wide-shell"><div className="manage"><WeeklyProgramAdmin/></div></div>)
+          else if(location.search==='?season')root.render(<RunPreview initial="season"/>)
           else if(location.search) root.render(<RunPreview initial="stats"/>);else root.render(<div className="member-shell member-wide"><button onClick={()=>root.render(<div className="member-shell"><RunningHub profile={profile} mode="coach"/></div>)}>코치 테스트</button><App profile={profile}/></div>)
           EOF
           node --input-type=module <<'EOF'
@@ -229,6 +232,26 @@ jobs:
             await page.getByText('인천 1주차',{exact:true}).waitFor()
             await click('다음 주로 복사')
             await page.getByText(/다음 주에 이미/).waitFor()
+            await check()
+            await page.goto(server.resolvedUrls.local[0]+'?season')
+            await field('freq').selectOption('4')
+            await field('mins').fill('160')
+            await field('longest').fill('55')
+            await field('days').fill('16')
+            await field('experienced').check()
+            await click('신청하고 내 훈련 보기')
+            assert.equal(await field('tt').evaluate(e=>e.validity.valueMissing),true)
+            await field('tt').fill('6000')
+            await click('신청하고 내 훈련 보기')
+            await page.getByText(/인천 시즌 배정이 완료/).waitFor()
+            await page.getByText(/6′20″–6′55″/).first().waitFor()
+            await check()
+            await page.locator('details.season27 summary').click()
+            await page.getByLabel(/아직 30분/).check()
+            await field('freq').selectOption('2')
+            await click('이번 주부터 다시 배정')
+            await page.getByText(/주 2회 · Lv.1/).waitFor()
+            assert.equal(await page.locator('.selected-training-section').getByText(/km/).count(),0)
             await check()
             console.log('PASS: mobile enrollment, logging, periods, leaderboard and coach feedback')
           } finally {await browser.close();await server.close()}
