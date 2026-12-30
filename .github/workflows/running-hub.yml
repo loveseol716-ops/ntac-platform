@@ -267,6 +267,7 @@ jobs:
             await page.getByText(/6′20″–6′55″/).first().waitFor()
             await check()
             await page.locator('details.season27 summary').click()
+            await click('기록 대신 직접 답하기')
             await answer('주 2회')
             await answer('주 4회 이상')
             await answer('10분 이상 30분 미만')
