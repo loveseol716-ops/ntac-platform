@@ -40,7 +40,7 @@ function createDemo(season){
     if(i>=0)entries.splice(i,1)
     if(p.action==='save')entries.push({...p,id:p.id||'sample-'+Date.now()})
    }
-   return {data:{today,week,seasonEligible:season,season27,weeks27,race27:this.mine?.race_day,goal:season?null:{...goal},staff:mode==='coach',visible:true,consent:true,share:true,people:[{id:member.id,name:member.full_name,shared:true}],entries:[...entries].sort((a,b)=>b.day.localeCompare(a.day))}}
+   return {data:{today,week,manualSurvey:season&&new URLSearchParams(location.search).has("survey"),seasonEligible:season,season27,weeks27,race27:this.mine?.race_day,goal:season?null:{...goal},staff:mode==='coach',visible:true,consent:true,share:true,people:[{id:member.id,name:member.full_name,shared:true}],entries:[...entries].sort((a,b)=>b.day.localeCompare(a.day))}}
  }}
 }
 export default function RunPreview({initial}){
