@@ -11,6 +11,7 @@ import "./management/Management.css";
 const GroupMember = lazy(() => import("./groups/GroupMember.jsx"));
 const ReviewerMember = lazy(() => import("./ReviewerMember.jsx"));
 const App = lazy(() => import("./App.jsx"));
+const RunningHub = lazy(() => import("./RunningHub.jsx"));
 const Management = lazy(() => import("./CoachAdminPage.jsx"));
 function availableViews(profile, ptMember, groupContext, reviewerEnrollment) {
   const views = [];
@@ -21,6 +22,7 @@ function availableViews(profile, ptMember, groupContext, reviewerEnrollment) {
   if (ptMember?.active) views.push("pt");
   if (groupContext?.member?.active || groupContext?.has_history)
     views.push("group");
+  if (views.includes("ntac") || views.includes("management")) views.push("running");
   return views;
 }
 export default function EntryGate() {
@@ -220,6 +222,7 @@ export default function EntryGate() {
       );
     const views = availableViews(profile, ptMember, groupContext, reviewerEnrollment),
       labels = {
+        running: "러닝",
         management: ["owner", "admin"].includes(profile.role)
           ? "관리"
           : "담당 회원",
@@ -305,6 +308,7 @@ export default function EntryGate() {
               />
             )}
             {mode === "ntac" && <App profile={profile} />}
+            {mode === "running" && <RunningHub key={profile.id} profile={profile} />}
             {mode === "reviewer" && <ReviewerMember profile={profile} enrollment={reviewerEnrollment} />}
             {mode === "pt" && <PTMember profile={profile} embedded />}
             {mode === "group" && <GroupMember profile={profile} />}
