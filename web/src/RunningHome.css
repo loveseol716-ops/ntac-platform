@@ -1,0 +1,30 @@
+.runOverview{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.member-shell .nr .runOverview section{margin:0;padding:18px 20px;min-width:0}
+.nr .runOverview :is(.homeRace,.overviewHead){display:flex;justify-content:space-between;align-items:center;gap:12px}
+.member-shell .nr .runOverview .homeRace{background:linear-gradient(115deg,#0b4034,#122b25);border-color:#255244}
+.nr .homeRace strong{font-size:clamp(23px,6vw,42px);letter-spacing:-.05em;color:#c9f5dd;white-space:nowrap}
+.nr .runOverview .homeRace small{color:#b0dcc9}
+.nr .runOverview .homeRace h2,.nr .runOverview .homeNext h2{font-size:clamp(17px,4.3vw,23px);margin-top:4px}
+.nr .runOverview p{margin:5px 0 0;line-height:1.55}
+.nr .runOverview .nrSummary{margin:8px 0 0}
+.nr .runOverview .nrSummary h2{font-size:clamp(24px,5vw,32px)}
+.nr .runOverview .homeFeedback p{margin-top:10px;color:var(--ntac-ink)}
+.nr .runOverview .homeNext small{display:block;margin-top:14px}
+:root[data-theme="dark"] .member-shell .nr.nr .overviewHead button{background:transparent;width:auto;border:0;margin:-6px 0;padding:6px 0 6px 8px;color:var(--ntac-green-text);font-size:13px;white-space:nowrap}
+.program-manager .raceSettings{border:1px solid var(--ntac-line);border-radius:14px;padding:0 16px;min-width:0}
+.raceSettings summary{cursor:pointer;padding:15px 0;font-size:15px;font-weight:650}
+.raceSettings summary span{margin-left:12px;color:var(--ntac-muted);font-size:13px;overflow-wrap:anywhere}
+.program-manager .raceSettings fieldset{padding:0;margin:0;border:0;display:flex;flex-wrap:wrap;align-items:end;gap:12px;min-width:0}
+.raceSettings label{display:grid;flex:1 1 180px;gap:6px;min-width:0;font-size:13px}
+.raceSettings label input{width:100%;min-width:0;min-height:44px}
+.raceSettings>small{display:block;color:var(--ntac-muted);margin:12px 0 16px}
+@media(min-width:800px){
+ .runOverview{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+ .runOverview :is(.homeRace,.homeFeedback){grid-column:1/-1}
+ .member-shell .nr .runOverview section{padding:24px 26px}
+}
+@media(max-width:480px){
+ .raceSettings summary span{display:block;margin:5px 0 0 16px}
+ .program-manager .raceSettings label{flex-basis:100%}
+ .member-shell .nr .runOverview section{padding:15px 16px}
+}
