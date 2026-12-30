@@ -251,7 +251,11 @@ jobs:
             await field('freq').selectOption('2')
             await click('이번 주부터 다시 배정')
             await page.getByText(/주 2회 · Lv.1/).waitFor()
-            assert.equal(await page.locator('.selected-training-section').getByText(/km/).count(),0)
+            assert.equal(await page.locator('.selected-training-section .runSlot').getByText(/km/).count(),0)
+            await check()
+            await page.locator('.selected-training-section .runSlot').getByText(/RPE 3/).waitFor()
+            await page.getByRole('link',{name:'홈',exact:true}).click()
+            await page.getByText(/W01 · BASE/).waitFor()
             await check()
             console.log('PASS: mobile enrollment, logging, periods, leaderboard and coach feedback')
           } finally {await browser.close();await server.close()}
