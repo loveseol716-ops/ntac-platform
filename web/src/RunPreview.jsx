@@ -6,9 +6,12 @@ import {shift} from './runMetrics.mjs'
 // Isolated demo identities. Never use an authenticated member, local program cache or server RPC.
 const member={id:'demo-runner',full_name:'테스트 러너'}
 const coach={id:'demo-coach',full_name:'테스트 코치'}
-const today='2026-12-30'
+const baseDay='2026-12-30'
 const monday=day=>shift(day,-((new Date(day).getUTCDay()+6)%7))
-function createDemo(){
+function createDemo(season){
+ const today=season?'2027-01-04':baseDay
+ let season27=null
+ const weeks27=Array.from({length:19},(_,i)=>({monday:shift('2027-01-04',i*7),active:true,volume:100,effort:0,cue:''}))
  const entries=[],plans=[],goals={}
  const add=(day,km,pace,rpe,kind='out')=>entries.push({id:'sample-'+day,day,meters:km*1000,seconds:Math.round(km*pace),rpe,kind})
  for(let i=0;i<47;i++){
@@ -28,6 +31,7 @@ function createDemo(){
  goals['2026-12-28']={meters:24000,runs:4,task:'이지런 2회 · 인터벌 1회 · 회복런 1회',feedback:'이번 주 18 km를 달렸어요. 남은 6 km는 대화할 수 있는 강도로 편하게 마무리해 주세요.'}
  return {member,plans,race:{name:"BYD HYROX Incheon",race_day:"2027-05-13",end_day:"2027-05-16"},request(p,mode){
    const week=monday(p.day||today)
+   if(season&&p.action==='season27')season27=[{...p,effective:today,c_ok:false}]
    const goal=goals[week]??={meters:22000,runs:3,task:'주 3회 러닝',feedback:''}
    if(p.action==='goal') Object.assign(goal,{meters:p.meters,runs:p.runs,task:p.task})
    if(p.action==='note')goal.feedback=p.feedback
@@ -36,19 +40,20 @@ function createDemo(){
     if(i>=0)entries.splice(i,1)
     if(p.action==='save')entries.push({...p,id:p.id||'sample-'+Date.now()})
    }
-   return {data:{today,week,goal:{...goal},staff:mode==='coach',visible:true,consent:true,share:true,people:[{id:member.id,name:member.full_name,shared:true}],entries:[...entries].sort((a,b)=>b.day.localeCompare(a.day))}}
+   return {data:{today,week,seasonEligible:season,season27,weeks27,race27:this.mine?.race_day,goal:season?null:{...goal},staff:mode==='coach',visible:true,consent:true,share:true,people:[{id:member.id,name:member.full_name,shared:true}],entries:[...entries].sort((a,b)=>b.day.localeCompare(a.day))}}
  }}
 }
 export default function RunPreview({initial}){
- const [demo]=useState(createDemo)
- const [view,setView]=useState(initial)
+ const season=initial==="season"
+ const [demo]=useState(()=>createDemo(season))
+ const [view,setView]=useState(season?"training":initial)
  const [hint,setHint]=useState('')
  const [initialDay,setDay]=useState(null)
- const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");window.history.replaceState(null,"","?runDemo="+id);window.scrollTo(0,0)}
+ const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");window.history.replaceState(null,"","?runDemo="+(season?"season":id));window.scrollTo(0,0)}
  const links=[['home','홈'],['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
  return <div className="member-shell runSample">
-  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · 2026.12.30</div>
-  <nav className="sampleNav" aria-label="테스트 화면">{links.map(([id,label])=><a key={id} href={'?runDemo='+id} aria-current={view===id?'page':undefined}
+  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season?"2027.01.04":"2026.12.30"}</div>
+  <nav className="sampleNav" aria-label="테스트 화면">{links.filter(([id])=>!season||id!=="coach").map(([id,label])=><a key={id} href={'?runDemo='+(season?'season':id)} aria-current={view===id?'page':undefined}
     onClick={e=>{e.preventDefault();navigate(id)}}>{label}</a>)}</nav>
   <div className={view==='coach'?'manage':'app ntac-run-app'}>
    {hint&&<p role="status">{hint}</p>}

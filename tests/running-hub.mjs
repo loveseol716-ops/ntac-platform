@@ -14,3 +14,20 @@ assert.equal(score(t,{meters:10000}),50)
 assert.equal(score(t,{}),null)
 assert.equal(pace({meters:0}),'—')
 console.log('11 running metrics checks passed')
+import {tier,sessions27,assigned27,weekDay} from '../web/src/season27.mjs'
+const member={effective:weekDay(0),mins:160,longest:55,days:16,experienced:true,tt:6000,freq:4}
+assert.equal(tier(member).l,3)
+assert.equal(tier({...member,mins:300,longest:95}).l,3)
+assert.equal(tier({...member,mins:300,longest:95,c_ok:true}).l,4)
+for(let i=0;i<18;i++)for(let preview=0;preview<5;preview++)for(const freq of [2,3,4]){
+ const list=sessions27(i,{...member,preview,freq})
+ assert.equal(list.length,freq)
+ assert.equal(new Set(list.map(x=>x.date)).size,freq)
+ assert.ok(list.every(x=>x.duration>0&&x.date>=weekDay(i)&&x.date<weekDay(i+1)))
+ assert.doesNotMatch(JSON.stringify(list),/undefined|NaN/)
+ if(i===14&&freq===4)assert.equal(list.reduce((a,x)=>a+x.duration,0),[105,140.5,176,224,289][preview]*60)
+}
+const race=sessions27(18,member,{},'2027-05-16')
+assert.deepEqual(race.map(x=>x.date),['2027-05-13','2027-05-15'])
+assert.equal(assigned27({weeks27:[{monday:weekDay(0),active:false}],season27:[member]},[]).length,0)
+console.log('Season checks passed')

@@ -1,0 +1,12 @@
+.season27{min-width:0}
+.season27 summary{cursor:pointer;padding:6px 0;font-weight:700}
+.season27 a{color:inherit;text-decoration:underline}
+.season27.desk27{padding:14px 16px;border:1px solid var(--ntac-line);border-radius:14px;background:var(--ntac-surface)}
+.season27.desk27 p{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.season27.desk27 fieldset{display:grid;gap:10px;min-width:0;border:0;padding:0;margin:0}
+.desk27 details{border-top:1px solid var(--ntac-line);padding-block:6px}
+.desk27 label{display:grid;gap:4px;color:var(--ntac-muted);font-size:13px;min-width:0}
+.desk27 .deskLine{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.desk27 :is(select,input){max-width:100%;width:100%;min-width:0;min-height:44px}
+.member-shell .nr .season27 .nrRow{align-items:end}
+.member-shell .nr .season27 .nrRow label{font-size:12px}
