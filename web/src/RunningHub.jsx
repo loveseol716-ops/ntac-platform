@@ -1,3 +1,5 @@
+import {Join27} from './Season27.jsx'
+import {assigned27,memberAt,tier,title27,index27,start27,end27,fmt,names} from './season27.mjs'
 import {useState,useEffect,useRef} from 'react'
 import {supabase} from './lib/supabase.js'
 import {shift,km,clock,pace,score,total,period} from './runMetrics.mjs'
@@ -109,7 +111,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    if(e)throw e
    set(r);target(id);date(body.day||when||r.today)
    if(body.action){
-    say(({save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
+    say(({season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
     open(null);bump(v=>v+1)
     if(['settings','withdraw','save'].includes(body.action))go('기록')
     window.scrollTo(0,0)
@@ -137,7 +139,12 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
   open(null);go('기록');warn('');say('');request({},id,when)
  }
  if(!data)return <div className={`nr nr-${mode}`}><section>{error||'러닝 기록을 불러오는 중…'}{error&&<button onClick={()=>change(profile.id,'')}>내 기록 다시 열기</button>}</section></div>
- const {today,week,goal,visible,staff,consent}=data
+ const {today,week,goal:manual,visible,staff,consent}=data
+ const plans=assigned27(data,(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN'))
+ const active=memberAt(data,week),inSeason=week>=start27&&week<=end27
+ const current=plans.filter(x=>x.season&&x.date>=week&&x.date<=shift(week,6))
+ const auto=current.length?{meters:0,runs:current.filter(x=>!x.optional).length,task:title27(index27(week))+' · '+fmt(current.reduce((s,x)=>s+(x.optional?0:x.duration),0))+(current.some(x=>x.optional)?' + 선택 조깅':''),feedback:manual?.feedback}:null
+ const goal=manual?.meters||manual?.runs?manual:auto||manual
  const list=data.entries||[],wk=total(list,week,shift(week,6)),pct=score(wk,goal)
  const {start,end,chunks}=unit==='전체'?allTime(list,today):period(day,week,unit),cur=total(list,start,end)
  const bars=chunks.map(([a,b,label])=>({...total(list,a,b),label}))
@@ -146,8 +153,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const maxDay=coach||training?shift(today,360):today
  const move=n=>{const s=period(day,week,unit,n).start;change(who,s)}
  const editingTrainer=edit?.trainer
- const plans=(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN')
- if(home)return <RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
+ if(home)return <RunningHome join={data.seasonEligible&&!data.season27?.length&&today<=end27?(today<start27?'1월 4일 인천 시즌 신청 시작':'인천 시즌 신청하기'):null} day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
  const assigned=!!(goal?.meters||goal?.runs||goal?.task?.trim())
  const sessions=(data.trainer||[]).filter(t=>t.day===day)
  const selectDate=value=>{
@@ -171,8 +177,13 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <button aria-label="이전 주" disabled={week<'2020-01-08'} onClick={()=>change(who,shift(week,-7))}>‹</button>
  <label className="nrDate">{week.slice(0,4)} · {short(week)} – {short(shift(week,6))}<input aria-label="조회할 날짜" type="date" value={day} min="2020-01-01" max={maxDay} onChange={e=>{if(e.target.value&&e.target.validity.valid)change(who,e.target.value)}}/></label>
  <button aria-label="다음 주" disabled={shift(week,7)>maxDay} onClick={()=>change(who,shift(week,7))}>›</button></div>}
-{(training||coach)&&<section className="nrHero"><small>{short(week)} – {short(shift(week,6))}　·　주간 과제</small>
-{!coach&&!assigned&&!wk.runs?<p>이번 주에 배정된 러닝 과제가 없습니다.</p>:<WeeklyProgress wk={wk} goal={goal} visible={visible} pct={pct}/>}
+{training&&<Join27 key={version} data={data} request={request}/>}
+ {coach&&active&&inSeason&&<section><h3>인천 시즌 · {tier(active).l<0?'적응':names[tier(active).l]} · 주 {active.freq}회</h3>
+ <p>{active.rpe_only?'RPE 기반':'TT '+active.tt+'m'} · 최근 주 평균 {active.mins}분 · 최장 {active.longest}분</p>
+ {tier(active).rank===4&&!mine&&<button onClick={()=>request({action:'season27_c',approve:!active.c_ok})}>{active.c_ok?'B로 변경':'C 확장 승인'}</button>}
+ </section>}
+ {(training||coach)&&<section className="nrHero"><small>{short(week)} – {short(shift(week,6))}　·　주간 과제</small>
+{active&&inSeason&&!current.length?<p>이 주차는 공개가 중지되었습니다.</p>:!coach&&!assigned&&!wk.runs?<p>이번 주에 배정된 러닝 과제가 없습니다.</p>:<WeeklyProgress wk={wk} goal={goal} visible={visible} pct={pct}/>}
 {goal?.task&&<p>{goal.task}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
@@ -181,13 +192,14 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  !consent?<button className="nrPrimary" onClick={()=>go('설정')}>활동 기록 동의하기</button>:
  <details key={day+version} className="taskActivity" open={!list.some(e=>e.day===day)}>
  <summary>{list.some(e=>e.day===day)?'활동 추가':'활동 기록'}</summary>
- <form onSubmit={submit(f=>({action:'save',day,kind:'unknown',meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:sessions.find(t=>t.id===f.get('session'))?.actual_rpe||null,trainer:f.get('session')||null}))}>
+ <form onSubmit={submit(f=>({action:'save',day,kind:'unknown',meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'effort27')||sessions.find(t=>t.id===f.get('session'))?.actual_rpe||null,trainer:f.get('session')||null}))}>
  {sessions.length>0&&<label>완료 세션<select name="session"><option value="">연결 안 함</option>{sessions.map(t=><option key={t.id} value={t.id}>{t.program_name}</option>)}</select></label>}
  <div className="nrRow">
  <label>거리 (km)<input name="km" type="number" inputMode="decimal" min=".001" max="500" step=".001" required/></label>
  <label>시간 (분)<input name="min" type="number" inputMode="numeric" min="0" max="1440" required/></label>
  <label>초<input name="sec" type="number" inputMode="numeric" min="0" max="59" defaultValue="0"/></label>
  </div>
+ {current.length>0&&<label>메인 체감 강도 (선택)<select name="effort27"><option value="">RPE 선택</option>{Array.from({length:10},(_,j)=><option key={j} value={j+1}>{j+1}</option>)}</select></label>}
  <button className="nrPrimary">활동 저장</button>
  </form></details>)}
 </TrainingPage>}
@@ -203,10 +215,10 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <div className="nrRow"><button type="button" onClick={()=>open(null)}>취소</button><button className="nrPrimary">저장</button></div></form></section>}
  {coach&&staff&&<details key={who+week+version} open={false}><summary>주간 목표 및 피드백 작성</summary>
  <form onSubmit={submit(f=>({action:'goal',meters:meters(f),runs:number(f,'runs'),task:f.get('task')}))}>
- <p>{short(week)} – {short(shift(week,6))} · 둘 중 하나만 설정해도 됩니다.</p>
+ <p>{short(week)} – {short(shift(week,6))} · 수동 목표를 저장하면 시즌 목표보다 우선합니다.</p>
  <div className="nrRow"><label>목표 거리 (km)<input type="number" name="km" step=".001" min="0" max="500" defaultValue={(goal?.meters||0)/1000}/></label>
- <label>목표 횟수<input type="number" name="runs" min="0" max="50" defaultValue={goal?.runs||0}/></label></div>
- <textarea name="task" aria-label="과제 설명" maxLength="200" placeholder="예시 · 이지런 2회, 템포런 1회" defaultValue={goal?.task||''}/>
+ <label>목표 횟수<input type="number" name="runs" min="0" max="50" defaultValue={manual?.runs||0}/></label></div>
+ <textarea name="task" aria-label="과제 설명" maxLength="200" placeholder="예시 · 이지런 2회, 템포런 1회" defaultValue={manual?.task||''}/>
  <button className="nrPrimary">과제 저장</button></form>
  {visible&&consent?<form onSubmit={submit(f=>({action:'note',feedback:f.get('feedback')}))}><textarea aria-label="코치 피드백" name="feedback" maxLength="600" defaultValue={goal?.feedback||''} placeholder="이번 주 피드백을 작성하세요."/><button>피드백 저장</button></form>:<p>회원이 기록을 공유하면 담당 코치가 피드백을 작성할 수 있습니다.</p>}</details>}
 {visible&&(stats||coach)&&<><section className="nrTrends"><div className="nrRow">{['주','월','년','전체'].map(t=><button key={t} aria-pressed={unit===t} onClick={()=>periodTab(t)}>{t==='전체'?t:t==='년'?'연간':t+'간'}</button>)}</div>
