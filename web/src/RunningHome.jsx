@@ -144,7 +144,7 @@ function RaceCard({day,sample}){
  </section>
 }
 
-export default function RunningHome({sample,day,wk,goal,pct,plans,list,navigate}){
+export default function RunningHome({sample,day,wk,goal,pct,plans,list,navigate,join}){
  const next=plans.filter(x=>x.date>=day).sort((a,b)=>a.date.localeCompare(b.date))
  const logged=list.filter(x=>x.day===day).length
  const upcoming=next.filter(x=>x.date===day)[logged]||next.find(x=>x.date>day)
@@ -155,6 +155,7 @@ export default function RunningHome({sample,day,wk,goal,pct,plans,list,navigate}
    <div className="nrSummary"><div><h2>{km(wk.meters)}{goal?.meters>0&&<span> / {km(goal.meters)}</span>} km</h2>
     <p>{wk.runs}{goal?.runs>0?' / '+goal.runs:''}회</p></div>
     {pct!==null&&<div className="nrRing" style={{'--fill':pct+'%'}}><b>{pct}%</b></div>}</div>
+   {join&&<button className="nrPrimary" onClick={()=>navigate("training")}>{join}</button>}
    {goal?.task&&<p>{goal.task}</p>}
   </section>
   <section className="homeNext">
