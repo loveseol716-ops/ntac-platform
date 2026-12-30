@@ -87,3 +87,13 @@
 .runSample .app.ntac-run-app .header{margin-bottom:12px}
 .runSample .nr .nrHero{margin:0}
 .runSample .nr .nrStats b{white-space:nowrap}
+
+:root[data-theme="dark"] .member-shell .nr.nr .nrHistory select{width:auto;max-width:52%;font-size:14px;padding:6px}
+.member-shell .nr section.nrHistory details{margin:0;padding:0}
+.nr .nrHistory summary{display:grid;grid-template-columns:auto 1fr 1fr 12px;gap:4px;align-items:center;min-height:46px;font-size:clamp(12px,3.4vw,14px);text-align:right;white-space:nowrap}
+.nr .nrHistory summary::-webkit-details-marker{display:none}
+.nr .nrHistory summary::after{content:'⌄';color:var(--ntac-muted);text-align:center}
+.nr .nrHistory details[open] summary::after{transform:rotate(180deg)}
+.nr .nrHistory summary span:first-child{color:var(--ntac-muted)}
+.nr .nrHistory>.nrRow:first-child{margin-bottom:8px}
+:root[data-theme="dark"] .member-shell .nr.nr section>.nrRow:first-child button[aria-pressed]{padding-inline:4px}
