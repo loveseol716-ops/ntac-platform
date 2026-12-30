@@ -1,3 +1,4 @@
+import {RaceSettings} from './RunningHome.jsx'
 import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_WEEK_TYPE,
@@ -371,6 +372,7 @@ export default function WeeklyProgramAdmin() {
           이번 주
         </button>
       </div>
+      <RaceSettings/>
       {loading ? (
         <p role="status" className="program-caption">
           프로그램을 불러오고 있어요.
