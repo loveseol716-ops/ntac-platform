@@ -10,3 +10,21 @@
 .desk27 :is(select,input){max-width:100%;width:100%;min-width:0;min-height:44px}
 .member-shell .nr .season27 .nrRow{align-items:end}
 .member-shell .nr .season27 .nrRow label{font-size:12px}
+.survey27[open] form{max-width:590px;margin:auto;padding:8px 0 4px}
+.survey27[open] summary{color:var(--ntac-muted);font-size:13px}
+.survey27 .surveyTop,.survey27 .km27,.survey27 .surveyPlan>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.survey27 .surveyTop{min-height:44px}
+.member-shell .nr .survey27 h3{font-size:clamp(19px,4vw,23px);margin:18px 0 12px;outline:0}
+.surveyChoices{display:grid;gap:8px;margin:16px 0 8px}
+.surveyFreq{grid-template-columns:repeat(3,1fr)}
+:root[data-theme=dark] .member-shell .nr.nr .surveyChoices button{display:flex;justify-content:space-between;align-items:center;min-height:54px;font-size:15px;padding:12px 15px;margin:0;text-align:left}
+.surveyChoices span{color:#9ad9c1;font-size:19px}
+:root[data-theme=dark] .member-shell .nr.nr .surveyFreq button{justify-content:center;text-align:center;padding:10px 2px;min-height:74px}
+.surveyFreq span{display:none}
+:root[data-theme=dark] .member-shell .nr.nr .survey27 :is(.surveySwitch,.surveyTop button){background:none;border:0;font-size:13px;color:var(--ntac-green-text);padding:0;margin:0}
+:root[data-theme=dark] .member-shell .nr.nr .surveyTop button{width:auto}
+:root[data-theme=dark] .member-shell .nr.nr .km27 input{font-size:23px;text-align:center}
+.surveyPlan{background:var(--ntac-raised);border-radius:12px;padding:14px;margin:14px 0}
+.surveyPlan>div{margin-top:10px;border-top:1px solid var(--ntac-line);padding-top:10px;flex-wrap:wrap;font-size:14px}
+.surveyPlan span{color:#bde3cf;font-size:13px}
+.nr-training fieldset:has(>.survey27[open])>:is(.nrHero,.runCalendar){display:none}
