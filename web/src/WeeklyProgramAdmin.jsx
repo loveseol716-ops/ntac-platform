@@ -1,3 +1,4 @@
+import {SeasonDesk} from './Season27.jsx'
 import {RaceSettings} from './RunningHome.jsx'
 import { useEffect, useRef, useState } from "react";
 import {
@@ -373,6 +374,7 @@ export default function WeeklyProgramAdmin() {
         </button>
       </div>
       <RaceSettings/>
+      <SeasonDesk/>
       {loading ? (
         <p role="status" className="program-caption">
           프로그램을 불러오고 있어요.
