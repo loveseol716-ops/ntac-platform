@@ -319,3 +319,19 @@
     gap: 16px;
   }
 }
+
+.program-week-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr);gap:24px;align-items:start}
+.program-manager .run-week-heading,.program-manager .run-day-row{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:10px}
+.program-manager .run-week-heading>div,.program-manager .run-day-row>div{display:grid;gap:4px;min-width:0}
+.program-manager .run-week-heading>div{position:relative;text-align:center}
+.program-manager .run-week-heading input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.program-manager .run-week-heading input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.program-manager .run-week-heading>div:focus-within{outline:2px solid var(--ntac-green-text)}
+.program-manager .run-week-heading span,.program-manager .run-day-row small,.program-manager .run-day-row span{font-size:12px;color:var(--ntac-muted)}
+.program-manager .run-day-row{padding:8px 0;border-top:1px solid var(--ntac-line)}
+.program-manager .run-day-row>div:first-child{text-align:center}
+.program-manager .run-week-name{overflow-wrap:anywhere;margin:0}
+:root[data-theme="dark"] .program-manager .run-day-row .run-edit{display:grid;gap:4px;text-align:left;justify-content:stretch;padding:10px 12px;overflow-wrap:anywhere;white-space:normal;min-width:0}
+:root[data-theme="dark"] .program-manager .run-edit small{color:var(--ntac-green-text);font-weight:700}
+:root[data-theme="dark"] .program-manager :is(.run-add,.run-week-heading button){width:44px;min-height:44px;font-size:19px;padding:0;justify-self:center}
+@media(max-width:820px){.program-week-layout{grid-template-columns:minmax(0,1fr);gap:16px}}

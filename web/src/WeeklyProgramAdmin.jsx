@@ -6,10 +6,11 @@ import {
   saveWeeklyProgramToSupabase,
   saveWeeklyPrograms,
 } from "./data/weeklyPrograms";
-import { Calendar } from "./pt/Calendar.jsx";
+import { shift } from "./runMetrics.mjs";
 import { today } from "./pt/model.js";
 import { periodFor } from "./pt/tracking.js";
 import {
+  isoWeek,
   newWeek,
   newWorkout,
   shiftedWeek,
@@ -25,13 +26,14 @@ const dateLabel = (day) =>
     weekday: "short",
     timeZone: "Asia/Seoul",
   }).format(new Date(`${day}T12:00:00+09:00`));
-const sessionTypes = ["ZONE 2", "INTERVAL", "INDOOR ZONE 2"];
+const sessionTypes = ["ZONE 2", "THRESHOLD", "INTERVAL", "FARTLEK"];
 
 function Editor({ workout, week, busy, error, onClose, onSave, onDelete }) {
   const dialog = useRef(null);
   const [draft, setDraft] = useState(() => clone(workout));
-  const dirty = JSON.stringify(draft) !== JSON.stringify(workout);
-  const { first, last } = periodFor(workout.date, "week");
+  const [label,setLabel] = useState(week.label || newWeek(workout.date, DEFAULT_WEEK_TYPE).label);
+  const dirty = label !== week.label || JSON.stringify(draft) !== JSON.stringify(workout);
+  const { first } = periodFor(workout.date, "week");
   useEffect(() => {
     dialog.current?.showModal();
     const previous = document.body.style.overflow;
@@ -75,17 +77,20 @@ function Editor({ workout, week, busy, error, onClose, onSave, onDelete }) {
           ‹
         </button>
         <div>
-          <span>{dateLabel(workout.date)}</span>
-          <h2 id="program-editor-title">프로그램 작성</h2>
+          <span>{dateLabel(draft.date || workout.date)}</span>
+          <h2 id="program-editor-title">러닝 세션 작성</h2>
         </div>
       </header>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onSave(draft);
+          onSave(draft, label.trim());
         }}
       >
         <fieldset disabled={busy}>
+          {!week.workouts.length && <label>주차 이름
+            <input required maxLength={80} value={label} onChange={e=>setLabel(e.target.value)} placeholder="예: 인천 HYROX 1주차"/>
+          </label>}
           <label>
             프로그램 제목
             <input
@@ -99,8 +104,10 @@ function Editor({ workout, week, busy, error, onClose, onSave, onDelete }) {
           </label>
           <div className="program-form-pair">
             <label>
-              분류
-              <select aria-label="분류" value="RUN" disabled><option value="RUN">러닝</option></select>
+              훈련일
+              <select aria-label="훈련일" value={draft.date} onChange={e=>field("date", e.target.value)}>
+                {Array.from({length:7},(_,i)=>shift(first,i)).map(d=><option key={d} value={d}>{dateLabel(d)}</option>)}
+              </select>
             </label>
             <label>
               세션 종류
@@ -109,11 +116,8 @@ function Editor({ workout, week, busy, error, onClose, onSave, onDelete }) {
                 value={draft.sessionType}
                 onChange={(e) => field("sessionType", e.target.value)}
               >
-                {[
-                  ...new Set(
-                    [...sessionTypes, draft.sessionType].filter(Boolean),
-                  ),
-                ].map((t) => (
+                {draft.sessionType && !sessionTypes.includes(draft.sessionType) && <option disabled value={draft.sessionType}>{draft.sessionType} (기존)</option>}
+                {sessionTypes.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
               </select>
@@ -149,17 +153,7 @@ function Editor({ workout, week, busy, error, onClose, onSave, onDelete }) {
           <details className="program-options">
             <summary>추가 정보</summary>
             <div>
-              <label>
-                날짜
-                <input
-                  type="date"
-                  required
-                  min={first}
-                  max={last}
-                  value={draft.date}
-                  onChange={(e) => field("date", e.target.value)}
-                />
-              </label>
+
               <label>
                 훈련 목적
                 <input
@@ -236,12 +230,23 @@ export default function WeeklyProgramAdmin() {
   }, [version]);
   const week = weekForDay(programs, day);
   const runs = (week?.workouts || []).filter(x=>x.category==="RUN");
-  const workouts = programs.flatMap((w) =>
-    w.workouts
-      .filter((x) => x.date === day && x.category==="RUN")
-      .map((x) => ({ week: w, workout: x })),
-  );
   const period = periodFor(day, "week");
+  const days = Array.from({length:7},(_,i)=>shift(period.first,i));
+  const jump = value => {
+    if (!value || busy) return;
+    setDay(value);
+    setError("");
+    setMessage("");
+  };
+  function edit(date, workout) {
+    setError("");
+    setMessage("");
+    setEditor({
+      week: clone(week || newWeek(date, DEFAULT_WEEK_TYPE)),
+      workout: workout ? clone(workout) : newWorkout(date),
+      existing: !!workout,
+    });
+  }
   async function persist(value, notice) {
     if (lock.current) return null;
     lock.current = true;
@@ -269,7 +274,8 @@ export default function WeeklyProgramAdmin() {
       setBusy(false);
     }
   }
-  async function saveWorkout(draft) {
+  async function saveWorkout(draft, label) {
+    if (!label) { setError("주차 이름을 입력해 주세요."); return; }
     if (!draft.title.trim()) {
       setError("프로그램 제목을 입력해 주세요.");
       return;
@@ -289,6 +295,7 @@ export default function WeeklyProgramAdmin() {
     // Keep original IDs and trainer metadata so existing attendance stays attached.
     const next = {
       ...parent,
+      label,
       workouts: editor.existing
         ? parent.workouts.map((w) =>
             w.sessionId === draft.sessionId ? draft : w,
@@ -338,7 +345,7 @@ export default function WeeklyProgramAdmin() {
       return;
     await persist(
       { ...week, published: !week.published },
-      week.published ? "공개를 중지했어요." : "이번 주 프로그램을 공개했어요.",
+      week.published ? "공개를 중지했어요." : "선택한 주의 프로그램을 공개했어요.",
     );
   }
   async function copyNext() {
@@ -356,12 +363,12 @@ export default function WeeklyProgramAdmin() {
   return (
     <section
       className="pt simple-pt program-manager"
-      aria-label="주간 프로그램 캘린더"
+      aria-label="주차별 러닝 프로그램"
     >
       <div className="program-heading">
         <h2>러닝 트레이닝</h2>
-        <button type="button" onClick={() => setDay(today())}>
-          오늘
+        <button type="button" disabled={busy} onClick={() => jump(today())}>
+          이번 주
         </button>
       </div>
       {loading ? (
@@ -383,74 +390,38 @@ export default function WeeklyProgramAdmin() {
               {message}
             </p>
           )}
-          <div className="program-calendar-layout">
-            <Calendar
-              value={day}
-              onChange={(value) => {
-                setDay(value);
-                setError("");
-                setMessage("");
-              }}
-              dates={programs.flatMap((w) => w.workouts.filter(x=>x.category==="RUN").map((x) => x.date))}
-              label="프로그램 날짜 선택"
-              eventLabel="프로그램 있음"
-              trainingLegend={false}
-            />
+          <div className="program-week-layout">
             <section className="program-day-panel">
-              <header className="program-day-heading">
+              <header className="run-week-heading">
+                <button disabled={busy} aria-label="이전 주" onClick={()=>jump(shift(period.first,-7))}>‹</button>
                 <div>
-                  <span>선택한 날짜</span>
-                  <h3>{dateLabel(day)}</h3>
+                  <strong>{isoWeek(day).replace("-W","년 ")}주차</strong>
+                  <span>{period.first.replaceAll("-",".")} – {period.last.slice(5).replace("-",".")}</span>
+                  <input type="date" aria-label="주차 이동" value={day} disabled={busy} onChange={e=>jump(e.target.value)}/>
                 </div>
-                <button
-                  className="pt-primary"
-                  disabled={busy}
-                  onClick={() => {
-                    setError("");
-                    setEditor({
-                      week: clone(week || newWeek(day, DEFAULT_WEEK_TYPE)),
-                      workout: {...newWorkout(day),category:"RUN",sessionType:"ZONE 2"},
-                      existing: false,
-                    });
-                  }}
-                >
-                  프로그램 추가
-                </button>
+                <button disabled={busy} aria-label="다음 주" onClick={()=>jump(shift(period.first,7))}>›</button>
               </header>
-              <div className="program-day-list">
-                {workouts.length ? (
-                  workouts.map(({ week: w, workout }) => (
-                    <button
-                      key={`${w.weekId}-${workout.sessionId}`}
-                      className="program-day-item"
-                      onClick={() => {
-                        setError("");
-                        setEditor({
-                          week: clone(w),
-                          workout: clone(workout),
-                          existing: true,
-                        });
-                      }}
-                    >
-                      <span>
-                        <small>
-                          러닝 ·{" "}
-                          {w.published ? "공개 중" : "비공개"}
-                        </small>
-                        <strong>{workout.title || "제목 없음"}</strong>
-                      </span>
-                      <span aria-hidden="true">›</span>
-                    </button>
-                  ))
-                ) : (
-                  <p className="program-empty">아직 프로그램이 없어요.</p>
-                )}
+              <div className="run-week-rows">
+                {days.map((date,i)=>{
+                  const sessions=runs.filter(w=>w.date===date);
+                  return <div key={date} className="run-day-row">
+                    <div><strong>{"월화수목금토일"[i]}</strong><small>{date.slice(5).replace("-",".")}</small></div>
+                    <div>{sessions.length ? sessions.map(w=>
+                      <button key={w.sessionId} className="run-edit" disabled={busy} onClick={()=>edit(date,w)}>
+                        <small>{w.sessionType}{w.targetRpe ? " · RPE "+w.targetRpe : ""}</small>
+                        <strong>{w.title}</strong>
+                      </button>) : <span>—</span>}</div>
+                    <button className="run-add" aria-label={dateLabel(date)+" 세션 추가"} disabled={busy} onClick={()=>edit(date)}>＋</button>
+                  </div>
+                })}
               </div>
+            </section>
+            <section className="program-day-panel">
+              {week?.label && <h3 className="run-week-name">{week.label}</h3>}
               <div className="program-week-summary">
                 <div>
                   <strong>
-                    {period.first.slice(5).replace("-", "/")} –{" "}
-                    {period.last.slice(5).replace("-", "/")}
+                    주간 세션
                   </strong>
                   <span>
                     {runs.length || 0}개 ·{" "}
@@ -459,13 +430,14 @@ export default function WeeklyProgramAdmin() {
                 </div>
                 {!!runs.length && (
                   <button disabled={busy} onClick={publish}>
-                    {week.published ? "공개 중지" : "이번 주 공개"}
+                    {week.published ? "공개 중지" : "주차 공개"}
                   </button>
                 )}
               </div>
+              {!!runs.length && <button type="button" disabled={busy} onClick={copyNext}>다음 주로 복사</button>}
               {week && (
                 <details className="program-options" key={week.weekId}>
-                  <summary>이번 주 설정</summary>
+                  <summary>주차 설정</summary>
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -486,6 +458,8 @@ export default function WeeklyProgramAdmin() {
                         <input
                           name="label"
                           required
+                          maxLength={80}
+                          pattern=".*\S.*"
                           defaultValue={week.label}
                         />
                       </label>
@@ -500,13 +474,7 @@ export default function WeeklyProgramAdmin() {
                         </select>
                       </label>
                       <button>설정 저장</button>
-                      <button
-                        type="button"
-                        onClick={copyNext}
-                        disabled={!runs.length}
-                      >
-                        다음 주로 복사
-                      </button>
+
                     </fieldset>
                   </form>
                 </details>
