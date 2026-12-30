@@ -49,12 +49,30 @@ return {i,r,t,f,wu,cd,ids,sessions,total,quality,fast,th,fa}}
 const w=i=>'W'+String(i+1).padStart(2,'0')
 const plan=(i,l,n)=>week(i,l,n,[1,5,8,11,13,16].includes(i))
 
-const rates=[[0,0],[0,0],[65,73],[72,79],[77,84],[83,89],[89,94],[95,99],[100,105]]
 const sec=x=>Math.round(x/5)*5
 const show=x=>Math.floor(x/60)+'′'+String(x%60).padStart(2,'0')+'″'
 const base=(l,n,i=0)=>{let s=plan(i,l,n);return [s.total/60,Math.max(...s.ids.map(k=>s.sessions[k]))/60]}
 export function level(n,v,m,c){let l=-1;for(let j=0;j<5;j++){let [a,b]=base(j,n);if(v>=a&&m>=b)l=j}return c<4*n&&l>0?l-1:l}
-function range(p,r){return show(sec(100*p/rates[r][1]))+'–'+show(sec(100*p/rates[r][0]))}
+// Estimate from the member's earlier sessions only. Rebuild after edits/deletions.
+export function estimate27(entries,type,date,effort,work=false){
+ const from=shift(date,-84)
+ const rows=(entries||[]).filter(e=>e.session27===type&&e.day>=from&&e.day<date&&
+   e.seconds>=300&&e.meters>0&&e.rpe>=1&&e.rpe<=10)
+   .map(e=>({day:e.day,rpe:e.rpe,pace:work?e.work_pace27:1000*e.seconds/e.meters}))
+   .filter(e=>e.pace>=120&&e.pace<=900)
+   .sort((a,b)=>a.day.localeCompare(b.day)).slice(-12)
+ const n=rows.length
+ if(!n)return null
+ const clip=(v,r)=>Math.max(-r,Math.min(v,r))
+ const values=rows.map(e=>e.pace*(1+.015*clip(e.rpe-effort,3)))
+ const sorted=[...values].sort((a,b)=>a-b)
+ const mid=(sorted[Math.floor(n/2)]+sorted[Math.floor((n-1)/2)])/2
+ let avg=mid
+ for(const v of values)avg+=.35*clip(v-avg,.08*mid)
+ const width=Math.max(10,avg*(n<4?.06:n<8?.04:.03),sorted[Math.floor(.75*n)]-sorted[Math.floor(.25*n)])
+ if(width>avg*.2)return null
+ return {n,avg,label:(n<4?'임시 ':n<8?'추천 ':'최근 기록 기반 ')+show(sec(avg-width))+'–'+show(sec(avg+width))+' /km'}
+}
 
 export function tier(p){
  const initial=level(p.freq,p.mins,p.longest,p.days)
@@ -62,7 +80,7 @@ export function tier(p){
  return {rank,l:Math.min(rank,p.c_ok?4:3)}
 }
 export const title27=i=>i===18?'W19 · RACE':w(i)+' · '+phase(i)+' · '+rows[i][0]
-export function sessions27(i,p,config={},race){
+export function sessions27(i,p,config={},race,entries=[]){
  if(!p||i<0||i>18||config.active===false)return []
  const l=p.preview??tier(p).l,k=Math.max(0,l),start=weekDay(i),novice=l<=0||!p.experienced||p.rpe_only
  const adjust=s=>Math.max(5,5*Math.round(s*(config.volume??100)/500))
@@ -76,12 +94,18 @@ export function sessions27(i,p,config={},race){
    return [[12,10],[15,12],[20,15],[25,15],[25,20]][k].map((m,j)=>make(shift(d,j?-1:-3),'ZONE 2',j?'D-1 · 선택 조깅':'D-3 · 가벼운 러닝',adjust(m*60),[race?'개인 출전일 기준':'대회 첫날 기준 · 홈에서 출전일 설정', '편한 조깅 또는 걷기. 피로하면 쉬세요.'],'RPE 2–3',!!j))
  }
  const a=plan(i,k,p.freq),{t,f,ids,r,wu,cd}=a
- const cue=(effort,s=999)=>{
-   const e=Math.max(3,effort+(config.effort||0))
-   return 'RPE '+e+(!novice&&p.tt&&s>45?' · '+range(1800000/p.tt,e)+' /km':'')
- }
  return ids.map(j=>{
    const date=shift(start,[0,1,3,4][j])
+   const type=['ZONE 2','THRESHOLD','FARTLEK','ZONE 2'][j]
+   const cue=(effort,s=999)=>{
+     const e=Math.max(3,effort+(config.effort||0))
+     const pace=!p.rpe_only&&s>45&&estimate27(entries,type,date,e,j===1||j===2)
+     return 'RPE '+e+(pace?' · '+pace.label:'')
+   }
+   const reference=effort=>{
+     const est=estimate27(entries,type,date,Math.max(3,effort+(config.effort||0)))
+     return est?['전체 평균 참고 · '+est.label+' ('+est.n+'회) · 구간은 RPE 우선']:[]
+   }
    if(l<0)return make(date,'적응','걷기 · 편한 조깅',adjust(600),['걷기 중심으로 최대 '+fmt(adjust(600))+'. 힘들면 중단하고 코치와 시간을 조정하세요.'],'RPE 2–3')
    if(j===0||j===3)return make(date,'ZONE 2',j?'Long Zone 2':'Short Zone 2',adjust(a.sessions[j]),['문장으로 대화할 수 있는 강도로 달리세요. 필요하면 걷기를 섞으세요.'],cue(3))
    const prep='준비 '+wu+'분 · RPE 2–3',finish='정리 '+cd+'분 · RPE 2–3'
@@ -89,18 +113,18 @@ export function sessions27(i,p,config={},race){
    if(j===1){
      const work=t.map(v=>adjust(v*60))
      return make(date,'THRESHOLD',novice||l===1?'역치 준비':'Threshold',easy+sum(work)+120*(t.length-1),
-      [prep,work.map(fmt).join(' → '),'반복 사이 2분 걷기 또는 조깅 · RPE 2',finish,novice?'속도보다 여유 있는 호흡을 우선하세요.':r[10]],
+      [...reference(novice?4:light(i)||l===1?5:i<4?6:7),prep,work.map(fmt).join(' → '),'반복 사이 2분 걷기 또는 조깅 · RPE 2',finish,novice?'속도보다 여유 있는 호흡을 우선하세요.':r[10]],
       cue(novice?4:light(i)||l===1?5:i<4?6:7))
    }
    const pairs=f.map(([s,e])=>[adjust(s),e])
    const lines=pairs.map(([s,e])=>fmt(s)+' '+cue(novice?4:light(i)||l===1?5:i<4?6:i===16||s>90?7:8,s)+' → '+fmt(e)+' 회복')
    return make(date,'FARTLEK',r[5],easy+sum(pairs.map(sum)),
-     [prep,'회복은 '+(novice?'걷기':'이지 조깅')+' · RPE 2–3',...(new Set(lines).size===1?[lines[0]+' × '+pairs.length+'회']:lines.map((x,n)=>(n+1)+'. '+x)),finish,novice?'대화할 수 있는 강도로 변속하세요.':r[10]],'구간별 강도')
+     [...reference(novice?4:light(i)||l===1?5:i<4?6:7),prep,'회복은 '+(novice?'걷기':'이지 조깅')+' · RPE 2–3',...(new Set(lines).size===1?[lines[0]+' × '+pairs.length+'회']:lines.map((x,n)=>(n+1)+'. '+x)),finish,novice?'대화할 수 있는 강도로 변속하세요.':r[10]],'구간별 강도')
  })
 }
 export const memberAt=(data,d)=>data.season27?.filter(p=>p.effective<=d).at(-1)
 export function assigned27(data,other){
  if(!data.season27?.length)return other
- const added=(data.weeks27||[]).flatMap((rule,i)=>sessions27(i,memberAt(data,rule.monday),rule,data.race27))
+ const added=(data.weeks27||[]).flatMap((rule,i)=>sessions27(i,memberAt(data,rule.monday),rule,data.race27,data.entries))
  return [...other.filter(x=>x.date<data.season27[0].effective||x.date>end27),...added].sort((a,b)=>a.date.localeCompare(b.date))
 }
