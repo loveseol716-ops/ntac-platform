@@ -8,8 +8,9 @@ const member={id:'demo-runner',full_name:'테스트 러너'}
 const coach={id:'demo-coach',full_name:'테스트 코치'}
 const baseDay='2026-12-30'
 const monday=day=>shift(day,-((new Date(day).getUTCDay()+6)%7))
+const learned=new URLSearchParams(location.search).get('adaptive')==='1'
 function createDemo(season){
- const today=season?'2027-01-04':baseDay
+ const today=season?(learned?'2027-02-01':'2027-01-04'):baseDay
  let season27=null
  const weeks27=Array.from({length:19},(_,i)=>({monday:shift('2027-01-04',i*7),active:true,volume:100,effort:0,cue:''}))
  const entries=[],plans=[],goals={}
@@ -29,6 +30,13 @@ function createDemo(season){
  }
  plans.push({date:'2026-12-31',eventId:'next',category:'RUN',sessionType:'ZONE 2',title:'6 km 회복런',target:'RPE 4'})
  goals['2026-12-28']={meters:24000,runs:4,task:'이지런 2회 · 인터벌 1회 · 회복런 1회',feedback:'이번 주 18 km를 달렸어요. 남은 6 km는 대화할 수 있는 강도로 편하게 마무리해 주세요.'}
+ if(season&&learned){
+   season27=[{effective:'2027-01-04',freq:4,mins:170,days:16,longest:60,experienced:true,rpe_only:false}]
+   for(let i=0;i<4;i++)for(const [offset,type,pace,rpe,work] of [[0,'ZONE 2',390,3],[1,'THRESHOLD',355,6,315],[3,'FARTLEK',370,6,297],[4,'ZONE 2',397,4]]){
+    add(shift('2027-01-04',i*7+offset),5,pace-i*3,rpe)
+    Object.assign(entries.at(-1),{session27:type,work_pace27:work?work-i*3:null})
+   }
+ }
  return {member,plans,race:{name:"BYD HYROX Incheon",race_day:"2027-05-13",end_day:"2027-05-16"},request(p,mode){
    const week=monday(p.day||today)
    if(season&&p.action==='season27')season27=[{...p,effective:today,c_ok:false}]
@@ -52,7 +60,7 @@ export default function RunPreview({initial}){
  const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");window.history.replaceState(null,"","?runDemo="+(season?"season":id));window.scrollTo(0,0)}
  const links=[['home','홈'],['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
  return <div className="member-shell runSample">
-  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season?"2027.01.04":"2026.12.30"}</div>
+  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season?(learned?"2027.02.01":"2027.01.04"):"2026.12.30"}</div>
   <nav className="sampleNav" aria-label="테스트 화면">{links.filter(([id])=>!season||id!=="coach").map(([id,label])=><a key={id} href={'?runDemo='+(season?'season':id)} aria-current={view===id?'page':undefined}
     onClick={e=>{e.preventDefault();navigate(id)}}>{label}</a>)}</nav>
   <div className={view==='coach'?'manage':'app ntac-run-app'}>
