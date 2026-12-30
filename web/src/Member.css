@@ -438,3 +438,24 @@
 .member-shell .app .selected-training-head p {
   display: none;
 }
+
+/* Use the management page width for member workspaces. */
+.member-shell.member-wide, .member-shell.runSample {max-width:1180px}
+.member-shell.member-wide :is(.app.ntac-run-app,.pt.pt-member-app),
+.member-shell.runSample .app.ntac-run-app,
+.member-shell :is(.app.ntac-run-app,.pt.pt-member-app) .nr {width:100%;max-width:none}
+:root[data-theme="dark"] .member-shell.member-wide .app.ntac-run-app .bottom-nav,
+.member-shell.member-wide .pt-member-app .pt-bottom-nav {width:100%;max-width:1180px}
+@media(min-width:900px){
+ .member-shell.member-wide .pt-home-content,
+ .member-shell .nr .runCalendar,
+ .member-shell .nr:is(.nr-home,.nr-stats) fieldset:has(>.nrRecent,>.nrHistory) {
+   grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+   align-items:start;
+   gap:20px;
+ }
+ .member-shell .pt-home-content .home-footnote,
+ .member-shell .nr:is(.nr-home,.nr-stats) fieldset>:not(.nrHero,.nrRecent,.nrTrends,.nrHistory){grid-column:1/-1}
+ .member-shell .nr .runCalendar .selected-training-section{margin:0}
+ .member-shell .nr .nrPace{max-height:180px}
+}
