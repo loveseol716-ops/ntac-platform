@@ -26,7 +26,7 @@ function createDemo(){
  }
  plans.push({date:'2026-12-31',eventId:'next',category:'RUN',sessionType:'ZONE 2',title:'6 km 회복런',target:'RPE 4'})
  goals['2026-12-28']={meters:24000,runs:4,task:'이지런 2회 · 인터벌 1회 · 회복런 1회',feedback:'이번 주 18 km를 달렸어요. 남은 6 km는 대화할 수 있는 강도로 편하게 마무리해 주세요.'}
- return {member,plans,request(p,mode){
+ return {member,plans,race:{name:"NTAC 테스트 레이스",race_day:"2027-03-24"},request(p,mode){
    const week=monday(p.day||today)
    const goal=goals[week]??={meters:22000,runs:3,task:'주 3회 러닝',feedback:''}
    if(p.action==='goal') Object.assign(goal,{meters:p.meters,runs:p.runs,task:p.task})
@@ -43,14 +43,16 @@ export default function RunPreview({initial}){
  const [demo]=useState(createDemo)
  const [view,setView]=useState(initial)
  const [hint,setHint]=useState('')
- const links=[['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
+ const [initialDay,setDay]=useState(null)
+ const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");window.history.replaceState(null,"","?runDemo="+id);window.scrollTo(0,0)}
+ const links=[['home','홈'],['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
  return <div className="member-shell runSample">
   <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · 2026.12.30</div>
   <nav className="sampleNav" aria-label="테스트 화면">{links.map(([id,label])=><a key={id} href={'?runDemo='+id} aria-current={view===id?'page':undefined}
-    onClick={e=>{e.preventDefault();setView(id);setHint('');window.history.replaceState(null,'','?runDemo='+id)}}>{label}</a>)}</nav>
+    onClick={e=>{e.preventDefault();navigate(id)}}>{label}</a>)}</nav>
   <div className={view==='coach'?'manage':'app ntac-run-app'}>
    {hint&&<p role="status">{hint}</p>}
-   <RunningHub key={view} mode={view} profile={view==='coach'?coach:member} sample={demo} start={()=>{setHint('런트레이너 실행은 실제 회원 화면에서 가능합니다.');window.scrollTo(0,0)}}/>
+   <RunningHub key={view} mode={view} profile={view==='coach'?coach:member} sample={demo} navigate={navigate} initialDay={initialDay} start={()=>{setHint('런트레이너 실행은 실제 회원 화면에서 가능합니다.');window.scrollTo(0,0)}}/>
   </div>
   <p className="sampleTag">이 화면에서 수정한 내용은 새로고침하면 초기화됩니다. 실제 계정에 저장되지 않습니다.</p>
  </div>

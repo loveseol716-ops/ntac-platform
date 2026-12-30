@@ -4,6 +4,7 @@ on:
     paths:
       - 'web/src/WeeklyProgramAdmin.jsx'
       - 'web/src/programs/**'
+      - 'web/src/RunningHome.*'
       - 'web/src/App.jsx'
       - 'web/src/pages/TrainingPage.jsx'
       - 'web/src/RunPreview.jsx'
@@ -41,7 +42,9 @@ jobs:
           }}
           const weeks=new Map()
           supabase.auth={getUser:async()=>({data:{user:{id:'coach'}}})}
-          supabase.from=()=>({
+          let race={name:null,race_day:null}
+          const raceQuery={select:()=>({single:async()=>({data:race})}), update:v=>({eq:()=>{race=v;return raceQuery}})}
+          supabase.from=t=>t==='ntac_home_race'?raceQuery:({
             select:()=>({order:async()=>({data:[...weeks.values()]})}),
             upsert:row=>({select:()=>({single:async()=>{weeks.set(row.week_key,row);return {data:row}}})})
           })
@@ -79,6 +82,8 @@ jobs:
             const field=name=>page.locator('[name="'+name+'"]')
             const check=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),await page.evaluate(()=>JSON.stringify([...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth).map(e=>e.tagName+' '+e.className).slice(0,10))))
             await page.getByText('이번 주 러닝',{exact:true}).waitFor()
+            await page.getByText('대회 일정 미정').waitFor()
+            assert.equal(await page.locator('.runOverview section').count(),4)
             assert.deepEqual(await page.locator('.bottom-nav button').allTextContents(),['홈','러닝 트레이닝','러닝 통계','커뮤니티','마이'])
             assert.equal(await page.locator('.nr select').count(),0)
             await check()
@@ -162,7 +167,22 @@ jobs:
             await page.locator('.selected-training-section').getByText('3 km',{exact:true}).waitFor()
             await page.getByRole('button',{name:/12월 31일/}).click()
             assert.equal(await field('km').count(),0)
+            await page.getByRole('link',{name:'홈',exact:true}).click()
+            await page.getByText('D-84',{exact:true}).waitFor()
+            await page.getByText('6 km 회복런',{exact:true}).waitFor()
+            await check()
+            await page.setViewportSize({width:1440,height:900})
+            await check()
+            await click('캘린더 ›')
+            await page.locator('.training-calendar-day.selected').getByText('31',{exact:true}).waitFor()
+            await page.setViewportSize({width:375,height:900})
             await page.goto(server.resolvedUrls.local[0]+'?planner')
+            await page.getByText('대회 D-DAY 설정',{exact:true}).click()
+            await field('raceName').fill('테스트 대회')
+            await field('raceDay').fill('2099-01-01')
+            await click('대회 저장')
+            await page.getByText('회원 홈에 반영했습니다.').waitFor()
+            await check()
             await page.getByLabel('주차 이동').fill('2026-12-28')
             await page.getByText('2026년 53주차').waitFor()
             const add=page.locator('.run-add')

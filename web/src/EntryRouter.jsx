@@ -10,7 +10,7 @@ export default function EntryRouter() {
     <Suspense fallback={<p className="center-state">화면을 불러오는 중…</p>}>
       {GROUP_TV_ENABLED && token ? (
         <GroupDisplay token={token} />
-      ) : !token && !location.hash && ["stats","training","coach"].includes(demo) ? (
+      ) : !token && !location.hash && ["home","stats","training","coach"].includes(demo) ? (
         <RunPreview initial={demo}/>
       ) : (
         <EntryGate />
