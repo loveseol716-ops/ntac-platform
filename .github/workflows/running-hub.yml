@@ -2,6 +2,8 @@ name: Running hub smoke test
 on:
   pull_request:
     paths:
+      - 'web/src/WeeklyProgramAdmin.jsx'
+      - 'web/src/programs/**'
       - 'web/src/App.jsx'
       - 'web/src/pages/TrainingPage.jsx'
       - 'web/src/RunPreview.jsx'
@@ -37,6 +39,12 @@ jobs:
             state.board=[{alias:state.alias,meters:5000,percent:50}]
             return {data:structuredClone(state)}
           }}
+          const weeks=new Map()
+          supabase.auth={getUser:async()=>({data:{user:{id:'coach'}}})}
+          supabase.from=()=>({
+            select:()=>({order:async()=>({data:[...weeks.values()]})}),
+            upsert:row=>({select:()=>({single:async()=>{weeks.set(row.week_key,row);return {data:row}}})})
+          })
           EOF
           cat > src/main.jsx <<'EOF'
           import {createRoot} from 'react-dom/client'
@@ -47,10 +55,12 @@ jobs:
           import './management/Management.css'
           import RunningHub from './RunningHub.jsx'
           import App from './App.jsx'
+          import WeeklyProgramAdmin from './WeeklyProgramAdmin.jsx'
           import RunPreview from './RunPreview.jsx'
           const root=createRoot(document.getElementById('root'))
           const profile={id:'me',full_name:'검증',ntac_enabled:true}
-          if(location.search) root.render(<RunPreview initial="stats"/>);else root.render(<div className="member-shell member-wide"><button onClick={()=>root.render(<div className="member-shell"><RunningHub profile={profile} mode="coach"/></div>)}>코치 테스트</button><App profile={profile}/></div>)
+          if(location.search==='?planner')root.render(<div className="member-shell wide-shell"><div className="manage"><WeeklyProgramAdmin/></div></div>)
+          else if(location.search) root.render(<RunPreview initial="stats"/>);else root.render(<div className="member-shell member-wide"><button onClick={()=>root.render(<div className="member-shell"><RunningHub profile={profile} mode="coach"/></div>)}>코치 테스트</button><App profile={profile}/></div>)
           EOF
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright-core'
@@ -152,6 +162,37 @@ jobs:
             await page.locator('.selected-training-section').getByText('3 km',{exact:true}).waitFor()
             await page.getByRole('button',{name:/12월 31일/}).click()
             assert.equal(await field('km').count(),0)
+            await page.goto(server.resolvedUrls.local[0]+'?planner')
+            await page.getByLabel('주차 이동').fill('2026-12-28')
+            await page.getByText('2026년 53주차').waitFor()
+            const add=page.locator('.run-add')
+            assert.equal(await add.count(),7)
+            const types=['ZONE 2','THRESHOLD','INTERVAL','FARTLEK']
+            for(const [i,type] of types.entries()){
+              await add.nth(i*2).click()
+              const dialog=page.locator('dialog[open]')
+              if(!i)await dialog.getByLabel('주차 이름').fill('인천 1주차')
+              await dialog.getByLabel('프로그램 제목').fill('훈련 '+i)
+              const select=dialog.getByLabel('세션 종류')
+              assert.deepEqual(await select.locator('option').allTextContents(),types)
+              await select.selectOption({label:type})
+              await dialog.getByLabel('목표 RPE').fill('6')
+              await click('저장')
+              await page.locator('.run-edit').nth(i).waitFor()
+            }
+            await check()
+            page.on('dialog',d=>d.accept())
+            await click('주차 공개')
+            await page.getByRole('button',{name:'공개 중지'}).waitFor()
+            await click('다음 주로 복사')
+            await page.getByText('2027년 01주차').waitFor()
+            await page.getByRole('button',{name:'주차 공개',exact:true}).waitFor()
+            assert.equal(await page.locator('.run-edit').count(),4)
+            await click('이전 주')
+            await page.getByText('인천 1주차',{exact:true}).waitFor()
+            await click('다음 주로 복사')
+            await page.getByText(/다음 주에 이미/).waitFor()
+            await check()
             console.log('PASS: mobile enrollment, logging, periods, leaderboard and coach feedback')
           } finally {await browser.close();await server.close()}
           EOF
