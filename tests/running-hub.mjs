@@ -31,3 +31,22 @@ const race=sessions27(18,member,{},'2027-05-16')
 assert.deepEqual(race.map(x=>x.date),['2027-05-13','2027-05-15'])
 assert.equal(assigned27({weeks27:[{monday:weekDay(0),active:false}],season27:[member]},[]).length,0)
 console.log('Season checks passed')
+
+import {estimate27} from '../web/src/season27.mjs'
+const sample={day:'2027-01-04',session27:'ZONE 2',seconds:1800,meters:5000,rpe:3}
+const estimate=(items,type='ZONE 2',work=false)=>estimate27(items,type,'2027-02-01',3,work)
+assert.equal(estimate([]),null)
+assert.equal(estimate([sample]).avg,360)
+assert.ok(estimate([{...sample,rpe:6}]).avg>360)
+assert.ok(estimate([{...sample,rpe:2}]).avg<360)
+assert.equal(estimate([sample],'FARTLEK'),null)
+assert.equal(estimate([{...sample,day:'2027-02-01'},{...sample,rpe:null},{...sample,meters:1}]),null)
+assert.equal(estimate([{...sample,session27:'FARTLEK'}],'FARTLEK',true),null)
+assert.equal(estimate([{...sample,session27:'FARTLEK',work_pace27:280}],'FARTLEK',true).avg,280)
+for(const [n,label] of [[1,'임시'],[4,'추천'],[8,'최근 기록 기반']]){
+ const history=Array.from({length:n},(_,i)=>({...sample,day:shift(sample.day,i)}))
+ assert.ok(estimate(history).label.startsWith(label))
+}
+const next=sessions27(1,{...member,tt:null},{},null,[sample])
+assert.match(next[0].target,/임시/)
+assert.doesNotMatch(next[1].target,/km/)
