@@ -1,0 +1,57 @@
+import {useState} from 'react'
+import RunningHub from './RunningHub.jsx'
+import './App.css'
+import {shift} from './runMetrics.mjs'
+
+// Isolated demo identities. Never use an authenticated member, local program cache or server RPC.
+const member={id:'demo-runner',full_name:'테스트 러너'}
+const coach={id:'demo-coach',full_name:'테스트 코치'}
+const today='2026-12-30'
+const monday=day=>shift(day,-((new Date(day).getUTCDay()+6)%7))
+function createDemo(){
+ const entries=[],plans=[],goals={}
+ const add=(day,km,pace,rpe,kind='out')=>entries.push({id:'sample-'+day,day,meters:km*1000,seconds:Math.round(km*pace),rpe,kind})
+ for(let i=0;i<47;i++){
+   const wk=shift('2026-01-05',7*i)
+   add(wk,4+i%4,367-i,4)
+   add(shift(wk,3),5+i%5,348-i,6,'in')
+   if(i%4!==0)add(shift(wk,5),8+i%6,374-i,5)
+ }
+ const runs=[[1,5,337,4],[3,6,312,7],[6,9,341,5],[8,5,330,4],[10,7,301,7],[12,10,335,5],[14,6,324,4],[16,8,292,7],[19,12,330,5],[21,5,340,4],[23,6,310,6],[26,9,332,5],[28,6,325,4],[29,5,288,8],[30,7,315,5]]
+ for(const [n,km,p,rpe] of runs){
+  const day='2026-12-'+String(n).padStart(2,'0')
+  add(day,km,p,rpe,n===29||n===10||n===16?'in':'out')
+  const speed=rpe>=6
+  plans.push({date:day,eventId:day,category:'RUN',sessionType:speed?'INTERVAL':'ZONE 2',title:speed?'인터벌 러닝':km+' km 이지런',description:speed?'빠른 구간과 회복 구간을 번갈아 달리세요.':'대화할 수 있는 강도로 일정하게 달리세요.',target:'목표 RPE '+rpe})
+ }
+ plans.push({date:'2026-12-31',eventId:'next',category:'RUN',sessionType:'ZONE 2',title:'6 km 회복런',target:'RPE 4'})
+ goals['2026-12-28']={meters:24000,runs:4,task:'이지런 2회 · 인터벌 1회 · 회복런 1회',feedback:'이번 주 18 km를 달렸어요. 남은 6 km는 대화할 수 있는 강도로 편하게 마무리해 주세요.'}
+ return {member,plans,request(p,mode){
+   const week=monday(p.day||today)
+   const goal=goals[week]??={meters:22000,runs:3,task:'주 3회 러닝',feedback:''}
+   if(p.action==='goal') Object.assign(goal,{meters:p.meters,runs:p.runs,task:p.task})
+   if(p.action==='note')goal.feedback=p.feedback
+   if(p.action==='delete'||p.action==='save'){
+    const i=entries.findIndex(e=>e.id===p.id)
+    if(i>=0)entries.splice(i,1)
+    if(p.action==='save')entries.push({...p,id:p.id||'sample-'+Date.now()})
+   }
+   return {data:{today,week,goal:{...goal},staff:mode==='coach',visible:true,consent:true,share:true,people:[{id:member.id,name:member.full_name,shared:true}],entries:[...entries].sort((a,b)=>b.day.localeCompare(a.day))}}
+ }}
+}
+export default function RunPreview({initial}){
+ const [demo]=useState(createDemo)
+ const [view,setView]=useState(initial)
+ const [hint,setHint]=useState('')
+ const links=[['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
+ return <div className="member-shell runSample">
+  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · 2026.12.30</div>
+  <nav className="sampleNav" aria-label="테스트 화면">{links.map(([id,label])=><a key={id} href={'?runDemo='+id} aria-current={view===id?'page':undefined}
+    onClick={e=>{e.preventDefault();setView(id);setHint('');window.history.replaceState(null,'','?runDemo='+id)}}>{label}</a>)}</nav>
+  <div className={view==='coach'?'manage':'app ntac-run-app'}>
+   {hint&&<p role="status">{hint}</p>}
+   <RunningHub key={view} mode={view} profile={view==='coach'?coach:member} sample={demo} start={()=>{setHint('런트레이너 실행은 실제 회원 화면에서 가능합니다.');window.scrollTo(0,0)}}/>
+  </div>
+  <p className="sampleTag">이 화면에서 수정한 내용은 새로고침하면 초기화됩니다. 실제 계정에 저장되지 않습니다.</p>
+ </div>
+}
