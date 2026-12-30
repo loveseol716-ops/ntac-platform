@@ -53,3 +53,37 @@
 .member-shell .nr [role=alert]{background:#451f22;color:#ffceca;padding:10px}
 .nr [role=alert],.nr [role=status]{position:sticky;top:8px;z-index:5}
 @media(max-width:400px){.member-shell .nr :is(section,details){padding:13px}.nr .nrChart{gap:1px}.nr .nrStats{font-size:11px}}
+
+.member-shell .nr .runCalendar{display:grid;gap:12px}
+.member-shell .nr .runCalendar .calendar-month-head,.member-shell .nr .runCalendar .selected-training-head{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0 0 8px}
+.member-shell .nr .runCalendar .calendar-month-navigation{display:flex;gap:5px}
+:root[data-theme=dark] .member-shell .nr.nr .runCalendar .calendar-month-navigation button{width:auto;min-width:34px;padding:5px 10px;min-height:36px;height:36px;line-height:1}
+.member-shell .nr .runCalendar .calendar-legend{display:flex;gap:12px;align-items:center;margin:10px 0 5px}
+.member-shell .nr .runCalendar .calendar-legend span,.member-shell .nr .runCalendar .selected-training-head>span{font-size:12px;color:var(--ntac-muted)}
+.member-shell .nr .runCalendar .calendar-legend-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#a5cdb9}
+.member-shell .nr .runCalendar .calendar-legend-dot.completed{background:#418c69}
+.member-shell .nr .runCalendar .training-calendar-grid{gap:3px}
+.member-shell .nr .runCalendar .calendar-weekdays span{font-size:12px;color:var(--ntac-muted)}
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar button.training-calendar-day{background:transparent;border:0;margin:0;padding:3px 0;min-height:0;aspect-ratio:auto;height:clamp(40px,11vw,58px);font-size:14px}
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar .training-calendar-day.empty{height:auto;aspect-ratio:auto}
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar button.has-event{background:#272d32}
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar button.completed{background:#1c3b31}
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar button.today{box-shadow:inset 0 0 0 1px #789889}
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar button.selected{color:#10261e;background:#aae1c7;box-shadow:none}
+.member-shell .nr .runCalendar .calendar-date-number{color:inherit;font-size:14px}
+.member-shell .nr .runCalendar .calendar-complete-mark{position:absolute;top:1px;right:4px;font-size:10px;color:#92d6ae}
+:root[data-theme=dark] .member-shell .app .nr .runCalendar button.selected :is(.calendar-complete-mark,.calendar-date-number){color:#10261e}
+.member-shell .nr .runCalendar button.selected .calendar-event-dot.run{background:#163e2e;box-shadow:none}
+.member-shell .nr .runCalendar .runSlot{background:var(--ntac-raised);padding:14px;border:1px solid var(--ntac-line);margin-top:12px;border-radius:12px;display:block}
+.member-shell .nr .runCalendar .runSlot div{margin-top:12px}
+.member-shell .nr .runCalendar .runSlot b{font-size:12px;color:var(--ntac-green-text)}
+.member-shell .nr .runCalendar .runSlot p{margin:4px 0}
+.runSample{max-width:740px;margin:auto;padding:12px 12px 80px;color:var(--ntac-ink)}
+.runSample nav.sampleNav{display:flex;gap:5px;padding:10px 0}
+.runSample .sampleNav a{flex:1;padding:10px 3px;text-align:center;text-decoration:none;font-size:13px;font-weight:700;color:var(--ntac-muted);background:var(--ntac-surface);border-radius:10px}
+.runSample .sampleNav a[aria-current=page]{background:#0b4536;color:white}
+.runSample .sampleTag{font-size:12px;color:var(--ntac-green-text);padding:6px 0}
+.runSample .app.ntac-run-app{padding:10px 0 60px;max-width:600px;min-height:0}
+.runSample .app.ntac-run-app .header{margin-bottom:12px}
+.runSample .nr .nrHero{margin:0}
+.runSample .nr .nrStats b{white-space:nowrap}
