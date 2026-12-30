@@ -4,6 +4,7 @@ import {shift,km,clock,pace,score,total,period} from './runMetrics.mjs'
 import './RunningHub.css'
 
 import {getPublishedWorkouts} from './data/weeklyPrograms.js'
+import RunningHome from './RunningHome.jsx'
 import TrainingPage from './pages/TrainingPage.jsx'
 function WeeklyProgress({wk,goal,pct,visible}){
  if(!visible)return <p>공유 동의 전에는 기록을 볼 수 없습니다.</p>
@@ -90,8 +91,8 @@ const short=d=>d.slice(5).replace('-','.')
 const number=(f,key)=>Number(f.get(key)||0)
 const meters=f=>Math.round(number(f,'km')*1000)
 
-export default function RunningHub({profile,mode,navigate,start:launch,sample}){
- const [data,set]=useState(null),[who,target]=useState(sample?.member.id||profile.id),[day,date]=useState('')
+export default function RunningHub({profile,mode,navigate,start:launch,sample,initialDay}){
+ const [data,set]=useState(null),[who,target]=useState(sample?.member.id||profile.id),[day,date]=useState(initialDay||'')
  const [unit,periodTab]=useState(sample&&mode==='stats'?'월':'주'),[tab,go]=useState('기록'),[sort,order]=useState('meters')
  const [busy,wait]=useState(false),[error,warn]=useState(''),[msg,say]=useState('')
  const [edit,open]=useState(null),[version,bump]=useState(0)
@@ -117,7 +118,20 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample}){
    if(seq===serial.current)warn(e.code==='P0001'?e.message:'저장 또는 조회에 실패했습니다. 입력값과 연결 상태를 확인해 주세요.')
   }finally{if(seq===serial.current)wait(false)}
  }
- useEffect(()=>{request();return()=>{serial.current++}},[])
+ useEffect(()=>{
+   request()
+   let midnight
+   if(home&&!sample){
+     const refresh=()=>{if(!document.hidden)request({},profile.id,'')}
+     const schedule=()=>{
+       midnight=setTimeout(()=>{refresh();schedule()},86400000-(Date.now()+9*3600000)%86400000+1000)
+     }
+     schedule()
+     document.addEventListener('visibilitychange',refresh)
+     return ()=>{serial.current++;clearTimeout(midnight);document.removeEventListener('visibilitychange',refresh)}
+   }
+   return()=>{serial.current++}
+ },[])
  const submit=fn=>e=>{e.preventDefault();if(!busy)request(fn(new FormData(e.currentTarget)))}
  function change(id,when){
   open(null);go('기록');warn('');say('');request({},id,when)
@@ -133,6 +147,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample}){
  const move=n=>{const s=period(day,week,unit,n).start;change(who,s)}
  const editingTrainer=edit?.trainer
  const plans=(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN')
+ if(home)return <RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
  const assigned=!!(goal?.meters||goal?.runs||goal?.task?.trim())
  const sessions=(data.trainer||[]).filter(t=>t.day===day)
  const selectDate=value=>{
@@ -142,7 +157,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample}){
  }
  return <div className={`nr nr-${mode}`}>
  <fieldset disabled={busy}>
-<div className="nrRow"><h2>{({home:'이번 주 러닝',training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',board:'리더보드',settings:'러닝 설정'})[mode]}</h2>
+<div className="nrRow"><h2>{({training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',board:'리더보드',settings:'러닝 설정'})[mode]}</h2>
 {!home&&!training&&mode!=='settings'&&<button className="nrToday" onClick={()=>change(who,'')}>오늘로</button>}</div>
  {staff&&coach&&<label>회원 선택
  <select value={who} onChange={e=>change(e.target.value,day)}>
@@ -156,11 +171,10 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample}){
  <button aria-label="이전 주" disabled={week<'2020-01-08'} onClick={()=>change(who,shift(week,-7))}>‹</button>
  <label className="nrDate">{week.slice(0,4)} · {short(week)} – {short(shift(week,6))}<input aria-label="조회할 날짜" type="date" value={day} min="2020-01-01" max={maxDay} onChange={e=>{if(e.target.value&&e.target.validity.valid)change(who,e.target.value)}}/></label>
  <button aria-label="다음 주" disabled={shift(week,7)>maxDay} onClick={()=>change(who,shift(week,7))}>›</button></div>}
-{(home||training||coach)&&<section className="nrHero"><small>{short(week)} – {short(shift(week,6))}　·　주간 과제</small>
+{(training||coach)&&<section className="nrHero"><small>{short(week)} – {short(shift(week,6))}　·　주간 과제</small>
 {!coach&&!assigned&&!wk.runs?<p>이번 주에 배정된 러닝 과제가 없습니다.</p>:<WeeklyProgress wk={wk} goal={goal} visible={visible} pct={pct}/>}
 {goal?.task&&<p>{goal.task}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
-{home&&<button className="nrPrimary" onClick={()=>navigate('training')}>러닝 트레이닝 보기 →</button>}
 </section>}
 {training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} start={launch}>
  {mine&&day<=today&&(assigned||plans.some(x=>x.date===day))&&(
@@ -187,8 +201,6 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample}){
  <label>초<input name="sec" type="number" min="0" max="59" defaultValue={(edit.seconds||0)%60}/></label></div>
  <label>운동 강도 · RPE (선택)<input name="rpe" type="number" min="1" max="10" placeholder="1 – 10" defaultValue={edit.rpe||''}/></label>
  <div className="nrRow"><button type="button" onClick={()=>open(null)}>취소</button><button className="nrPrimary">저장</button></div></form></section>}
-{home&&list.length>0&&<section className="nrRecent"><h3>최근 러닝</h3>{list.slice(0,3).map(e=><div className="nrLine" key={e.id}><span>{short(e.day)}{e.kind!=='unknown'?' · '+kinds[e.kind]:''}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></div>)}
-<button onClick={()=>navigate('stats')}>러닝 통계 보기 →</button></section>}
  {coach&&staff&&<details key={who+week+version} open={false}><summary>주간 목표 및 피드백 작성</summary>
  <form onSubmit={submit(f=>({action:'goal',meters:meters(f),runs:number(f,'runs'),task:f.get('task')}))}>
  <p>{short(week)} – {short(shift(week,6))} · 둘 중 하나만 설정해도 됩니다.</p>
