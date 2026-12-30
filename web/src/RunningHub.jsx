@@ -8,6 +8,20 @@ import './RunningHub.css'
 import {getPublishedWorkouts} from './data/weeklyPrograms.js'
 import RunningHome from './RunningHome.jsx'
 import TrainingPage from './pages/TrainingPage.jsx'
+function PaceFields({type,value}){
+ if(!type)return null
+ return <details><summary>{type} · 기록 설정</summary>
+ <label><input type="checkbox" name="use27" defaultChecked/>이 과제의 페이스 추천에 반영</label>
+ {type!=='ZONE 2'&&<label>{type==='FARTLEK'?'빠른':'역치'} 구간 평균 페이스 (선택)
+ <input name="split27" placeholder="분:초/km 예시 5:20" pattern="(0?[2-9]|1[0-4]):[0-5][0-9]|15:00" title="2:00~15:00 사이의 분:초로 입력하세요." defaultValue={value?Math.floor(value/60)+':'+String(value%60).padStart(2,'0'):''}/>
+ <small>없으면 전체 평균만 참고해요.</small></label>}
+ </details>
+}
+function paceData(f,type){
+ const session27=f.has('use27')?type:null
+ const [m,s]=(f.get('split27')||'').split(':')
+ return {session27,work_pace27:session27&&m?60*Number(m)+Number(s):null}
+}
 function WeeklyProgress({wk,goal,pct,visible}){
  if(!visible)return <p>공유 동의 전에는 기록을 볼 수 없습니다.</p>
  const metrics=[['거리',wk.meters,goal?.meters,'km'],['횟수',wk.runs,goal?.runs,'회']]
@@ -143,6 +157,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const plans=assigned27(data,(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN'))
  const active=memberAt(data,week),inSeason=week>=start27&&week<=end27
  const current=plans.filter(x=>x.season&&x.date>=week&&x.date<=shift(week,6))
+ const type27=current.find(x=>x.date===day&&!active?.rpe_only&&week!=='2027-05-10'&&x.sessionType!=='적응')?.sessionType
  const auto=current.length?{meters:0,runs:current.filter(x=>!x.optional).length,task:title27(index27(week))+' · '+fmt(current.reduce((s,x)=>s+(x.optional?0:x.duration),0))+(current.some(x=>x.optional)?' + 선택 조깅':''),feedback:manual?.feedback}:null
  const goal=manual?.meters||manual?.runs?manual:auto||manual
  const list=data.entries||[],wk=total(list,week,shift(week,6)),pct=score(wk,goal)
@@ -179,7 +194,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <button aria-label="다음 주" disabled={shift(week,7)>maxDay} onClick={()=>change(who,shift(week,7))}>›</button></div>}
 {training&&<Join27 key={version} data={data} request={request}/>}
  {coach&&active&&inSeason&&<section><h3>인천 시즌 · {tier(active).l<0?'적응':names[tier(active).l]} · 주 {active.freq}회</h3>
- <p>{active.rpe_only?'RPE 기반':'TT '+active.tt+'m'} · 최근 주 평균 {active.mins}분 · 최장 {active.longest}분</p>
+ <p>{active.rpe_only?'RPE 기반':'기록 기반 페이스'} · 최근 주 평균 {active.mins}분 · 최장 {active.longest}분</p>
  {tier(active).rank===4&&!mine&&<button onClick={()=>request({action:'season27_c',approve:!active.c_ok})}>{active.c_ok?'B로 변경':'C 확장 승인'}</button>}
  </section>}
  {(training||coach)&&<section className="nrHero"><small>{short(week)} – {short(shift(week,6))}　·　주간 과제</small>
@@ -192,19 +207,21 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  !consent?<button className="nrPrimary" onClick={()=>go('설정')}>활동 기록 동의하기</button>:
  <details key={day+version} className="taskActivity" open={!list.some(e=>e.day===day)}>
  <summary>{list.some(e=>e.day===day)?'활동 추가':'활동 기록'}</summary>
- <form onSubmit={submit(f=>({action:'save',day,kind:'unknown',meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'effort27')||sessions.find(t=>t.id===f.get('session'))?.actual_rpe||null,trainer:f.get('session')||null}))}>
+ <form onSubmit={submit(f=>({action:'save',...paceData(f,type27),day,kind:'unknown',meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'effort27')||sessions.find(t=>t.id===f.get('session'))?.actual_rpe||null,trainer:f.get('session')||null}))}>
  {sessions.length>0&&<label>완료 세션<select name="session"><option value="">연결 안 함</option>{sessions.map(t=><option key={t.id} value={t.id}>{t.program_name}</option>)}</select></label>}
  <div className="nrRow">
  <label>거리 (km)<input name="km" type="number" inputMode="decimal" min=".001" max="500" step=".001" required/></label>
  <label>시간 (분)<input name="min" type="number" inputMode="numeric" min="0" max="1440" required/></label>
  <label>초<input name="sec" type="number" inputMode="numeric" min="0" max="59" defaultValue="0"/></label>
  </div>
- {current.length>0&&<label>메인 체감 강도 (선택)<select name="effort27"><option value="">RPE 선택</option>{Array.from({length:10},(_,j)=><option key={j} value={j+1}>{j+1}</option>)}</select></label>}
+ {current.length>0&&<label>메인 체감 강도 (RPE)<select required name="effort27" defaultValue=""><option value="">1 매우 쉬움 – 10 최대 노력</option>{Array.from({length:10},(_,j)=><option key={j} value={j+1}>{j+1}</option>)}</select></label>}
+ <PaceFields type={type27}/>
  <button className="nrPrimary">활동 저장</button>
  </form></details>)}
 </TrainingPage>}
  {stats&&mine&&consent&&edit&&<section key={edit.id||editingTrainer||'new'}><h3>기록 수정</h3>
- <form onSubmit={submit(f=>({action:'save',id:edit.id,day:f.get('day'),kind:f.get('kind'),meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'rpe')||null,trainer:edit.trainer||null}))}>
+ <form onSubmit={submit(f=>({action:'save',...paceData(f,edit.session27),id:edit.id,day:f.get('day'),kind:f.get('kind'),meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'rpe')||null,trainer:edit.trainer||null}))}>
+ <PaceFields type={edit.session27} value={edit.work_pace27}/>
  {editingTrainer&&<p>러닝 트레이너 연동 · {edit.program_name||'완료 세션'}</p>}
  <label>운동일<input type="date" name="day" required min="2020-01-01" max={today} readOnly defaultValue={edit.day}/></label>
  <label>장소<select name="kind" defaultValue={edit.kind||'out'}>{Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
