@@ -41,7 +41,7 @@ function WeeklyProgress({wk,goal,pct,visible}){
 function Trends({cur,bars,peak,unit,list,start,end,today,week,day}){
  const [chosen,choose]=useState(null)
  const prev=period(day,week,unit,-1)
- const priorEnd=today>=start&&today<end?shift(prev.start,(Date.parse(today)-Date.parse(start))/86400000):prev.end
+ const priorEnd=today>=start&&today<end?(unit==='년'&&today.slice(5)!=='02-29'?prev.start.slice(0,4)+today.slice(4):shift(prev.start,(Date.parse(today)-Date.parse(start))/86400000)):prev.end
  const before=total(list,prev.start,priorEnd>prev.end?prev.end:priorEnd)
  const diff=cur.meters-before.meters
  const point=chosen===null?null:bars[chosen]
@@ -92,7 +92,7 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
    if(e)throw e
    set(r);target(id);date(body.day||when||r.today)
    if(body.action){
-    say(({save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 탭 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
+    say(({save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
     open(null);bump(v=>v+1)
     if(['settings','withdraw','save'].includes(body.action))go('기록')
     window.scrollTo(0,0)
@@ -151,7 +151,7 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
  <label>운동 강도 · RPE (선택)<input name="rpe" type="number" min="1" max="10" placeholder="1 – 10" defaultValue={edit.rpe||''}/></label>
  <div className="nrRow"><button type="button" onClick={()=>open(null)}>취소</button><button className="nrPrimary">저장</button></div></form></section>}
  {mine&&consent&&!edit&&data.trainer?.length>0&&<details><summary>완료한 러닝 트레이너 기록 불러오기</summary><p>최근 40개 미연결 세션입니다. 실제 거리와 시간을 입력하면 통계에 반영됩니다.</p>
- {data.trainer.map(t=><button key={t.id} onClick={()=>open({...t,trainer:t.id,id:null,rpe:t.actual_rpe})}>{t.day} · {t.program_name} ＋</button>)}</details>}
+ {data.trainer.map(t=><button key={t.id} onClick={()=>{open({...t,trainer:t.id,id:null,rpe:t.actual_rpe});window.scrollTo(0,0)}}>{t.day} · {t.program_name} ＋</button>)}</details>}
 </>}
 {(training||home)&&<RunPlan week={week} today={today} start={launch} home={home} navigate={navigate}/>}
 {home&&<section><h3>최근 러닝</h3>{list.length?list.slice(0,3).map(e=><div className="nrLine" key={e.id}><span>{short(e.day)} · {kinds[e.kind]}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></div>):<p>러닝 트레이닝에서 첫 기록을 남겨 보세요.</p>}</section>}
@@ -167,6 +167,7 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
  <div className="nrRow"><button aria-label="이전 기간" disabled={period(day,week,unit,-1).start<'2020-01-01'} onClick={()=>move(-1)}>‹</button>
  <strong>{start} ~ {short(end)}</strong><button aria-label="다음 기간" disabled={period(day,week,unit,1).start>maxDay} onClick={()=>move(1)}>›</button></div>
 
+{stats&&unit==='주'&&pct!==null&&<div className="nrWeekRate"><div className="nrLine"><b>주간 과제 달성률</b><b>{pct}%</b></div><progress aria-label="주간 과제 달성률" max="100" value={pct}/><small>{[goal.meters?km(goal.meters)+' km':'',goal.runs?goal.runs+'회':''].filter(Boolean).join(' · ')} 목표</small></div>}
 <Trends key={unit+start} {...{cur,bars,peak,unit,list,start,end,today,week,day}}/></section>
  {cur.runs>0&&<section><h3>활동 내역</h3>{cur.rows.map(e=><details key={e.id}><summary>{short(e.day)}　{km(e.meters)} km　{pace(e)} /km</summary>
  <p>{e.day} · {kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?'· RPE '+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
@@ -179,7 +180,7 @@ export default function RunningHub({profile,mode,navigate,start:launch}){
  <p>월요일부터 일요일까지 한국 시간 기준입니다. 동점은 공동 순위이며 거리와 횟수 중 더 낮은 달성률을 적용합니다. 목표가 없으면 달성률 순위에서 제외합니다.</p></>:<><p>참여한 회원끼리 별명과 주간 누적 거리, 과제 달성률을 비교합니다.</p><button onClick={()=>go('설정')}>참여 설정</button></>}</section>}
 </>}
  {(tab==='설정'||mode==='settings')&&<section key={version}><h3>기록과 공개 범위</h3>
- <p>워치 자동 연동은 준비 중입니다. 현재는 직접 입력한 러닝만 집계합니다.</p>
+ <p>워치 자동 연동은 준비 중입니다. 직접 입력하거나 완료한 런트레이너 세션에 거리와 시간을 추가하면 통계에 반영됩니다.</p>
  <form onSubmit={submit(f=>({action:'settings',consent:f.has('consent'),share:f.has('share'),alias:f.has('board')?f.get('alias').trim():''}))}>
  <p>개인 통계와 과제 달성률 계산을 위해 날짜, 장소 구분, 거리, 시간, 선택 입력한 운동 강도 및 연결한 트레이너 세션을 보관합니다. 거부해도 다른 NTAC 기능을 사용할 수 있습니다.</p>
  <label><input type="checkbox" name="consent" required defaultChecked={consent}/> [필수] 러닝 기록 및 관련 건강정보 처리에 동의합니다.</label>
