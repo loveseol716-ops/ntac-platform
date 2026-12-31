@@ -27,7 +27,7 @@ export function Join27({data,request}){
  const history=surveyHistory(data)
  const [auto,setAuto]=useState(!!history&&!data.manualSurvey)
  const [step,go]=useState('freq')
- const [pace,setPace]=useState('')
+ const [pace,setPace]=useState(()=>data.tt27?Math.floor(data.tt27/60)+':'+String(data.tt27%60).padStart(2,'0'):'')
  const [fast,shortcut]=useState(false)
  const [a,answer]=useState({freq:p?.freq})
  const [experienced,setExp]=useState(!!p?.experienced)
@@ -41,14 +41,7 @@ export function Join27({data,request}){
   }
  },[step])
  if(!data.seasonEligible||data.today>end27)return null
- if(data.today<start27){
-   const first=data.weeks27?.[0]
-   if(!first?.active)return <p>인천 HYROX · 19주 시즌 신청 및 훈련은 2027년 1월 4일에 시작됩니다.</p>
-   return <section className="surveyPlan"><b>인천 HYROX · 1주차 미리보기</b>
-    <p>1월 4일 신청 시작 · B 레벨 주 4회 예시</p>
-    {sessions27(0,{freq:4,preview:3,experienced:true},first).map(x=><div key={x.date}><b>{x.date.slice(5).replace('-','.')} · {x.title}</b><span>{x.target}</span></div>)}
-   </section>
- }
+ if(data.today<start27)return <p>{data.weeks27?.[0]?.active?'1주차 미리보기 · B 레벨 주 4회 · 1월 4일 신청 시작':'1월 4일 인천 시즌 시작'}</p>
  const useLogs=auto&&!!history
  const rpe=!fast&&a.continuous<30
  const route=fast?['freq','pace','review']:['freq',...(useLogs?[]:['days']),'continuous',...(useLogs||a.days===0?[]:['time']),'review']
@@ -173,7 +166,7 @@ export function SeasonDesk({onWeeks}){
  </div>
  {!rule.prepared?<p>아직 초안이 없습니다.</p>:<>
  <p>{rule.active?"공개 완료":"승인 대기"} · 체감 강도 기준 · {fmt(items.reduce((s,x)=>s+x.duration,0))} {i===18?'(선택 조깅 포함)':''}</p>
- {items.map(x=><details key={x.date}><summary>{x.date.slice(5)}　{x.title} · {x.target}</summary>{x.sections[0].items.map((line,j)=><p key={j}>{line}</p>)}</details>)}
+ {items.map(x=><details key={x.date}><summary>{x.date.slice(5)}　{x.title} · {x.target}</summary>{x.sections.map(s=><div key={s.title}><b>{s.title}</b>{s.items.map((line,j)=><p key={j}>{line}</p>)}</div>)}</details>)}
  <div className="deskLine">
  <label>전 레벨 메인 시간<select disabled={rule.active} value={rule.volume} onChange={e=>edit({...rule,volume:+e.target.value})}>{[50,60,70,80,90,100,105,110].map(v=><option key={v} value={v}>{v}%</option>)}</select></label>
  <label>목표 강도<select disabled={rule.active} value={rule.effort} onChange={e=>edit({...rule,effort:+e.target.value})}>{[0,-1,-2].map(v=><option key={v} value={v}>{v?'RPE '+v:'기본'}</option>)}</select></label>
