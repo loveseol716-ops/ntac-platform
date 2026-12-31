@@ -14,7 +14,7 @@ const example=new URLSearchParams(location.search).get('example')
 const cases=[['nott1','1주차 · 시작'],['nott2','2주차 · 기본 기록'],['splits','2주차 · 구간 포함']]
 const noTT=!learned&&cases.some(([id])=>id===example)
 function createDemo(season){
- const today=season?(noTT&&example!=='nott1'?'2027-01-11':learned?'2027-02-01':'2027-01-04'):baseDay
+ const today=season?(example==='week1'&&!learned?'2027-01-10':noTT?(example==='nott1'?'2027-01-10':'2027-01-17'):learned?'2027-02-01':'2027-01-04'):baseDay
  let season27=null
  const weeks27=Array.from({length:19},(_,i)=>({monday:shift('2027-01-04',i*7),active:true,volume:100,effort:0,cue:''}))
  const entries=[],plans=[],goals={}
@@ -35,7 +35,7 @@ function createDemo(season){
  plans.push({date:'2026-12-31',eventId:'next',category:'RUN',sessionType:'ZONE 2',title:'6 km 회복런',target:'RPE 4'})
  goals['2026-12-28']={meters:24000,runs:4,task:'이지런 2회 · 인터벌 1회 · 회복런 1회',feedback:'이번 주 18 km를 달렸어요. 남은 6 km는 대화할 수 있는 강도로 편하게 마무리해 주세요.'}
  if(season&&!learned&&new URLSearchParams(location.search).get('example')==='week1'){
-   season27=[{effective:today,freq:4,mins:170,days:16,longest:60,experienced:true,rpe_only:false,tt:Math.round(1800000/255)}]
+   season27=[{effective:"2027-01-04",freq:4,mins:170,days:16,longest:60,experienced:true,rpe_only:false,tt:Math.round(1800000/255)}]
  }
  if(season&&noTT){
    entries.length=plans.length=0
@@ -72,9 +72,10 @@ export default function RunPreview({initial}){
  const [view,setView]=useState(season?"training":initial)
  const [session,play]=useState(null)
  const [hint,setHint]=useState('')
- const [initialDay,setDay]=useState(null)
+ const [logDraft,setLogDraft]=useState(null)
+ const [initialDay,setDay]=useState(season&&example==='week1'&&!learned?'2027-01-04':season&&noTT?(example==='nott1'?'2027-01-04':'2027-01-11'):null)
  const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");if(!season||!noTT)window.history.replaceState(null,"","?runDemo="+(season?"season":id));window.scrollTo(0,0)}
- if(session)return <RunTrainerPage demo member={member} session={session} onClose={()=>play(null)}/>
+ if(session)return <RunTrainerPage demo member={member} session={session} onLog={d=>{setLogDraft(d);play(null)}} onClose={()=>play(null)}/>
  const links=[['home','홈'],['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
  return <div className="member-shell runSample">
   <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season&&noTT?'TT 없음':season?(learned?"2027.02.01":"2027.01.04"):"2026.12.30"}</div>
@@ -86,7 +87,7 @@ export default function RunPreview({initial}){
     onClick={e=>{e.preventDefault();navigate(id)}}>{label}</a>)}</nav>
   <div className={view==='coach'?'manage':'app ntac-run-app'}>
    {hint&&<p role="status">{hint}</p>}
-   <RunningHub key={view} mode={view} profile={view==='coach'?coach:member} sample={demo} navigate={navigate} initialDay={initialDay} start={x=>{if(x.season){setDay(x.date);play(x);window.scrollTo(0,0);return}setHint('런트레이너 실행은 실제 회원 화면에서 가능합니다.');window.scrollTo(0,0)}}/>
+   <RunningHub key={view} mode={view} profile={view==='coach'?coach:member} sample={demo} navigate={navigate} initialDay={initialDay} logDraft={logDraft} clearDraft={()=>setLogDraft(null)} start={x=>{if(x.season){setDay(x.date);play(x);window.scrollTo(0,0);return}setHint('런트레이너 실행은 실제 회원 화면에서 가능합니다.');window.scrollTo(0,0)}}/>
   </div>
   <p className="sampleTag">이 화면에서 수정한 내용은 새로고침하면 초기화됩니다. 실제 계정에 저장되지 않습니다.</p>
  </div>
