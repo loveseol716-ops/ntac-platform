@@ -69,7 +69,6 @@ function MyPage({ member, settings, profile }) {
     <div className="page-heading"><h2>나의 기록</h2><span>{member.name}님의 훈련과 계정 설정</span></div>
     <nav className="sub-tabs" aria-label="나의 기록 메뉴">{[['overview','요약'],['records','체성분'],['sharing','러닝 설정'],['settings','계정 설정']].map(([id,label])=><button key={id} className={section===id?'selected':''} onClick={()=>setSection(id)}>{label}</button>)}</nav>
     {section==='overview'&&<div className="my-card-stack">
-      <section className="surface"><h3>담당 코치 · {settings.coach}</h3></section>
       <BodyFitScoreSection memberId={member.id} mode="summary"/>
     </div>}
     {section==='sharing'&&<RunningHub profile={profile} mode="settings"/>}
@@ -97,7 +96,7 @@ function App({profile}) {
         <nav className="sub-tabs" aria-label="커뮤니티 메뉴">{[['board','리더보드'],['events','커뮤니티 세션']].map(([id,name])=>
         <button key={id} className={community===id?'selected':''} onClick={()=>show(id)}>{name}</button>)}</nav>
         {community==='board'?<RunningHub profile={profile} mode="board"/>:<CommunityPage settings={settings} access={{community:true}}/>}
-       </div>:<RunningHub profile={profile} mode={activeTab} initialDay={initialDay} navigate={navigate} start={select}/>}
+       </div>:<RunningHub profile={profile} mode={activeTab} initialDay={initialDay} navigate={navigate} start={x=>{setDay(x.date);select(x);window.scrollTo(0,0)}}/>}
     </main>
     <nav className="bottom-nav" aria-label="회원 메뉴">
       {[
