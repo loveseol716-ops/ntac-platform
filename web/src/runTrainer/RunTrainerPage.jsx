@@ -131,6 +131,7 @@ function getStepDuration(
 }
 
 function getModeClass(step) {
+  if(step?.phase==='Recovery')return 'recovery'
   const section = String(
     step?.section || '',
   ).toUpperCase()
@@ -308,14 +309,9 @@ function RunTrainerPage({
     remainingTime > 0 &&
     remainingTime <= 10
 
-  const sessionTargetRpe =
-    session?.targetRpe ||
-    (
-      program?.targetRpeMin &&
-      program?.targetRpeMax
-        ? `${program.targetRpeMin}–${program.targetRpeMax}`
-        : ''
-    )
+  const low=program?.targetRpeMin, high=program?.targetRpeMax
+  const sessionTargetRpe=low?(high&&low!==high?low+'–'+high:String(low)):session?.targetRpe||''
+  const lastWork=program?.season?steps.filter(x=>x.section==='Main'&&x.phase!=='Recovery').at(-1):null
 
   const initializeAudio =
     useCallback(() => {
@@ -904,6 +900,13 @@ function RunTrainerPage({
            {['Warm-Up','Main','Cool Down'].map(section=>{
              const group=steps.filter(x=>x.section===section)
              const step=group[0]
+             if(section==='Main'&&program.main?.rounds.length)return <div key={section}>
+               <strong>Main · {program.main.label}</strong>
+               {program.main.rounds.map(g=><div key={g.num} className="briefPair27">
+                <span>{!program.main.compact?g.num+'. ':''}{g.rows.map(x=>x.interval+' '+x.phase).join(' → ')}</span>
+                {g.rows[0].band&&<div className="trainerBand27"><span>{g.rows[0].band.pace} /km</span><span>{g.rows[0].band.speed} km/h</span></div>}
+               </div>)}{program.main.note&&<small>{program.main.note}</small>}
+             </div>
              return <div key={section}><span>{section} · {formatTime(group.reduce((s,x)=>s+x.time,0))}</span>
               <strong>{step.target}</strong>{step.band&&<div className="trainerBand27"><span>{step.band.pace} /km</span><span>{step.band.speed} km/h</span></div>}</div>
            })}
@@ -963,15 +966,13 @@ function RunTrainerPage({
           </h1>
 
           <p className="trainer-subtitle">
-            실제 수행 RPE를
-            선택해 주세요.
+            마지막 메인 구간은 얼마나 힘들었나요?
+            {lastWork&&<small className="finalMain27">{lastWork.phase} · {formatTime(lastWork.time)}{lastWork.round?' · Round '+lastWork.round:''}</small>}
           </p>
 
           <div className="trainer-rpe-target">
             목표 RPE{' '}
-            {program.targetRpeMin}
-            –
-            {program.targetRpeMax}
+            {sessionTargetRpe}
           </div>
 
           <div className="trainer-rpe-buttons">
@@ -1066,7 +1067,7 @@ function RunTrainerPage({
     >
       <main className="trainer-screen workout-screen">
         <p className="trainer-section-label">
-          {currentStep.section}
+          {currentStep.phase==='Recovery'?'회복 · 걷기 또는 조깅':currentStep.section}
         </p>
 
         <h1 className="trainer-phase-label">
@@ -1130,7 +1131,7 @@ function RunTrainerPage({
           </p>
 
           <p>
-            {currentStep.round}
+            {program.season&&currentStep.round?'Round '+currentStep.round:currentStep.round}
           </p>
         </div>
 
@@ -1141,7 +1142,7 @@ function RunTrainerPage({
         <p className="trainer-next-phase">
           다음 구간:{' '}
           {nextStep
-            ? nextStep.phase
+            ? (program.season?nextStep.phase+' · '+formatTime(nextStep.time):nextStep.phase)
             : '훈련 종료'}
         </p>
 
