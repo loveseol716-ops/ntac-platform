@@ -41,6 +41,7 @@ export function Join27({data,request}){
   }
  },[step])
  if(!data.seasonEligible||data.today>end27)return null
+ if(data.today<start27&&data.early27&&data.weeks27?.[0]?.active)return <p>1주차 · B 레벨 주 4회 · 완료하면 실제 기록에 반영됩니다.</p>
  if(data.today<start27)return <p>{data.weeks27?.[0]?.active?'1주차 미리보기 · B 레벨 주 4회 · 1월 4일 신청 시작':'1월 4일 인천 시즌 시작'}</p>
  const useLogs=auto&&!!history
  const rpe=!fast&&a.continuous<30
