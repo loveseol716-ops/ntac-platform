@@ -143,6 +143,8 @@ function response27(entries,type,date,trainer){
 }
 export function sessions27(i,p,config={},race,entries=[]){
  if(!p||i<0||i>18||config.active===false)return []
+ // ntac_runs returns null before consent or when no runs have been saved.
+ entries = entries ?? []
  const l=p.preview??tier(p).l,k=Math.max(0,l),start=weekDay(i),novice=l<=0||!p.experienced||p.rpe_only
  const adjust=s=>Math.max(5,5*Math.round(s*(config.volume??100)/500))
  const tt=p.rpe_only?null:p.tt?Math.round(1800000/p.tt):null

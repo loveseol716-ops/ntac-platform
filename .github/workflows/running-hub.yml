@@ -37,6 +37,11 @@ jobs:
           const state={today:'2026-12-30',week:'2026-12-28',staff:true,visible:true,people:[{id:'other',name:'테스트',shared:true}],goal:{meters:10000,runs:2},entries:[]}
           const release={monday:'2027-01-04',prepared:true,active:false,volume:100,effort:0,cue:'리듬 적응'}
           export const supabase={rpc:async(_, {payload:p})=>{
+            if(_==='ntac_runs' && location.hash==='#reset')return {data:{
+              today:'2026-12-31',week:p.day||'2026-12-28',seasonEligible:true,consent:false,
+              staff:true,visible:true,tt27:null,season27:null,entries:null,goal:null,trainer:null,
+              race27:null,weeks27:[{...release,active:true}]
+            }}
             if(_==='ntac_my_garmin')return {data:{connected:false}}
             if(_==='season27_gate'){
               if(p.action==='publish')release.active=true
@@ -81,6 +86,19 @@ jobs:
           await server.listen()
           const browser=await chromium.launch({channel:'chrome'})
           try {
+            const fresh=await browser.newPage({viewport:{width:1440,height:900}})
+            const failures=[]
+            fresh.on('pageerror',e=>failures.push(e.message))
+            fresh.setDefaultTimeout(9000)
+            await fresh.goto(server.resolvedUrls.local[0]+'#reset')
+            await fresh.getByText('이번 주 러닝',{exact:true}).waitFor()
+            await fresh.getByRole('button',{name:'러닝 트레이닝',exact:true}).click()
+            await fresh.locator('.calendar-month-card').waitFor()
+            await fresh.setViewportSize({width:360,height:780})
+            await fresh.getByRole('button',{name:'마이',exact:true}).click()
+            await fresh.getByText('동의 필요',{exact:true}).waitFor()
+            assert.deepEqual(failures,[])
+            await fresh.close()
             const page=await browser.newPage({viewport:{width:360,height:780}})
             page.setDefaultTimeout(9000)
             page.on('pageerror',e=>console.log(e.stack))
