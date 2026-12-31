@@ -177,6 +177,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const plans=assigned27(data,(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN'),intensity)
  const active=memberAt(data,week),inSeason=week>=start27&&week<=end27
  const current=plans.filter(x=>x.season&&x.date>=week&&x.date<=shift(week,6))
+ const firstDay=data.early27?'2026-12-31':start27
  const workout=current.find(x=>x.date===day)
  const type27=current.find(x=>x.date===day&&!active?.rpe_only&&week!=='2027-05-10'&&x.sessionType!=='적응')?.sessionType
  const auto=current.length?{meters:0,runs:current.filter(x=>!x.optional).length,task:title27(index27(week))+' · '+fmt(current.reduce((s,x)=>s+(x.optional?0:x.duration),0))+(current.some(x=>x.optional)?' + 선택 조깅':''),feedback:manual?.feedback}:null
@@ -231,17 +232,17 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
 {goal?.task&&<p>{goal.task}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
-{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&today>=start27?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
- {mine&&workout&&today<start27&&<p className="logHint">1월 4일 시즌 시작 후 완료할 수 있어요.</p>}
- {mine&&((workout&&today>=start27)||(day<=today&&!current.length&&(assigned||plans.some(x=>x.date===day))))&&(
+{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&today>=firstDay?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
+ {mine&&workout&&today<firstDay&&<p className="logHint">1월 4일 시즌 시작 후 완료할 수 있어요.</p>}
+ {mine&&((workout&&today>=firstDay)||(day<=today&&!current.length&&(assigned||plans.some(x=>x.date===day))))&&(
  !consent?<button ref={activity} className="nrPrimary" onClick={()=>{go('설정');window.scrollTo(0,0)}}>활동 기록 동의하기</button>:
  workout?done?<><p className="done27">✓ 운동 완료 · RPE {done.rpe}</p>{done.day!==day&&<p className="logHint">실제 운동일 {done.day}</p>}</>:
  !rating?<button type="button" className="nrPrimary" onClick={()=>{setPerformed(watch?.day||today);rate(true)}}>운동 완료</button>:
  <div className="quick27">
- <label className="performed27">운동일<input type="date" value={performed} min={start27} max={today} onChange={e=>setPerformed(e.target.value)}/></label>
+ <label className="performed27">운동일<input type="date" value={performed} min={firstDay} max={today} onChange={e=>setPerformed(e.target.value)}/></label>
  <strong>마지막 메인 구간은 얼마나 힘들었나요?</strong>
  <p>RPE 선택 시 바로 저장됩니다.</p>
- <div>{Array.from({length:10},(_,i)=><button type="button" key={i} aria-label={'RPE '+(i+1)} disabled={!performed||performed<start27||performed>today} onClick={()=>request({...completion27(workout,i+1),actual27:performed})}>{i+1}</button>)}</div>
+ <div>{Array.from({length:10},(_,i)=><button type="button" key={i} aria-label={'RPE '+(i+1)} disabled={!performed||performed<firstDay||performed>today} onClick={()=>request({...completion27(workout,i+1),actual27:performed})}>{i+1}</button>)}</div>
  <small>1 매우 쉬움 · 10 최대 노력</small>
  <p>{watch?'워치 실측':'프로그램 예상'} {km(watch?.meters||completion27(workout,1).meters)} km</p>
  <button type="button" onClick={()=>rate(false)}>취소</button></div>:
