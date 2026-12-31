@@ -1,3 +1,4 @@
+import {SeasonApply} from './Season27.jsx'
 import { lazy, Suspense, useEffect, useState } from "react";
 import ProfileDialog from "./ProfileDialog.jsx";
 import NTACLogo from "./NTACLogo.jsx";
@@ -278,6 +279,7 @@ export default function EntryGate() {
             ))}
           </nav>
         )}
+        {profile.role!=='owner' && mode!=='management' && (ptMember?.active||groupContext?.member?.active||profile.ntac_enabled)&&<SeasonApply key={profile.id}/>}
         {groupError && (
           <p role="alert" className="error-banner">
             {groupError}{" "}
