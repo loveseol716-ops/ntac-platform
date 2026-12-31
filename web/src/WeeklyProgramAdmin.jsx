@@ -384,7 +384,7 @@ export default function WeeklyProgramAdmin() {
       <RaceSettings/>
       <SeasonDesk onWeeks={(rows,focus)=>{
         setRules(rows)
-        if(focus){setManual(false);setDay(focus);setLevel(3);setFreq(4)}
+        if(focus){setError("");setMessage("");setManual(false);setDay(focus);setLevel(3);setFreq(4)}
       }}/>
       {approved&&<div className="weekMode27">
         <button aria-pressed={!manual} onClick={()=>setManual(false)}>인천 HYROX · 공개</button>
