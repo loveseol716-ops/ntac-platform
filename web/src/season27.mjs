@@ -86,6 +86,14 @@ export function tier(p){
  return {rank,l:Math.min(rank,p.c_ok?4:3)}
 }
 export const title27=i=>i===18?'W19 · RACE':w(i)+' · '+phase(i)+' · '+rows[i][0]
+// Display guidance only. Keep the unrounded model estimate for future calculations.
+export function band27(pace,effort){
+ if(!pace)return null
+ const width=effort<=4?10:5
+ const fast=Math.max(120,sec(pace)-width),slow=sec(pace)+width
+ const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+ return {pace:clock(fast)+'–'+clock(slow),speed:(3600/slow).toFixed(1)+'–'+(3600/fast).toFixed(1)}
+}
 export function sessions27(i,p,config={},race,entries=[]){
  if(!p||i<0||i>18||config.active===false)return []
  const l=p.preview??tier(p).l,k=Math.max(0,l),start=weekDay(i),novice=l<=0||!p.experienced||p.rpe_only
@@ -106,7 +114,7 @@ export function sessions27(i,p,config={},race,entries=[]){
      const ref=tt&&l>=0&&i!==18?tt*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]:null
      const pace=est?Math.round(est.avg):ref?Math.round(ref):null
      const source=est?(est.n<4?'임시':'추천'):ref?'TT 참고':''
-     steps.push({section,phase,time,effort,round,pace,source,target:'RPE '+effort,
+     steps.push({section,phase,time,effort,round,pace,band:band27(pace,effort),source,target:'RPE '+effort,
        message:effort<=2?'Walk or jog easily':effort<=4?'Keep a conversational pace':'Stay smooth and controlled'})
    }
    const warm=easy?Math.min(300,Math.floor(total/20)*5):wu*60
@@ -123,21 +131,28 @@ export function sessions27(i,p,config={},race,entries=[]){
    const hard=steps.filter(x=>x.section==='Main'&&x.phase!=='Recovery')
    const min=Math.min(...hard.map(x=>x.effort)),max=Math.max(...hard.map(x=>x.effort))
    const first=hard[0]
-   const format=x=>short(x.time)+' '+x.phase+' · '+x.target+(x.pace?' · '+show(x.pace)+'/km · '+(3600/x.pace).toFixed(1)+' km/h':'')
+   const keyPoint=i===18?'짧고 편하게 마치세요. 다리가 무거우면 쉬어도 좋아요.':
+     l<0||p.rpe_only?'걷기와 조깅을 번갈아 하세요. 숨이 차면 걷는 시간을 늘려요.':
+     type==='THRESHOLD'?'첫 반복은 여유 있게 시작하고, 마지막까지 같은 페이스를 유지하세요.':
+     type==='FARTLEK'?'빠른 구간은 부드럽게 가속하고, 회복 구간에서 호흡을 가다듬으세요.':
+     title==='Long Zone 2'?'후반에도 대화할 수 있게 초반은 범위의 느린 쪽에서 시작하세요.':
+     '문장으로 대화할 수 있는 속도를 유지하세요. 숨이 차면 속도를 낮춰요.'
    const sections=['Warm-Up','Main','Cool Down'].map(section=>{
      const group=steps.filter(x=>x.section===section)
-     const items=group.map(format)
-     if(section==='Main'&&work.length>1&&hard.every(x=>format(x)===format(first))){
-       const recovery=group.filter(x=>x.phase==='Recovery')
-       if(recovery.length&&recovery.every(x=>format(x)===format(recovery[0])))return {title:section,items:[hard.length+' × '+format(first),format(recovery[0])+(recovery.length<hard.length?' between reps':' after each rep')]}
-     }
-     return {title:section,items}
+     const recovery=group.filter(x=>x.phase==='Recovery')
+     const same=list=>list.every(x=>x.time===list[0].time&&x.effort===list[0].effort)
+     const compact=section==='Main'&&hard.length>1&&recovery.length&&same(hard)&&same(recovery)
+     const rows=(compact?[first,recovery[0]]:group).map(x=>({
+       ...x,interval:(compact?(x.phase==='Recovery'?recovery.length:hard.length)+' × ':'')+short(x.time)
+     }))
+     const items=rows.map(x=>x.interval+' '+x.phase+' · '+x.target+(x.band?' · '+x.band.pace+'/km · '+x.band.speed+' km/h':''))
+     return {title:section,items,rows}
    })
    const id='ic27-'+date
-   const target=short(duration)+' · RPE '+min+(max!==min?'–'+max:'')+(first.pace?' · '+first.source+' '+show(first.pace)+'/km':'')
+   const target=short(duration)+' · RPE '+min+(max!==min?'–'+max:'')+(first.pace?' · '+first.source+' '+first.band.pace+'/km':'')
    return {category:'RUN',date,title,sessionType:type,target,eventId:id,sessionId:id,season:true,optional,duration,
-     sections,canPush,level:l,intensity:Math.min(canPush?1:0,change),adjustable:l>=0&&i!==18,
-     trainer:{key:id,title,buttonSubtitle:short(duration)+' · '+(l<0?'Run / Walk':names[l]),description:'Warm-Up → Main → Cool Down',
+     keyPoint,summary:short(duration)+' · RPE '+min+(max!==min?'–'+max:''),sections,canPush,level:l,intensity:Math.min(canPush?1:0,change),adjustable:l>=0&&i!==18,
+     trainer:{key:id,title,buttonSubtitle:short(duration)+' · '+(l<0?'Run / Walk':names[l]),description:keyPoint,
        targetRpeMin:min,targetRpeMax:max,steps,base:tt,season:true}}
  }
  if(i===18){

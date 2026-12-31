@@ -70,7 +70,7 @@ jobs:
           const root=createRoot(document.getElementById('root'))
           const profile={id:'me',full_name:'검증',ntac_enabled:true}
           if(location.search==='?planner')root.render(<div className="member-shell wide-shell"><div className="manage"><WeeklyProgramAdmin/></div></div>)
-          else if(location.search==='?season')root.render(<RunPreview initial="season"/>)
+          else if(location.search.startsWith('?season'))root.render(<RunPreview initial="season"/>)
           else if(location.search) root.render(<RunPreview initial="stats"/>);else root.render(<div className="member-shell member-wide"><button onClick={()=>root.render(<div className="member-shell"><RunningHub profile={profile} mode="coach"/></div>)}>코치 테스트</button><App profile={profile}/></div>)
           EOF
           node --input-type=module <<'EOF'
@@ -290,7 +290,7 @@ jobs:
             await click('활동 저장')
             await page.getByText(/기록을 저장했습니다/).first().waitFor()
             await page.getByRole('button',{name:/1월 8일 .*러닝 일정/}).click()
-            await page.getByText(/임시 .*km/).first().waitFor()
+            await page.getByText(/임시 · 컨디션/).waitFor()
             await page.getByRole('button',{name:/1월 4일 .*러닝 일정/}).click()
             await check()
             await page.locator('details.season27 summary').click()
@@ -320,6 +320,22 @@ jobs:
             await page.getByRole('link',{name:'홈',exact:true}).click()
             await page.getByText(/W01 · BASE/).waitFor()
             await check()
+            await page.goto(server.resolvedUrls.local[0]+'?season&example=week1')
+            await page.getByText('KEY POINT',{exact:true}).waitFor()
+            await page.getByText('5:05–5:25 /km',{exact:true}).waitFor()
+            for(const width of [320,390,430]){
+              await page.setViewportSize({width,height:840})
+              await check()
+              assert.ok(await page.locator('.band27 span').evaluateAll(ns=>ns.length===6&&ns.every(n=>n.getBoundingClientRect().right<=n.closest('.runSlot').getBoundingClientRect().right+1)))
+            }
+            await page.getByRole('button',{name:/1월 5일 .*러닝 일정/}).click()
+            await click('강하게')
+            await page.getByText('4:20–4:30 /km',{exact:true}).waitFor()
+            await click('런트레이너 시작')
+            await page.getByText('4:20–4:30 /km',{exact:true}).waitFor()
+            await click('훈련 시작')
+            await click('다음')
+            await page.getByText('4:20–4:30 /km',{exact:true}).waitFor()
             console.log('PASS: mobile enrollment, logging, periods, leaderboard and coach feedback')
           } finally {await browser.close();await server.close()}
           EOF
