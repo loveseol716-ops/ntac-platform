@@ -598,7 +598,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
       )}
       {tab === "programs" && admin && <SeasonDesk onChange={()=>setVersion(v=>v+1)}/>}
       {tab === "programs" && admin && (
-        <details className="ns"><summary>일반 주간 편집기 · 시즌 외 수업</summary>
+        <details className="ns nt-other"><summary>시즌 외 수업 만들기 · 시간표 관리</summary><p>특강이나 별도 주간 수업을 등록할 때 사용하세요. 시즌 01 수업과 TV 설정은 위에서 편집하세요.</p>
         <WeeklyPrograms
           day={day}
           onDay={setDay}

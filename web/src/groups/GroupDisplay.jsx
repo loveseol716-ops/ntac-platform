@@ -104,7 +104,7 @@ export default function GroupDisplay({ token }) {
     const {pin,anchor,rows:members,at,name,type}=data.s1;
     const sweat=type?.endsWith("_sweat");
     const minutes=(now-Date.parse(anchor||c.starts_at))/60000;
-    const block=pin && pin!=="auto"?pin:type==="bomb_sweat"&&at[0]===8?"ALL":minutes>=at[2]?"C":minutes>=at[1]?"B":"A";
+    const block=pin && pin!=="auto"?pin:type==="bomb_sweat"&&at[0]===8&&name?.includes("E08")?"ALL":minutes>=at[2]?"C":minutes>=at[1]?"B":"A";
     return <main style={{background:"#062f28",color:"#fff",padding:"3vh 3vw",height:"100dvh",boxSizing:"border-box"}}>
       <div style={{fontSize:"2.4vw",fontWeight:700,color:"#c4ff92"}}>{block} · {name}　{pin&&pin!=="auto"?"MANUAL":"AUTO"}　{sweat?"PERSONAL TARGETS":block==="A"?"MAIN LOAD ON TV1":block==="B"?"ACCESSORY":"GAME"}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gridTemplateRows:"repeat(3,1fr)",gap:"1.4vh",height:"82vh",marginTop:"2vh"}}>
@@ -112,11 +112,11 @@ export default function GroupDisplay({ token }) {
         {members.slice(0,6).map((r,j)=>{
           const chosen=r.skills.filter(s=>block==="ALL" || s.block===block);
           const preview=r.skills.filter(s=>s.block==="B");
-          const next=block==="A" && preview.length && (!sweat||!chosen.length)?[...chosen,...preview]:chosen.length?chosen:r.skills.filter(s=>s.block==="C");
+          const next=block==="A" && preview.length && (!sweat||!chosen.length)?[...chosen,...preview]:chosen;
           const start=(Math.floor(now/8000)%Math.max(1,Math.ceil(next.length/3)))*3;
           return <section key={j} style={{background:"#11473d",padding:"1.5vh 1.5vw",borderRadius:"1vw",overflow:"hidden"}}>
             <div style={{fontSize:"3.7vh",fontWeight:800,color:"#c4ff92",whiteSpace:"nowrap",textOverflow:"ellipsis",overflow:"hidden"}}>{r.name}</div>
-            {next.slice(start,start+3).map((s,k)=><div key={k} style={{display:"flex",justifyContent:"space-between",gap:"1vw",fontSize:"min(2.9vh,1.62vw)",lineHeight:1.6}}><span>{s.block!==block?s.block+" · ":""}{tvLabels[s.label]||s.label}</span><b style={{textAlign:"right"}}>{tvValues[s.value]||s.value.replace("남/여","M/F")}</b></div>)}
+            {!next.length&&<div>이 블록은 개별 안내 없음</div>}{next.slice(start,start+3).map((s,k)=><div key={k} style={{display:"flex",justifyContent:"space-between",gap:"1vw",fontSize:"min(2.9vh,1.62vw)",lineHeight:1.6}}><span>{s.block!==block?s.block+" · ":""}{tvLabels[s.label]||s.label}</span><b style={{textAlign:"right"}}>{tvValues[s.value]||s.value.replace("남/여","M/F")}</b></div>)}
           </section>
         })}
       </div>
@@ -208,9 +208,7 @@ export default function GroupDisplay({ token }) {
                           {m.sets.map((s, i) => (
                             <span key={i}>
                               <small>{i + 1}세트</small>
-                              {p.recommendations?.[m.id]?.sets?.[i]?.weight ??
-                                "확인"}
-                              <small>{m.unit}</small>
+                              {p.recommendations?.[m.id]?.sets?.[i]?.weight != null ? <>{p.recommendations[m.id].sets[i].weight}<small>{m.unit}</small></> : <small>코치 확인</small>}
                             </span>
                           ))}
                         </span>
