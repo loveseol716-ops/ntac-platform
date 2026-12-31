@@ -50,3 +50,12 @@ for(const [n,label] of [[1,'임시'],[4,'추천'],[8,'최근 기록 기반']]){
 const next=sessions27(1,{...member,tt:null},{},null,[sample])
 assert.match(next[0].target,/임시/)
 assert.doesNotMatch(next[1].target,/km/)
+
+import {ttMeters} from '../web/src/season27.mjs'
+assert.equal(ttMeters('5:00'),6000)
+for(const p of ['5:60','13','0:00','2:18','15:01'])assert.equal(ttMeters(p),null)
+const quick={freq:2,tt:6000,days:0,mins:0,longest:0}
+assert.equal(tier(quick).l,1)
+assert.match(sessions27(0,quick)[0].target,/TT 참고/)
+assert.match(sessions27(1,quick,{},null,[sample])[0].target,/임시/)
+assert.equal(sessions27(0,quick,{active:false}).length,0)
