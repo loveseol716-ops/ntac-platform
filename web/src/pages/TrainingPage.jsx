@@ -2,6 +2,12 @@ import {names} from '../season27.mjs'
 import {shift,km,pace,period} from '../runMetrics.mjs'
 import {getRunTrainerProgram} from '../runTrainer/runTrainerPrograms.js'
 
+function Interval({row:r}){
+ return <div className={'interval27'+(r.phase==='Recovery'?' rest27':'')}>
+   <div><strong>{r.phase}</strong><span>{r.interval}</span><small>{r.target}</small></div>
+   {r.band&&<div className="band27"><span>{r.band.pace} <small>/km</small></span><span>{r.band.speed} <small>km/h</small></span></div>}
+ </div>
+}
 const weekdays=['월','화','수','목','금','토','일']
 export default function TrainingPage({day,today,entries,plans,select,start,setIntensity,limit,children}){
   const {start:first,end:last}=period(day,day,'월')
@@ -50,10 +56,11 @@ export default function TrainingPage({day,today,entries,plans,select,start,setIn
          {[-1,0,...(x.canPush?[1]:[])].map(v=><button key={v} type="button" aria-pressed={v===x.intensity} onClick={()=>setIntensity(day,v)}>{['가볍게','기본','강하게'][v+1]}</button>)}</div>}
          <aside className="point27"><b>KEY POINT</b><span>{x.keyPoint}</span></aside>
          </>:<p>{x.description||x.subtitle} {x.target}</p>}
-        {(x.sections||[]).map((s,i)=><div className="runPhase" key={i}><b>{s.title}</b>{s.rows?s.rows.map((r,j)=><div className="interval27" key={j}>
-            <div><strong>{r.phase}</strong><span>{r.interval}</span><small>RPE {r.effort}</small></div>
-            {r.band&&<div className="band27"><span>{r.band.pace} <small>/km</small></span><span>{r.band.speed} <small>km/h</small></span></div>}
-          </div>):(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
+        {(x.sections||[]).map((s,i)=><div className="runPhase" key={i}><b>{s.title}</b>{s.label&&<span className="roundCount27">{s.label}</span>}
+          {s.rounds?.length?<>{s.rounds.map(g=><div key={g.num} className="roundPair27">
+            {!s.compact&&<small>ROUND {g.num}</small>}
+            {g.rows.map(r=><Interval key={r.phase} row={r}/>)}
+          </div>)}{s.note&&<div className="roundNote27">{s.note}</div>}</>:s.rows?s.rows.map((r,j)=><Interval row={r} key={j}/>):(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
         {x.season&&x.trainer.steps[1].source&&<small className="source27">{x.trainer.steps[1].source} · 컨디션에 맞춰 범위 안에서 조절하세요.</small>}
         {getRunTrainerProgram(x.runTrainerKey,x)&&<button className="nrPrimary" type="button" onClick={()=>start({...x,id:x.sessionId})}>런트레이너 시작</button>}
      </article>)}
