@@ -74,8 +74,19 @@ export function estimate27(entries,type,date,effort,work=false){
  return {n,avg,label:(n<4?'임시 ':n<8?'추천 ':'최근 기록 기반 ')+show(sec(avg-width))+'–'+show(sec(avg+width))+' /km'}
 }
 
+export function ttMeters(value){
+ if(!/^(?:0?[2-9]|1[0-4]):[0-5][0-9]$|^15:00$/.test(value))return null
+ const [m,s]=value.split(':').map(Number)
+ const meters=Math.round(1800000/(m*60+s))
+ return meters<=13000?meters:null
+}
+function ttCue(tt,e){
+ const pct=[0,0,0,1.24,1.17,1.12,1.07,1.03,1][e]
+ const p=1800000/tt*pct
+ return 'TT 참고 '+show(sec(p*.97))+'–'+show(sec(p*1.04))+' /km'
+}
 export function tier(p){
- const initial=level(p.freq,p.mins,p.longest,p.days)
+ const initial=p.tt&&p.days===0?1:level(p.freq,p.mins,p.longest,p.days)
  const rank=p.rpe_only?Math.min(initial,0):initial
  return {rank,l:Math.min(rank,p.c_ok?4:3)}
 }
@@ -100,7 +111,7 @@ export function sessions27(i,p,config={},race,entries=[]){
    const cue=(effort,s=999)=>{
      const e=Math.max(3,effort+(config.effort||0))
      const pace=!p.rpe_only&&s>45&&estimate27(entries,type,date,e,j===1||j===2)
-     return 'RPE '+e+(pace?' · '+pace.label:'')
+     return 'RPE '+e+(pace?' · '+pace.label:p.tt&&!p.rpe_only&&s>45?' · '+ttCue(p.tt,e):'')
    }
    const reference=effort=>{
      const est=estimate27(entries,type,date,Math.max(3,effort+(config.effort||0)))
