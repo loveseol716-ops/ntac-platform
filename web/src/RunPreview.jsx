@@ -1,3 +1,4 @@
+import RunTrainerPage from './runTrainer/RunTrainerPage.jsx'
 import {useState} from 'react'
 import RunningHub from './RunningHub.jsx'
 import './App.css'
@@ -55,9 +56,11 @@ export default function RunPreview({initial}){
  const season=initial==="season"
  const [demo]=useState(()=>createDemo(season))
  const [view,setView]=useState(season?"training":initial)
+ const [session,play]=useState(null)
  const [hint,setHint]=useState('')
  const [initialDay,setDay]=useState(null)
  const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");window.history.replaceState(null,"","?runDemo="+(season?"season":id));window.scrollTo(0,0)}
+ if(session)return <RunTrainerPage demo member={member} session={session} onClose={()=>play(null)}/>
  const links=[['home','홈'],['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
  return <div className="member-shell runSample">
   <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season?(learned?"2027.02.01":"2027.01.04"):"2026.12.30"}</div>
@@ -65,7 +68,7 @@ export default function RunPreview({initial}){
     onClick={e=>{e.preventDefault();navigate(id)}}>{label}</a>)}</nav>
   <div className={view==='coach'?'manage':'app ntac-run-app'}>
    {hint&&<p role="status">{hint}</p>}
-   <RunningHub key={view} mode={view} profile={view==='coach'?coach:member} sample={demo} navigate={navigate} initialDay={initialDay} start={()=>{setHint('런트레이너 실행은 실제 회원 화면에서 가능합니다.');window.scrollTo(0,0)}}/>
+   <RunningHub key={view} mode={view} profile={view==='coach'?coach:member} sample={demo} navigate={navigate} initialDay={initialDay} start={x=>{if(x.season){setDay(x.date);play(x);window.scrollTo(0,0);return}setHint('런트레이너 실행은 실제 회원 화면에서 가능합니다.');window.scrollTo(0,0)}}/>
   </div>
   <p className="sampleTag">이 화면에서 수정한 내용은 새로고침하면 초기화됩니다. 실제 계정에 저장되지 않습니다.</p>
  </div>
