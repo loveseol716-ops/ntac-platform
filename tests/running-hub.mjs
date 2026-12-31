@@ -16,9 +16,12 @@ assert.equal(pace({meters:0}),'—')
 console.log('11 running metrics checks passed')
 import {tier,sessions27,assigned27,weekDay} from '../web/src/season27.mjs'
 const member={effective:weekDay(0),mins:160,longest:55,days:16,experienced:true,tt:6000,freq:4}
-assert.equal(tier(member).l,3)
-assert.equal(tier({...member,mins:300,longest:95}).l,3)
-assert.equal(tier({...member,mins:300,longest:95,c_ok:true}).l,4)
+import '../web/src/season27-tier.test.mjs'
+assert.equal(tier(member).l,2)
+assert.equal(tier({...member,mins:300,longest:95,c_ok:true}).l,2)
+assert.equal(tier({...member,tt:null}).l,3)
+assert.equal(tier({...member,tt:null,mins:300,longest:95}).l,3)
+assert.equal(tier({...member,tt:null,mins:300,longest:95,c_ok:true}).l,4)
 for(let i=0;i<18;i++)for(let preview=0;preview<5;preview++)for(const freq of [2,3,4]){
  const list=sessions27(i,{...member,preview,freq})
  assert.equal(list.length,freq)
@@ -55,7 +58,7 @@ import {ttMeters} from '../web/src/season27.mjs'
 assert.equal(ttMeters('5:00'),6000)
 for(const p of ['5:60','13','0:00','2:18','15:01'])assert.equal(ttMeters(p),null)
 const quick={freq:2,tt:6000,days:0,mins:0,longest:0}
-assert.equal(tier(quick).l,1)
+assert.equal(tier(quick).l,2)
 assert.match(sessions27(0,quick)[0].target,/TT 참고/)
 assert.match(sessions27(1,quick,{},null,[sample])[0].target,/임시/)
 assert.equal(sessions27(0,quick,{active:false}).length,0)
