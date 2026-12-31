@@ -104,7 +104,7 @@ function PrescriptionEditor({edit,change}){
 
 const questions=[
  ["strength","바벨 운동을 할 때 어느 정도 도움이 필요한가요?",["기본 자세부터 배우고 있어요","코치가 중량을 정해 주면 자세를 유지해요","목표 횟수와 RIR에 맞춰 직접 중량을 조절해요"]],
- ["gym","반복해도 자세가 유지되는 당기기 동작은 무엇인가요?",["링 로우나 기초 동작","밴드 보조 풀업","반동 없는 풀업"]],
+ ["gym","맨몸 운동을 반복할 때 보통 어느 정도 보조가 필요한가요?",["높이를 낮추거나 지지대가 필요해요","밴드나 부분 동작으로 반복해요","보조 없이 전체 범위로 반복해요"]],
  ["ref","TV에 어떤 중량을 표시할까요?",["남·여 모두","남성 기준","여성 기준"]]
 ];
 export function LevelSettings({labels=[],onSave}){
@@ -113,7 +113,12 @@ export function LevelSettings({labels=[],onSave}){
  async function save(){
   lock(true);try{set(await get("profile",{settings:p}));await onSave?.();say("저장했습니다.")}catch(e){say(e.message)}finally{lock(false)}
  }
- const keys=[...new Set([...labels,...Object.keys(p?.overrides||{})])];
+ const skills=[
+ ["당기기","당기기 동작은 어디까지 반복할 수 있나요?",["링 로우","밴드 풀업","반동 없는 풀업 이상"]],
+ ["월워크","월워크는 어디까지 올라갔다가 내려올 수 있나요?",["박스에 발 올리기","벽 중간까지","벽 가까이 끝까지"]],
+ ["머슬업","머슬업 수업에서 반복할 수 있는 동작은 무엇인가요?",["링 로우","풀업","바 머슬업"]]
+ ];
+ const keys=[...new Set([...labels,...Object.keys(p?.overrides||{})])].filter(k=>!skills.some(([name])=>name===k));
  return <details className="ns nt-level"><summary>내 수업 난이도 {p&&" · 근력 L"+p.strength+" / 짐네스틱 L"+p.gym}</summary>
  <small>평소 컨디션을 기준으로 골라 주세요. 메인 바벨 중량은 개인 운동 기록으로 계산합니다.</small>
  {p&&<fieldset disabled={busy}>{questions.map(([key,title,choices])=><div className="nt-q" key={key}><b>{title}</b><div>{choices.map((answer,i)=>{
@@ -121,6 +126,11 @@ export function LevelSettings({labels=[],onSave}){
  return <button type="button" key={answer} aria-pressed={p[key]===value} onClick={()=>{set({...p,[key]:value});say("")}}>{key!=="ref"&&<span>L{i+1}　</span>}{answer}</button>
  })}</div></div>)}
  <small>수업에서 ‘기초’를 고르면 한 단계 낮춰요. ‘도전’을 골라도 기술 레벨은 유지해요.</small>
+ <details><summary>당기기 · 월워크 · 머슬업 따로 설정</summary>
+ <small>잘하는 동작과 연습 중인 동작을 따로 선택하세요. 같은 이름의 TV 항목에만 적용돼요.</small>
+ {skills.map(([key,title,answers])=><div key={key} className="nt-q"><b>{title}</b><div>{answers.map((answer,i)=><button key={answer} type="button" aria-pressed={Number(p.overrides?.[key])===i+1} onClick={()=>{set({...p,overrides:{...p.overrides,[key]:i+1}});say("")}}>{answer}</button>)}</div>
+ {p.overrides?.[key]?<button type="button" onClick={()=>{const overrides={...p.overrides};delete overrides[key];set({...p,overrides});say("")}}>기본 레벨로 되돌리기</button>:<small>기본 L{p.gym} 적용 중</small>}</div>)}
+ </details>
  {keys.length>0&&<details><summary>동작별로 다르게 설정하기 · 같은 이름의 수업 항목에 적용</summary><div className="ns-flex">{keys.map(k=><label key={k}>{k} <select value={p.overrides[k]||0} onChange={e=>{const overrides={...p.overrides};if(+e.target.value)overrides[k]=+e.target.value;else delete overrides[k];set({...p,overrides});say("")}}>{[0,1,2,3].map(v=><option key={v} value={v}>{v?"L"+v:"기본"}</option>)}</select></label>)}</div></details>}
  <button className="nt-save" type="button" onClick={save}>내 기준 저장</button></fieldset>}{msg&&<p role="status">{msg}</p>}</details>
 }
