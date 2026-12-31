@@ -145,8 +145,8 @@ function RaceCard({day,sample}){
 }
 
 export default function RunningHome({sample,day,wk,goal,pct,plans,list,navigate}){
- const next=plans.filter(x=>x.date>=day).sort((a,b)=>a.date.localeCompare(b.date))
- const logged=list.filter(x=>x.day===day).length
+ const next=plans.filter(x=>x.date>=day&&(!x.season||!list.some(e=>(e.scheduled27||e.day)===x.date&&e.rpe&&(e.source27||e.session27)))).sort((a,b)=>a.date.localeCompare(b.date))
+ const logged=list.filter(x=>!x.source27&&!x.session27&&x.day===day).length
  const upcoming=next.filter(x=>x.date===day)[logged]||next.find(x=>x.date>day)
  return <div className="nr nr-home"><div className="runOverview">
   <RaceCard sample={sample} day={day}/>
