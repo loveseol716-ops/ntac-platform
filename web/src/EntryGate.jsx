@@ -112,7 +112,7 @@ export default function EntryGate() {
           ge ? "그룹수업 정보를 불러오지 못했어요. 새로고침해 주세요." : "",
         );
         const views = availableViews(p, m, group, reviewer);
-        const preferred = new URLSearchParams(location.search).has("class")
+        const preferred = new URLSearchParams(location.search).has("garmin") ? "ntac" : new URLSearchParams(location.search).has("class")
           ? "group"
           : localStorage.getItem(`ntac-service:${p.id}`);
         setMode((current) =>
