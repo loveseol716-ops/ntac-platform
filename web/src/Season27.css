@@ -98,7 +98,7 @@
 .member-shell .runCalendar .roundCount27{float:right;font-size:14px;color:var(--ntac-green-text);font-weight:700}
 .member-shell .runCalendar .roundPair27{margin:10px 0;padding:10px 0 2px;border-top:1px solid var(--ntac-line)}
 .member-shell .runCalendar .roundPair27:first-of-type{border:0;padding-top:0}
-.member-shell .runCalendar .roundPair27 .rest27{position:relative;background:#102d41;padding:10px;border-radius:10px;margin-top:18px;color:#d0eaff}
-.member-shell .runCalendar .roundPair27 .rest27:before{content:"↓";position:absolute;top:-18px;left:8px;color:#97d5ff}
+.member-shell .runCalendar .roundPair27 .rest27{position:relative;background:#102d41;padding:10px;border-radius:10px;margin-top:32px;color:#d0eaff}
+.member-shell .runCalendar .roundPair27 .rest27:before{content:"";position:absolute;left:50%;top:-16px;width:10px;height:10px;box-sizing:border-box;border-right:2px solid #97d5ff;border-bottom:2px solid #97d5ff;transform:translate(-50%,-70%) rotate(45deg)}
 .member-shell .runCalendar .roundPair27 .rest27 .band27 span{color:#a5dbff}
 .member-shell .runCalendar .roundNote27{color:var(--ntac-muted);font-size:13px;line-height:1.55;word-break:keep-all}
