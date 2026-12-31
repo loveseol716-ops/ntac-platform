@@ -1,3 +1,4 @@
+import GarminLink from './GarminLink.jsx'
 import {Join27} from './Season27.jsx'
 import {completion27,assigned27,memberAt,tier,title27,index27,start27,end27,fmt,names} from './season27.mjs'
 import {useState,useEffect,useRef} from 'react'
@@ -210,6 +211,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <fieldset disabled={busy}>
 <div className="nrRow"><h2>{({training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',board:'리더보드',settings:'러닝 설정'})[mode]}</h2>
 {!home&&!training&&mode!=='settings'&&<button className="nrToday" onClick={()=>change(who,'')}>오늘로</button>}</div>
+ {mode==="settings"&&mine&&!sample&&<GarminLink consent={consent}/>}
  {staff&&coach&&<label>회원 선택
  <select value={who} onChange={e=>change(e.target.value,day)}>
  {!sample&&<option value={profile.id}>내 계정</option>}

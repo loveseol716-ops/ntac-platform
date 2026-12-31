@@ -64,7 +64,7 @@ function loadMemberSettings(profile) {
   }
 }
 function MyPage({ member, settings, profile }) {
-  const [section, setSection] = useState('overview')
+  const [section, setSection] = useState(()=>new URLSearchParams(location.search).has('garmin')?'sharing':'overview')
   return <section className="sub-page simple-my">
     <div className="page-heading"><h2>나의 기록</h2><span>{member.name}님의 훈련과 계정 설정</span></div>
     <nav className="sub-tabs" aria-label="나의 기록 메뉴">{[['overview','요약'],['records','체성분'],['sharing','러닝 설정'],['settings','계정 설정']].map(([id,label])=><button key={id} className={section===id?'selected':''} onClick={()=>setSection(id)}>{label}</button>)}</nav>
@@ -78,7 +78,7 @@ function MyPage({ member, settings, profile }) {
 }
 
 function App({profile}) {
-  const [activeTab,setActiveTab]=useState('home')
+  const [activeTab,setActiveTab]=useState(()=>new URLSearchParams(location.search).has('garmin')?'my':'home')
   const [session,select]=useState(null)
   const [community,show]=useState('board')
   const member=createCurrentMember(profile)
