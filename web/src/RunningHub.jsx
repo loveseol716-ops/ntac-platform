@@ -108,6 +108,7 @@ const number=(f,key)=>Number(f.get(key)||0)
 const meters=f=>Math.round(number(f,'km')*1000)
 
 export default function RunningHub({profile,mode,navigate,start:launch,sample,initialDay}){
+ const [intensity,setIntensity]=useState({})
  const [data,set]=useState(null),[who,target]=useState(sample?.member.id||profile.id),[day,date]=useState(initialDay||'')
  const [unit,periodTab]=useState(sample&&mode==='stats'?'월':'주'),[tab,go]=useState('기록'),[sort,order]=useState('meters')
  const [busy,wait]=useState(false),[error,warn]=useState(''),[msg,say]=useState('')
@@ -123,6 +124,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    const {data:r,error:e}=sample?sample.request(payload,mode):await supabase.rpc('ntac_runs',{payload})
    if(seq!==serial.current)return
    if(e)throw e
+   if(training&&!when&&!body.action&&r.today<start27&&r.seasonEligible&&r.weeks27?.[0]?.active)return request({},id,start27)
    set(r);target(id);date(body.day||when||r.today)
    if(body.action){
     say(({season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
@@ -154,7 +156,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  }
  if(!data)return <div className={`nr nr-${mode}`}><section>{error||'러닝 기록을 불러오는 중…'}{error&&<button onClick={()=>change(profile.id,'')}>내 기록 다시 열기</button>}</section></div>
  const {today,week,goal:manual,visible,staff,consent}=data
- const plans=assigned27(data,(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN'))
+ const plans=assigned27(data,(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN'),intensity)
  const active=memberAt(data,week),inSeason=week>=start27&&week<=end27
  const current=plans.filter(x=>x.season&&x.date>=week&&x.date<=shift(week,6))
  const type27=current.find(x=>x.date===day&&!active?.rpe_only&&week!=='2027-05-10'&&x.sessionType!=='적응')?.sessionType
@@ -168,7 +170,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const maxDay=coach||training?shift(today,360):today
  const move=n=>{const s=period(day,week,unit,n).start;change(who,s)}
  const editingTrainer=edit?.trainer
- if(home)return <RunningHome join={data.seasonEligible&&!data.season27?.length&&today<=end27?(today<start27?'1월 4일 인천 시즌 신청 시작':'인천 시즌 신청하기'):null} day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
+ if(home)return <RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
  const assigned=!!(goal?.meters||goal?.runs||goal?.task?.trim())
  const sessions=(data.trainer||[]).filter(t=>t.day===day)
  const selectDate=value=>{
@@ -197,12 +199,12 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <p>{active.rpe_only?'RPE 기반':'기록 기반 페이스'} · 최근 주 평균 {active.mins}분 · 최장 {active.longest}분</p>
  {tier(active).rank===4&&!mine&&<button onClick={()=>request({action:'season27_c',approve:!active.c_ok})}>{active.c_ok?'B로 변경':'C 확장 승인'}</button>}
  </section>}
- {(training||coach)&&<section className="nrHero"><small>{short(week)} – {short(shift(week,6))}　·　주간 과제</small>
+ {(training||coach)&&!(training&&today<start27&&current.length)&&<section className="nrHero"><small>{short(week)} – {short(shift(week,6))}　·　주간 과제</small>
 {active&&inSeason&&!current.length?<p>이 주차는 공개가 중지되었습니다.</p>:!coach&&!assigned&&!wk.runs?<p>이번 주에 배정된 러닝 과제가 없습니다.</p>:<WeeklyProgress wk={wk} goal={goal} visible={visible} pct={pct}/>}
 {goal?.task&&<p>{goal.task}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
-{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} start={launch}>
+{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={launch}>
  {mine&&day<=today&&(assigned||plans.some(x=>x.date===day))&&(
  !consent?<button className="nrPrimary" onClick={()=>go('설정')}>활동 기록 동의하기</button>:
  <details key={day+version} className="taskActivity" open={!list.some(e=>e.day===day)}>
