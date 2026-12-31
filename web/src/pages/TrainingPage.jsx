@@ -14,7 +14,7 @@ export default function TrainingPage({day,today,entries,plans,select,start,setIn
   const offset=(new Date(first).getUTCDay()+6)%7
   const next=shift(last,1),previous=shift(first,-1)
   const selected=plans.filter(x=>x.date===day)
-  const records=entries.filter(x=>x.day===day)
+  const records=entries.filter(x=>(x.scheduled27||x.day)===day)
   const cells=Math.ceil((offset+Number(last.slice(-2)))/7)*7
   const label=d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일 ('+weekdays[(new Date(d).getUTCDay()+6)%7]+')'
   return <div className="training-calendar-page runCalendar">
@@ -35,7 +35,7 @@ export default function TrainingPage({day,today,entries,plans,select,start,setIn
           const date=shift(first,i-offset)
           if(date<first||date>last)return <div key={date} className="training-calendar-day empty"/>
           const planned=plans.some(x=>x.date===date)
-          const logged=entries.some(x=>x.day===date)
+          const logged=entries.some(x=>(x.scheduled27||x.day)===date)
           return <button key={date} type="button" aria-label={label(date)+(planned?' 러닝 일정':'')+(logged?' 기록 있음':'')}
             className={['training-calendar-day',date===day?'selected':'',date===today?'today':'',planned?'has-event':'',logged?'completed':''].join(' ')}
             aria-pressed={date===day} aria-current={date===today?'date':undefined} disabled={date>limit} onClick={()=>select(date)}>

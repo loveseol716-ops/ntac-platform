@@ -14,7 +14,7 @@ const example=new URLSearchParams(location.search).get('example')
 const cases=[['nott1','1주차 · 시작'],['nott2','2주차 · 기본 기록'],['splits','2주차 · 구간 포함']]
 const noTT=!learned&&cases.some(([id])=>id===example)
 function createDemo(season){
- const today=season?(example==='week1'&&!learned?'2027-01-10':noTT?(example==='nott1'?'2027-01-10':'2027-01-17'):learned?'2027-02-01':'2027-01-04'):baseDay
+ const today=season?(example==='flex'?'2027-01-06':example==='week1'&&!learned?'2027-01-10':noTT?(example==='nott1'?'2027-01-10':'2027-01-17'):learned?'2027-02-01':'2027-01-04'):baseDay
  let season27=null
  const weeks27=Array.from({length:19},(_,i)=>({monday:shift('2027-01-04',i*7),active:true,volume:100,effort:0,cue:''}))
  const entries=[],plans=[],goals={}
@@ -34,7 +34,7 @@ function createDemo(season){
  }
  plans.push({date:'2026-12-31',eventId:'next',category:'RUN',sessionType:'ZONE 2',title:'6 km 회복런',target:'RPE 4'})
  goals['2026-12-28']={meters:24000,runs:4,task:'이지런 2회 · 인터벌 1회 · 회복런 1회',feedback:'이번 주 18 km를 달렸어요. 남은 6 km는 대화할 수 있는 강도로 편하게 마무리해 주세요.'}
- if(season&&!learned&&new URLSearchParams(location.search).get('example')==='week1'){
+ if(season&&!learned&&['week1','flex'].includes(example)){
    season27=[{effective:"2027-01-04",freq:4,mins:170,days:16,longest:60,experienced:true,rpe_only:false,tt:Math.round(1800000/255)}]
  }
  if(season&&noTT){
@@ -57,9 +57,9 @@ function createDemo(season){
    if(season&&p.action==='season27')season27=[{...p,effective:today,c_ok:false}]
    const goal=goals[week]??={meters:22000,runs:3,task:'주 3회 러닝',feedback:''}
    if(p.action==='complete27'){
-     const existing=entries.find(e=>e.day===p.day&&e.source27)
-     if(existing)Object.assign(existing,{rpe:p.rpe,low27:p.low27,high27:p.high27,session27:p.session27})
-     else entries.push({...p,id:'demo-'+p.day})
+     const existing=entries.find(e=>(e.scheduled27||e.day)===p.day&&e.source27)
+     if(existing)Object.assign(existing,{scheduled27:p.day,day:p.actual27||p.day,rpe:p.rpe,low27:p.low27,high27:p.high27,session27:p.session27})
+     else entries.push({...p,scheduled27:p.day,day:p.actual27||p.day,id:'demo-'+p.day})
    }
    if(p.action==='goal') Object.assign(goal,{meters:p.meters,runs:p.runs,task:p.task})
    if(p.action==='note')goal.feedback=p.feedback
@@ -77,12 +77,12 @@ export default function RunPreview({initial}){
  const [view,setView]=useState(season?"training":initial)
  const [session,play]=useState(null)
  const [hint,setHint]=useState('')
- const [initialDay,setDay]=useState(season&&example==='week1'&&!learned?'2027-01-04':season&&noTT?(example==='nott1'?'2027-01-04':'2027-01-11'):null)
+ const [initialDay,setDay]=useState(season&&example==='flex'?'2027-01-08':season&&example==='week1'&&!learned?'2027-01-04':season&&noTT?(example==='nott1'?'2027-01-04':'2027-01-11'):null)
  const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");if(!season||!noTT)window.history.replaceState(null,"","?runDemo="+(season?"season":id));window.scrollTo(0,0)}
  if(session)return <RunTrainerPage demo member={member} session={session} onClose={()=>play(null)}/>
  const links=[['home','홈'],['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
  return <div className="member-shell runSample">
-  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season&&noTT?'TT 없음':season?(learned?"2027.02.01":"2027.01.04"):"2026.12.30"}</div>
+  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season&&example==='flex'?'2027.01.06 · 수요일':season&&noTT?'TT 없음':season?(learned?"2027.02.01":"2027.01.04"):"2026.12.30"}</div>
   {season&&noTT&&<>
    <nav className="sampleNav" aria-label="기록 비교">{cases.map(([id,label])=><a key={id} href={'?runDemo=season&example='+id} aria-current={id===example?'page':undefined}>{label}</a>)}</nav>
    <p className="sampleTag">{example==='nott1'?'첫 훈련은 시간과 RPE를 기준으로 진행합니다.':example==='nott2'?'1주차 거리·시간·RPE 반영 · 1/12, 1/14 메인은 RPE로 진행합니다.':'1주차 Threshold 5:10/km · Fast 4:50/km 추가 반영'}</p>
