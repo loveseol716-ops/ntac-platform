@@ -80,8 +80,15 @@ export function ttMeters(value){
  const meters=Math.round(1800000/(m*60+s))
  return meters<=13000?meters:null
 }
+// TT is stored as metres covered in 30 minutes. Compare whole seconds per km.
+export function ttLevel(meters){
+ if(!Number.isFinite(meters)||meters<1000||meters>13000)return null
+ const pace=Math.round(1800000/meters)
+ return pace<=240?4:pace<=280?3:pace<=330?2:pace<=390?1:0
+}
 export function tier(p){
- const initial=p.tt&&p.days===0?1:level(p.freq,p.mins,p.longest,p.days)
+ const byPace=p.rpe_only?null:ttLevel(p.tt)
+ const initial=byPace??level(p.freq,p.mins,p.longest,p.days)
  const selected=Number.isInteger(p.selected_level)&&p.selected_level>=0&&p.selected_level<=3
  const rank=p.rpe_only?Math.min(initial,0):initial>=0&&selected?p.selected_level:initial
  return {rank,l:Math.min(rank,p.c_ok?4:3)}
@@ -244,15 +251,18 @@ export function sessions27(i,p,config={},race,entries=[]){
    return build(date,'FARTLEK','Fartlek',0,f.map(([s,e])=>[adjust(s),e,novice?4:light(i)||l===1?5:i<4?6:i===16||s>90?7:8]))
  })
 }
-export const memberAt=(data,d)=>data.season27?.filter(p=>p.effective<=d).at(-1)
+export function withProfileTT(p,seconds){
+ if(!p||p.tt||p.rpe_only||!seconds)return p
+ return {...p,tt:Math.round(1800000/seconds)}
+}
+export const memberAt=(data,d)=>withProfileTT(data.season27?.filter(p=>p.effective<=d).at(-1),data.tt27)
 export function assigned27(data,other,intensity={}){
  const preview=!data.season27?.length&&data.seasonEligible&&data.today<start27
  if(!preview&&!data.season27?.length)return other
  const added=(data.weeks27||[]).flatMap(rule=>{
    const p=preview?{freq:4,preview:3,experienced:true}:memberAt(data,rule.monday)
    if(!p||!rule.active)return []
-   const tt=p.tt||(!p.rpe_only&&data.tt27?Math.round(1800000/data.tt27):null)
-   return sessions27(index27(rule.monday),{...p,tt},{...rule,intensity,results:data.results27},data.race27,data.entries)
+   return sessions27(index27(rule.monday),withProfileTT(p,data.tt27),{...rule,intensity,results:data.results27},data.race27,data.entries)
  })
  return [...other.filter(x=>x.date<(preview?start27:data.season27[0].effective)||x.date>end27),...added].sort((a,b)=>a.date.localeCompare(b.date))
 }

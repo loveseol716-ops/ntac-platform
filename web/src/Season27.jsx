@@ -1,7 +1,7 @@
 import {useState,useEffect,useRef} from 'react'
 import {supabase} from './lib/supabase.js'
 import {shift} from './runMetrics.mjs'
-import {ttMeters,tier,names,fmt,title27,index27,sessions27,start27,end27} from './season27.mjs'
+import {ttMeters,withProfileTT,tier,names,fmt,title27,index27,sessions27,start27,end27} from './season27.mjs'
 import './Season27.css'
 
 const savedLabel=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
@@ -24,7 +24,7 @@ function surveyHistory(data){
  return {days,mins,longest}
 }
 export function Join27({data,request}){
- const p=data.season27?.at(-1)
+ const p=withProfileTT(data.season27?.at(-1),data.tt27)
  const history=surveyHistory(data)
  const [auto,setAuto]=useState(!!history&&!data.manualSurvey)
  const [step,go]=useState('freq')
@@ -59,8 +59,9 @@ export function Join27({data,request}){
  const time=days?a.time||0:0
  const longest=days?Math.max(time,a.continuous||0):0
  const manual={days,mins:Math.round((time*(days-1)+longest)/4),longest}
- const input={freq:a.freq,...(useLogs?history:fast?{days:0,mins:0,longest:0}:manual),experienced:!rpe&&experienced,rpe_only:rpe,tt:fast?ttMeters(pace):null}
- const suggested=tier(input).l
+ const input={freq:a.freq,...(useLogs?history:fast?{days:0,mins:0,longest:0}:manual),experienced:!rpe&&experienced,rpe_only:rpe,tt:fast?ttMeters(pace):!rpe&&saved?ttMeters(savedLabel(saved)):null}
+ const recommendation=tier(input)
+ const suggested=recommendation.l
  if(level!==''&&!rpe&&suggested>=0)input.selected_level=Number(level)
  const prev=p&&tier(p)
  const {rank,l}=tier(input)
@@ -87,7 +88,7 @@ export function Join27({data,request}){
  </>}
  {step==='pace'&&<>
  <label>주간 횟수<select value={a.freq} onChange={e=>answer({freq:+e.target.value})}>{[2,3,4].map(n=><option key={n} value={n}>주 {n}회</option>)}</select></label>
- <label>평균 페이스 (분:초/km)<input value={pace} onChange={e=>setPace(e.target.value.trim())} placeholder="5:30" required/></label>
+ <label>평균 페이스 (분:초/km)<input value={pace} onChange={e=>{setPace(e.target.value.trim());setLevel('')}} placeholder="5:30" required/></label>
  <p>예시 5:30은 1km당 5분 30초예요. 2:19~15:00 사이로 입력해 주세요.</p>
  <button key="paceNext" disabled={!input.tt} className="nrPrimary">추천 훈련 보기</button></>}
  {step==='freq'&&useLogs&&<p>최근 4주에 {history.days}일 달렸어요. 기록이 있는 질문은 건너뜁니다.</p>}
@@ -97,8 +98,7 @@ export function Join27({data,request}){
  {questions[step][1].map(([value,label])=><button key={value} type="button" aria-pressed={a[step]===value} onClick={()=>choose(value)}>{label}<span aria-hidden="true">›</span></button>)}</div>}
 
  {step==='review'&&<>
- {fast?<><p>TT {pace} /km · {useLogs?'최근 기록 반영':'훈련량 기록이 없어 기초를 추천해요.'}</p>
- </>:<p>{useLogs?'최근 4주 기록 기준':'선택한 답변으로 추정'} · {input.mins}분/주 · 체감 강도(RPE) 기준</p>}
+ {input.tt?<p>30분 TT {fast?pace:savedLabel(saved)}/km 기준 · {recommendation.rank===4?'Lv.4 C 확장 후보 · 승인 전 B':names[suggested]+' 추천'}</p>:<p>{useLogs?'최근 4주 기록 기준':'선택한 답변으로 추정'} · {input.mins}분/주 · 체감 강도(RPE) 기준</p>}
  {rpe||suggested<0?<p>현재 수준에 맞춰 걷기와 조깅부터 시작합니다.</p>:<label>내 러닝 레벨
  <select value={level} onChange={e=>setLevel(e.target.value)}>
  <option value="">추천 · {names[suggested]}</option>

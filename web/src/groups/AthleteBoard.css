@@ -2,7 +2,7 @@
 .aw .aw-top{background:#073d31;color:#fafff6;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .aw .aw-eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#bddece}
 .aw .aw-name{font-size:clamp(24px,4cqw,38px);letter-spacing:-.04em;line-height:1.13;font-weight:750;margin-top:7px}
-.aw .aw-top>b{border:1px solid #d8ff83;border-radius:6px;color:#d8ff83;padding:6px 10px;letter-spacing:.12em;font-size:11px}
+.aw .aw-top>b{border:1px solid currentColor;border-radius:6px;color:#d8ff83;white-space:nowrap;padding:6px 10px;letter-spacing:.12em;font-size:11px}
 .aw .aw-grid{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
 .aw .aw-block{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
 .aw .aw-block+.aw-block{border-left:1px solid #d9dfd9}
@@ -18,3 +18,5 @@
 .aw .aw-score,.aw .aw-load{font-size:13px;margin-top:12px;color:#285d47;font-weight:650}
 .aw .aw-load{border-top:1px dashed #c4d6cc;padding-top:12px}
 @container (max-width:750px){.aw .aw-grid{grid-template-columns:1fr}.aw .aw-block+.aw-block{border-left:none;border-top:1px solid #d9dfd9}.aw .aw-block,.aw .aw-top{padding:18px}.aw .aw-strip{display:block;padding:14px 18px}.aw .aw-strip .aw-meta{margin-bottom:6px}.aw .aw-top{align-items:flex-start;flex-wrap:wrap}.aw .aw-rule{margin-bottom:8px}}
+/* The review panel gives all bold text dark ink on its light canvas. */
+.groups .ns .aw .aw-top>b{color:#d8ff83!important}
