@@ -94,7 +94,7 @@ export default function WeeklyOverview({
                     <strong>{p.title}</strong>
                     {!hasSchedule(p, date) && <small>수업 일정 없음</small>}
                     <small>
-                      {p.movements?.length
+                      {p.description?.startsWith("ATHLETE  /  W") ? p.description.split("\n")[0].split("  /  ").slice(2).join(" / ") : p.movements?.length
                         ? movementLabel(p.movements[0], exercises)
                         : p.description
                             .trim()

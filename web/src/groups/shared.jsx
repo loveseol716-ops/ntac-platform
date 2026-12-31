@@ -1,3 +1,4 @@
+import {AthleteBoard} from "./AthleteBoard.jsx";
 import { ParticipantSweatPaces } from "./SweatPace.jsx";
 import { setIntensityText } from "./coreLifts.js";
 import { loadingText } from "./equipment.js";
@@ -77,6 +78,7 @@ export function ClassCard({ c, onClick, joined, actionLabel = "상세 보기" })
   );
 }
 export function Program({ c, exercises }) {
+  if(c.description?.startsWith("ATHLETE  /  W")) return <AthleteBoard description={c.description} title={c.title}/>;
   return (
     <section className="g-panel">
       <p className="g-kicker">TODAY’S PROGRAM</p>

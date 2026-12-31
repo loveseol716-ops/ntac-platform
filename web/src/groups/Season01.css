@@ -14,3 +14,26 @@
 .groups .ns :is(td,th){text-align:left;padding:8px;border-bottom:1px solid #dbeae5}
 .groups .ns th{background:#f4f9f6}
 .groups .ns th small{margin:0;font-weight:400}
+.groups .ns.ns-desk{color-scheme:light;background:#f9faf7;border:0;padding:clamp(14px,2.5vw,32px);border-radius:20px;max-width:100%;box-sizing:border-box;grid-column:1/-1}
+.groups .ns.ns-desk .nd-head,.groups .ns.ns-desk .nd-foot,.groups .ns.ns-desk .nd-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.ns-desk .nd-head>div:first-child{margin-right:auto}
+.ns-desk .nd-tag{font-size:11px;font-weight:800;color:#367661;letter-spacing:.11em}
+.ns-desk .nd-title{font-size:24px;font-weight:800;letter-spacing:-.04em}
+.ns-desk .nd-date{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.ns-desk .nd-date b{background:#e2ede4;border-radius:99px;padding:5px 10px;color:#245742}
+.groups .ns.ns-desk button{appearance:none;cursor:pointer;color:#355047!important;background:#fff!important;box-shadow:none!important;border:1px solid #d9e1d9!important;font-size:13px;font-weight:650;line-height:1.35;padding:8px 12px;min-height:36px;min-width:0;height:auto;border-radius:8px;letter-spacing:0}
+.groups .ns.ns-desk button:hover{border-color:#247761!important}
+.groups .ns.ns-desk button[aria-pressed=true]{background:#093e31!important;color:white!important;border-color:#093e31!important}
+.ns-desk .nd-weeks,.ns-desk .nd-tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin:20px 0 10px}
+.groups .ns.ns-desk .nd-weeks button{font-size:13px;font-weight:650;padding:6px 0;font-variant-numeric:tabular-nums}
+.ns-desk .nd-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:12px 0 18px}
+.groups .ns.ns-desk .nd-tabs button{background:transparent!important;border:0!important;border-bottom:2px solid #dde4dc!important;border-radius:0;font-size:15px;padding:14px 3px;color:#62746d!important;font-weight:600}
+.groups .ns.ns-desk .nd-tabs button[aria-pressed=true]{color:#073d31!important;border-bottom:3px solid #073d31!important;font-weight:800}
+.ns-desk .nd-tools{margin-bottom:16px}
+.ns-desk .nd-tools>div{background:#e9eee8;border-radius:10px;display:flex;padding:3px}
+.groups .ns.ns-desk .nd-tools>div button{border:0!important;background:transparent!important;padding:7px 12px;font-size:13px}
+.groups .ns.ns-desk .nd-tools>div button[aria-pressed=true]{color:#073d31!important;background:#fff!important;box-shadow:0 1px 4px #15362a1c!important;font-weight:750}
+.ns-desk .nd-foot{color:#50665f;font-size:13px;margin-top:16px}
+.ns-desk .nd-panel{border:1px solid #d8e3db;border-radius:14px;background:#fff;padding:20px}
+.groups .ns.ns-desk textarea{background:#fff!important;color:#152720!important;box-sizing:border-box;margin:8px 0 14px}
+@media(max-width:880px){.ns-desk .nd-weeks{grid-template-columns:repeat(6,minmax(0,1fr))}.ns-desk .nd-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.groups .ns.ns-desk .nd-tabs button{font-size:13px}.groups .ns.ns-desk .nd-tools>div button{padding:6px 8px;font-size:12px}.ns-desk .nd-title{font-size:20px}}

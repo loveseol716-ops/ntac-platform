@@ -598,6 +598,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
       )}
       {tab === "programs" && admin && <SeasonDesk onChange={()=>setVersion(v=>v+1)}/>}
       {tab === "programs" && admin && (
+        <details className="ns"><summary>일반 주간 편집기 · 시즌 외 수업</summary>
         <WeeklyPrograms
           day={day}
           onDay={setDay}
@@ -609,6 +610,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
           profile={profile}
           onChange={() => setVersion((v) => v + 1)}
         />
+        </details>
       )}
       {tab === "archive" && admin && (
         <ProgramArchive

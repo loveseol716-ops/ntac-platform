@@ -1,3 +1,4 @@
+import {AthleteBoard} from "./AthleteBoard.jsx";
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase.js";
 import "./Season01.css";
@@ -29,19 +30,26 @@ export function SeasonDesk({onChange}){
     write(null); await refresh(); say(action==="edit"?"검토안 저장 완료":r.created+"개 시간표 공개 완료");onChange();
    }catch(e){say(e.message)}finally{lock(false)}
  }
+ const [view,mode]=useState(0);
  const status=v=>v.approved?"공개 완료":v.queued?"승인 대기":"예약";
- return <section className="ns"><div className="ns-flex"><strong>2027 시즌 01 · 코치 검토</strong>
- <select aria-label="시즌 주차" value={day} disabled={busy||!!edit} onChange={e=>{pick(e.target.value);say("")}}>{data?.weeks.map((v,j)=><option key={v.ws} value={v.ws}>W{j+1} · {v.ws} · {status(v)}</option>)}</select>
+ const n=data?.weeks.findIndex(r=>r.ws===day)??0;
+ const fmt=offset=>new Date(Date.parse(day)+offset*86400000).toISOString().slice(5,10).replace("-",".");
+ return <section className="ns ns-desk">
+ <div className="nd-head"><div><div className="nd-tag">NOLTO　/　2027 SEASON 01</div><div className="nd-title">주간 프로그램 검토</div></div>
+ {x&&<div className="nd-date">{fmt(0)} – {fmt(6)}　<b>{status(w)}</b></div>}
  <button disabled={busy||!!edit} onClick={()=>refresh().catch(e=>say(e.message))}>새로고침</button></div>
  {msg&&<p role="status">{msg}</p>}
- {x&&<><small>직전 토요일 09시부터 일요일 자정 전까지 윤관장님이 승인합니다. 같은 주차는 아래 일반 편집기에서 중복 생성하지 마세요.</small>
- <div className="ns-flex">{w.items.map((r,j)=><button disabled={busy||!!edit} key={r.class_type_id} aria-pressed={i===j} onClick={()=>{tab(j);say("")}}>{r.title}</button>)}</div>
- {edit?<><small>안내 문구만 수정됩니다. 시간·운동 종목·기록 방식은 유지하세요.</small>{["description","ops"].map(k=><label key={k}>{k==="ops"?"6인 운영":"멤버 안내"}<textarea rows={k==="ops"?4:10} value={edit[k]} onChange={e=>write({...edit,[k]:e.target.value})}/></label>)}
- <button disabled={busy} onClick={()=>commit("edit")}>검토안 저장</button> <button disabled={busy} onClick={()=>write(null)}>취소</button></>:<><p>{x.description}</p><p><b>6인 운영 · </b>{x.ops}</p></>}
- <Scales rows={x.scales}/>
- {x.movements?.[0]?.sets?.length>0&&<details><summary>세트별 추천 기준 · 반복 수와 RIR</summary><p>{x.movements[0].sets.map((s,n)=>(n+1)+"세트 "+s.reps+"회 · RIR "+s.rir).join("\n")}</p><small>콤플렉스는 첫 리프트 기준입니다. 실제 마지막 세트의 kg·횟수·RPE를 기록하고, 기술 변형이 바뀌면 코치가 재확인하세요.</small></details>}
- <div className="ns-flex">{!edit&&!w.approved&&<button disabled={busy} onClick={()=>write({description:x.description,ops:x.ops})}>안내 수정</button>}
- {data.canApprove&&w.queued&&!w.approved&&<button aria-pressed="true" disabled={!!edit||busy} onClick={()=>commit("approve")}>이 주차 4개 승인 및 공개</button>}</div></>}
+ {x&&<>
+ <div className="nd-weeks">{data.weeks.map((v,j)=><button title={v.ws+" · "+status(v)} key={v.ws} disabled={busy||!!edit} aria-pressed={v.ws===day} onClick={()=>{pick(v.ws);say("")}}>W{String(j+1).padStart(2,"0")}</button>)}</div>
+ <div className="nd-tabs">{w.items.map((r,j)=><button disabled={busy||!!edit} key={r.class_type_id} aria-pressed={i===j} onClick={()=>{tab(j);say("")}}>{r.title}</button>)}</div>
+ <div className="nd-tools"><div>{["멤버 공개본","코치 운영","TV 스케일"].map((v,j)=><button key={j} disabled={!!edit} aria-pressed={j===view} onClick={()=>mode(j)}>{v}</button>)}</div>
+ {!edit&&!w.approved&&<button disabled={busy} onClick={()=>write({description:x.description,ops:x.ops})}>편집</button>}</div>
+ {edit?<><small>공개본은 영어 ATHLETE 형식으로 작성하세요. 블록 시간, 기록 방식과 페이스 표기는 유지하세요.</small>{["description","ops"].map(k=><label key={k}>{k==="ops"?"코치 전용 · 6인 운영":"ATHLETE WOD"}<textarea rows={k==="ops"?4:16} value={edit[k]} onChange={e=>write({...edit,[k]:e.target.value})}/></label>)}
+ <button disabled={busy} onClick={()=>commit("edit")}>저장</button> <button disabled={busy} onClick={()=>write(null)}>취소</button></>:view===0?<AthleteBoard description={x.description} title={x.title}/>:view===1?<div className="nd-panel"><b>6인 운영 · {x.name}</b><p>{x.ops}</p>
+ {x.movements?.[0]?.sets?.length>0&&<><b>메인 세트</b><p>{x.movements[0].sets.map((s,j)=>(j+1)+"세트　"+s.reps+"회 · RIR "+s.rir).join("\n")}</p></>}</div>:<div className="nd-panel"><b>개인별 TV 기준 · {x.name}</b><Scales rows={x.scales}/></div>}
+ <div className="nd-foot"><span>{w.approved?"공개 완료":fmt(-2)+" 토요일 09:00 – "+fmt(-1)+" 일요일 23:59　·　윤관장 최종 승인"}</span>
+ {data.canApprove&&w.queued&&!w.approved&&<button aria-pressed="true" disabled={!!edit||busy} onClick={()=>commit("approve")}>W{n+1} 수업 4개 승인 및 공개</button>}</div>
+ </>}
  </section>
 }
 export function LevelSettings({labels=[],onSave}){
@@ -63,6 +71,6 @@ export function SeasonGuide({cid,admin=false,difficulty}){
  async function update(cmd=null){lock(true);try{set(await get("guide",{cid,cmd}));say("")}catch(e){say(e.message)}finally{lock(false)}}
  if(!g)return msg?<small>{msg}</small>:null;
  return <section className="ns">{admin?<><b>6인 운영</b><p>{g.ops}</p>
- {g.strength&&<><b>TV2 · {g.pin==="auto"?(g.anchor?"시작 시각 기준":"시간표 기준"):g.pin+" 고정"}</b><div className="ns-flex">{["auto","start","A","B","C"].map((v,j)=><button disabled={busy} key={v} onClick={()=>update(v)}>{["시간표 자동","지금 워밍업 시작","A 고정","B 고정","C 고정"][j]}</button>)}</div></>}
- <Scales rows={g.levels||[]}/></>:<><b>오늘 내 기준</b>{g.mine.map((s,j)=><div className="ns-row" key={j}><span>{s.block} · {s.label}</span><b>{s.value}</b></div>)}<small>{hint}</small><LevelSettings labels={g.labels||[]} onSave={()=>update()}/></>}{msg&&<p>{msg}</p>}</section>
+ {<><b>{g.strength?"TV2":"TV1"} · {g.pin==="auto"?(g.anchor?"시작 시각 기준":"시간표 기준"):g.pin+" 고정"}</b><div className="ns-flex">{["auto","start","A","B","C"].map((v,j)=><button disabled={busy} key={v} onClick={()=>update(v)}>{["시간표 자동","지금 워밍업 시작","A 고정","B 고정","C 고정"][j]}</button>)}</div></>}
+ <Scales rows={g.levels||[]}/></>:<LevelSettings labels={g.labels||[]} onSave={()=>update()}/>}{msg&&<p>{msg}</p>}</section>
 }

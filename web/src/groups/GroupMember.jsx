@@ -385,6 +385,7 @@ export default function GroupMember({ profile }) {
                   </section>
                 </>
               )}
+              {!c.description?.startsWith("ATHLETE  /  W") && <>
               {p &&
                 ["active", "completed"].includes(p.status) &&
                 c.status !== "cancelled" && (
@@ -407,9 +408,10 @@ export default function GroupMember({ profile }) {
                 classType={trainingClass(c)}
                 label="이 수업의 위치"
               /></details>
+              </>}
               <Program c={c} exercises={exercises} />
               <SeasonGuide key={c.id} cid={c.id} difficulty={p?.difficulty}/>
-              {c.class_type_id === "gentle_sweat" && <MySweatPaces classId={c.id} description={c.description} />}
+              {!c.description?.startsWith("ATHLETE  /  W") && c.class_type_id === "gentle_sweat" && <MySweatPaces classId={c.id} description={c.description} />}
               {editing && p && (quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && !mandatoryRecord && setEditing(null)} onSave={async (entries) => {
                 if (await act(() => rpc("group_save_last_sets", {pid:editing.id,expected_revision:editing.revision,entries}), "마지막 세트 기록을 저장했어요.")) setEditing(null);
               }} /> : <RecordEditor
