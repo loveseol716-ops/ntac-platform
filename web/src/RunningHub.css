@@ -103,3 +103,8 @@
 .member-shell .nr .taskActivity{scroll-margin-block:90px;width:100%}
 .member-shell .nr .taskActivity .nrRow{display:grid;grid-template-columns:1.2fr 1fr .8fr}
 .member-shell .nr .taskActivity :is(input:not([type=checkbox]),select){width:100%;max-width:100%;font-size:16px}
+
+.member-shell .nr .quick27{padding:14px 0;display:grid;gap:12px;text-align:center}
+.member-shell .nr .quick27>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.member-shell .nr .quick27>div button{padding:0;min-height:46px;font-size:18px;color:var(--ntac-green-text)}
+.member-shell .nr .done27{padding:12px 0;text-align:center;color:var(--ntac-green-text)}
