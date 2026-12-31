@@ -66,7 +66,7 @@ export function Join27({data,request}){
  const prev=p&&tier(p)
  const {rank,l}=tier(input)
  const i=Math.max(0,index27(data.today))
- const list=step==='review'?sessions27(i,input,data.weeks27?.[i],data.race27,data.entries):[]
+ const list=step==='review'?sessions27(i,input,{...data.weeks27?.[i],results:data.results27},data.race27,data.entries):[]
  const send=e=>{
   e.preventDefault()
   if(step==='pace'&&input.tt){move('review');return}
@@ -107,6 +107,7 @@ export function Join27({data,request}){
  {!rpe&&<label><input type="checkbox" checked={experienced} onChange={e=>setExp(e.target.checked)}/> 최근 역치주나 변속주를 꾸준히 했어요</label>}
  <div className="surveyPlan"><small>{l<0?'걷기·조깅 적응':names[l]} · 주 {a.freq}회 · {title27(i)}</small>
  {list.length?list.map(x=><div key={x.date}><b>{x.date.slice(5).replace('-','.')} · {x.title}</b><span>{x.target}</span></div>):<p>이번 주 훈련은 승인 후 공개됩니다.</p>}</div>
+ {list[0]?.assignmentReason&&<p>{list[0].assignmentReason}</p>}
  {rank===4&&<p>C 확장은 코치 승인 후 적용됩니다.</p>}
  <p>운동 완료 후 체감 강도(RPE)를 남기면 다음 훈련에 반영해요.</p>
  {p?.c_ok&&<p>변경 후 C 확장은 다시 승인이 필요합니다.</p>}

@@ -138,3 +138,43 @@ for(let i=0;i<19;i++){
   const runner={...member,tt:null}
   assert.deepEqual(sessions27(i,runner,{},null,null),sessions27(i,runner,{},null,[]))
 }
+
+// Weekly selection must not depend on a session performed in the same week.
+const autoRunner={...member,tt:7059}
+const choose=(i,freq,entries,config={})=>sessions27(i,{...autoRunner,freq},config,null,entries)
+const kinds=xs=>xs.map(x=>x.sessionType)
+const th=(day,rpe=6)=>({day,session27:'THRESHOLD',rpe,high27:6})
+const fk=day=>({day,session27:'FARTLEK',rpe:7,high27:7})
+const twice=[th('2027-01-05'),th('2027-01-12')]
+assert.deepEqual(kinds(choose(0,2,[])),['THRESHOLD','ZONE 2'])
+assert.deepEqual(kinds(choose(2,2,twice)),['ZONE 2','FARTLEK'])
+assert.deepEqual(kinds(choose(2,3,twice)),['ZONE 2','FARTLEK','ZONE 2'])
+assert.deepEqual(kinds(choose(5,3,[fk('2027-01-21'),fk('2027-02-04')])),['ZONE 2','THRESHOLD','ZONE 2'])
+assert.deepEqual(kinds(choose(2,2,[...twice,th('2027-01-19')])),['THRESHOLD','ZONE 2'])
+assert.deepEqual(kinds(choose(2,2,[th('2027-01-05'),th('2027-01-19',9)])),['THRESHOLD','ZONE 2'])
+const hardWeek=[th('2027-01-12',8)]
+assert.deepEqual(kinds(choose(2,2,hardWeek)),['ZONE 2','ZONE 2'])
+assert.deepEqual(kinds(choose(2,2,[th('2027-01-05',9)])),['THRESHOLD','ZONE 2'])
+assert.deepEqual(kinds(choose(2,2,[th('2027-01-12',7),{day:'2027-01-15',session27:'ZONE 2',high27:3,rpe:4}])),['ZONE 2','ZONE 2'])
+const timer={id:'only',program_id:'ic27-2027-01-12',program_name:'Threshold',target_rpe_max:6,actual_rpe:8}
+assert.deepEqual(kinds(choose(2,2,[],{results:[timer]})),['ZONE 2','ZONE 2'])
+assert.deepEqual(kinds(choose(2,2,[{...th('2027-01-12'),trainer:'only'}],{results:[timer]})),['THRESHOLD','ZONE 2'])
+assert.deepEqual(kinds(choose(2,2,[{...th('2027-01-12',9),scheduled27:'2027-01-19'}])),['THRESHOLD','ZONE 2'])
+for(const freq of [3,4]){
+ const easyWeek=choose(2,freq,hardWeek)
+ const normal=choose(2,freq,[])
+ assert.deepEqual(kinds(easyWeek),kinds(normal))
+ for(const [j,x] of easyWeek.entries())if(x.sessionType!=='ZONE 2'){
+  assert.equal(x.trainer.targetRpeMin,normal[j].trainer.targetRpeMin-1)
+  assert.equal(x.canPush,false)
+ }
+}
+for(let i=0;i<19;i++)for(const freq of [2,3,4])for(const preview of [-1,0,1,2,3,4]){
+ const prev=th(shift(weekDay(i),-4),9)
+ const xs=sessions27(i,{...member,preview,freq},{},null,[prev])
+ assert.equal(new Set(xs.map(x=>x.date)).size,i===18?2:freq)
+ assert.ok(xs.filter(x=>x.sessionType==='ZONE 2').length<=2)
+ assert.ok(xs.every(x=>x.duration===x.trainer.steps.reduce((n,y)=>n+y.time,0)))
+ if(i===18)assert.ok(xs[1].optional)
+}
+console.log('Adaptive selection checks passed')

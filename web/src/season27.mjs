@@ -149,19 +149,77 @@ function response27(entries,type,date,trainer){
  const last=scores.sort((a,b)=>b.day.localeCompare(a.day)).slice(0,4)
  return last.length?Math.max(-.02,Math.min(.03,.01*sum(last.map(t=>t.delta))/last.length)):0
 }
+// Select only from the approved week's four slots. The training history
+// window ends before Monday, including when a session was done off schedule.
+function chooseWeek(i,p,l,ids,entries,results){
+ const start=weekDay(i),from=shift(start,-28),recent=shift(start,-7)
+ const history=new Map(),locked=new Set()
+ const days=[0,1,3,4].map(n=>shift(start,n))
+ function record(date,day,type,rpe,high){
+   if(!['ZONE 2','THRESHOLD','FARTLEK'].includes(type))return
+   if(days.includes(date))locked.add(days.indexOf(date))
+   if(!day||day<from||day>=start||date>=start||!rpe)return
+   history.set(date,{day,type,delta:high>0?rpe-high:0})
+ }
+ const linked=new Set(entries.map(e=>e.trainer).filter(Boolean))
+ for(const t of results){
+   if(linked.has(t.id)||!t.program_id?.startsWith('ic27-'))continue
+   const date=t.program_id.slice(5),name=t.program_name||''
+   const type=name.startsWith('Threshold')?'THRESHOLD':name==='Fartlek'?'FARTLEK':name.endsWith('Zone 2')?'ZONE 2':null
+   const time=Date.parse(t.completed_at)
+   const actual=Number.isFinite(time)?new Date(time+9*3600000).toISOString().slice(0,10):date
+   record(date,actual,type,t.actual_rpe,t.target_rpe_max??t.target_rpe_min)
+ }
+ for(const e of entries){
+   const t=e.trainer&&results.find(x=>x.id===e.trainer)
+   record(e.scheduled27||e.day,e.day,e.session27,e.rpe,e.high27??t?.target_rpe_max??e.low27)
+ }
+ const logs=[...history.values()]
+ const over=logs.filter(x=>x.day>=recent&&x.delta>0)
+ const ease=over.length>=2||over.some(x=>x.delta>=2)
+ const base=l<2||p.rpe_only
+ const freq=p.freq
+ const quality=logs.filter(x=>x.type!=='ZONE 2').sort((a,b)=>b.day.localeCompare(a.day))
+ let target=ids.includes(2)?2:1
+ let reason=''
+ if(freq===2&&(base||ease)){
+   ids=[0,3]
+   reason=base?'기초 지구력을 위해 편한 러닝 두 번을 배정했어요.':'지난주 RPE가 높아 이번 주는 Zone 2 두 번으로 조정했어요.'
+ }else if(freq<4){
+   if(!base&&!ease&&!light(i)&&i<17&&quality.length>=2&&quality[0].type===quality[1].type){
+     target=quality[0].type==='THRESHOLD'?2:1
+     reason=target===2?'최근 역치주를 두 번 연속 마쳐 이번 주는 Fartlek으로 변속을 연습해요.':'최근 변속주를 두 번 연속 마쳐 이번 주는 Threshold로 페이스 유지를 연습해요.'
+   }
+   ids=freq===3?[0,target,3]:target===2?[0,2]:[1,3]
+   if(!reason&&!ease&&l>=0&&!p.rpe_only)reason=target===2?'이번 주는 Fartlek으로 변속을 연습해요.':'이번 주는 Threshold로 페이스 유지를 연습해요.'
+ }
+ // Backfilled records must not move a session that already has a result.
+ if([...locked].some(j=>!ids.includes(j))){
+   const options=freq===3?[[0,1,3],[0,2,3]]:[[1,3],[0,2],[0,3]]
+   const keep=options.find(row=>[...locked].every(j=>row.includes(j)))
+   if(keep){ids=keep;reason='이미 기록한 훈련 일정을 유지했어요.'}
+ }
+ if(l<0||p.rpe_only)reason='걷기와 조깅을 번갈아 하며 연속으로 달리는 시간을 늘려요.'
+ const reduce=ease&&ids.some(j=>j===1||j===2)&&l>=0&&!p.rpe_only
+ if(reduce)reason='지난주 RPE가 높아 이번 주 빠른 구간의 목표 강도를 낮췄어요.'
+ return {ids,reduce,reason}
+}
 export function sessions27(i,p,config={},race,entries=[]){
  if(!p||i<0||i>18||config.active===false)return []
  // ntac_runs returns null before consent or when no runs have been saved.
  entries = entries ?? []
  const l=p.preview??tier(p).l,k=Math.max(0,l),start=weekDay(i),novice=l<=0||!p.experienced||p.rpe_only
+ const a=i===18?null:plan(i,k,p.freq)
+ const selection=a?chooseWeek(i,p,l,a.ids,entries,config.results||[]):null
  const adjust=s=>Math.max(5,5*Math.round(s*(config.volume??100)/500))
  const tt=p.rpe_only?null:p.tt?Math.round(1800000/p.tt):null
  const short=s=>[Math.floor(s/60)?Math.floor(s/60)+' min':'',s%60?s%60+' sec':''].filter(Boolean).join(' ')
  const build=(date,type,title,total,work=[],optional=false)=>{
    const easy=work.length===0
    const change=config.intensity?.[date]||0
-   const canPush=!novice&&!easy&&!light(i)&&i<17&&!config.effort&&k>=2
-   const offset=(config.effort||0)+Math.min(canPush?1:0,Math.max(-1,change))
+   const reduced=!easy&&selection?.reduce
+   const canPush=!reduced&&!novice&&!easy&&!light(i)&&i<17&&!config.effort&&k>=2
+   const offset=(reduced?Math.min(-1,(config.effort||0)-1):(config.effort||0))+Math.min(canPush?1:0,Math.max(-1,change))
    const steps=[]
    const add=(section,phase,time,rpe,round='',rest=0)=>{
      const main=section==='Main'&&phase!=='Recovery'
@@ -232,7 +290,7 @@ export function sessions27(i,p,config={},race,entries=[]){
    })
    const id='ic27-'+date
    const target=short(duration)+' · RPE '+min+(max!==min?'–'+max:'')+(first.pace?' · '+first.source+' '+first.band.pace+'/km':'')
-   return {category:'RUN',date,title,sessionType:type,target,eventId:id,sessionId:id,season:true,optional,duration,
+   return {assignmentReason:selection?.reason,category:'RUN',date,title,sessionType:type,target,eventId:id,sessionId:id,season:true,optional,duration,
      keyPoint,summary:short(duration)+' · RPE '+min+(max!==min?'–'+max:''),sections,canPush,level:l,intensity:Math.min(canPush?1:0,change),adjustable:l>=0&&i!==18,
      trainer:{key:id,title,main:sections[1],buttonSubtitle:short(duration)+' · '+(l<0?'Run / Walk':names[l]),description:keyPoint,
        targetRpeMin:hard.at(-1).effort,targetRpeMax:hard.at(-1).top,steps,base:tt,season:true}}
@@ -241,10 +299,10 @@ export function sessions27(i,p,config={},race,entries=[]){
    const d=race>='2027-05-13'&&race<=end27?race:'2027-05-13'
    return [[12,10],[15,12],[20,15],[25,15],[25,20]][k].map((m,j)=>build(shift(d,j?-1:-3),'ZONE 2',j?'D-1 · Optional Jog':'D-3 · Easy Run',adjust(m*60),[],!!j))
  }
- const a=plan(i,k,p.freq),{t,f,ids,wu,cd}=a
+ const {t,f,wu,cd}=a,{ids}=selection
  return ids.map(j=>{
    const date=shift(start,[0,1,3,4][j])
-   if(l<0)return build(date,'적응','Run / Walk',adjust(600))
+   if(l<0||p.rpe_only)return build(date,'적응','Run / Walk',adjust(600))
    if(j===0||j===3)return build(date,'ZONE 2',j?'Long Zone 2':'Short Zone 2',adjust(a.sessions[j]))
    if(j===1)return build(date,'THRESHOLD',novice||l===1?'Threshold Prep':'Threshold',0,
      t.map((v,n)=>[adjust(v*60),n===t.length-1?0:120,novice?4:light(i)||l===1?5:i<4?6:7]))
