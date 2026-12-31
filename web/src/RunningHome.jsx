@@ -144,7 +144,7 @@ function RaceCard({day,sample}){
  </section>
 }
 
-export default function RunningHome({sample,day,wk,goal,pct,plans,list,navigate,join}){
+export default function RunningHome({sample,day,wk,goal,pct,plans,list,navigate}){
  const next=plans.filter(x=>x.date>=day).sort((a,b)=>a.date.localeCompare(b.date))
  const logged=list.filter(x=>x.day===day).length
  const upcoming=next.filter(x=>x.date===day)[logged]||next.find(x=>x.date>day)
@@ -155,13 +155,13 @@ export default function RunningHome({sample,day,wk,goal,pct,plans,list,navigate,
    <div className="nrSummary"><div><h2>{km(wk.meters)}{goal?.meters>0&&<span> / {km(goal.meters)}</span>} km</h2>
     <p>{wk.runs}{goal?.runs>0?' / '+goal.runs:''}회</p></div>
     {pct!==null&&<div className="nrRing" style={{'--fill':pct+'%'}}><b>{pct}%</b></div>}</div>
-   {join&&<button className="nrPrimary" onClick={()=>navigate("training")}>{join}</button>}
    {goal?.task&&<p>{goal.task}</p>}
   </section>
   <section className="homeNext">
-   <div className="overviewHead"><h3>다음 훈련</h3><button onClick={()=>navigate('training',upcoming?.date)}>캘린더 ›</button></div>
+   <div className="overviewHead"><h3>다음 훈련</h3></div>
    {upcoming?<><small>{upcoming.date===day?'오늘':when(upcoming.date)} · {upcoming.sessionType}</small>
     <h2>{upcoming.title}</h2>{upcoming.target&&<p>{upcoming.target}</p>}</>:<p>예정된 러닝이 없습니다.</p>}
+   <button className="nrPrimary" onClick={()=>navigate("training",upcoming?.date)}>{upcoming?"훈련 시작":"훈련 캘린더"}</button>
   </section>
  </div></div>
 }

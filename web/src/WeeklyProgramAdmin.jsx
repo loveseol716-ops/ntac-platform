@@ -429,7 +429,7 @@ export default function WeeklyProgramAdmin() {
                   const sessions=(season?preview:runs).filter(w=>w.date===date);
                   return <div key={date} className={season?"run-day-row approved27":"run-day-row"}>
                     <div><strong>{"월화수목금토일"[i]}</strong><small>{date.slice(5).replace("-",".")}</small></div>
-                    <div>{sessions.length ? sessions.map(w=>season?<details key={w.sessionId}><summary>{w.title}<small>{w.target}</small></summary>{w.sections[0].items.map((line,i)=><p key={i}>{line}</p>)}</details>:
+                    <div>{sessions.length ? sessions.map(w=>season?<details key={w.sessionId}><summary>{w.title}<small>{w.target}</small></summary>{w.sections.map(s=><div key={s.title}><b>{s.title}</b>{s.items.map((line,j)=><p key={j}>{line}</p>)}</div>)}</details>:
                       <button key={w.sessionId} className="run-edit" disabled={busy} onClick={()=>edit(date,w)}>
                         <small>{w.sessionType}{w.targetRpe ? " · RPE "+w.targetRpe : ""}</small>
                         <strong>{w.title}</strong>

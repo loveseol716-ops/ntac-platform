@@ -59,3 +59,21 @@ assert.equal(tier(quick).l,1)
 assert.match(sessions27(0,quick)[0].target,/TT 참고/)
 assert.match(sessions27(1,quick,{},null,[sample])[0].target,/임시/)
 assert.equal(sessions27(0,quick,{active:false}).length,0)
+
+const opening=assigned27({today:'2026-12-31',seasonEligible:true,tt27:255,weeks27:[{monday:weekDay(0),active:true},{monday:weekDay(1),active:false}]},[])
+assert.equal(opening.length,4)
+assert.equal(opening[0].trainer.base,255)
+assert.equal(opening[1].trainer.steps.length,7)
+assert.equal(opening[2].trainer.steps.length,14)
+for(let i=0;i<19;i++)for(let preview=-1;preview<=4;preview++)for(const freq of [2,3,4]){
+ for(const workout of sessions27(i,{...member,preview,freq})){
+   assert.deepEqual(workout.sections.map(x=>x.title),['Warm-Up','Main','Cool Down'])
+   assert.ok(workout.trainer.steps.every(x=>x.time>0&&x.effort>=2&&x.effort<=8))
+   assert.equal(workout.duration,workout.trainer.steps.reduce((a,x)=>a+x.time,0))
+ }
+}
+const low=sessions27(0,member,{intensity:{'2027-01-05':-1}})[1]
+const high=sessions27(0,member,{intensity:{'2027-01-05':1}})[1]
+assert.ok(low.trainer.steps[1].pace>high.trainer.steps[1].pace)
+assert.ok(low.trainer.steps[1].effort<high.trainer.steps[1].effort)
+assert.equal(sessions27(0,{...member,rpe_only:true,tt:null})[0].trainer.steps[1].pace,null)

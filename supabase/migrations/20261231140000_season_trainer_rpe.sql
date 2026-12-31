@@ -1,0 +1,2 @@
+alter table public.run_trainer_records alter column base_pace_seconds drop not null,
+ add constraint ntac_season_rpe_only check (base_pace_seconds is not null or program_id ~ '^ic27-2027-[0-9]{2}-[0-9]{2}$');

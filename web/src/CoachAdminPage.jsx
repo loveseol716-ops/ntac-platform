@@ -200,7 +200,7 @@ export default function CoachAdminPage({
     )
       return false;
     if (
-      coachFilter !== "all" &&
+      tab==="pt" && coachFilter !== "all" &&
       ((tab === "pt" ? m?.coach_id : p.assigned_coach_id) || "none") !==
         coachFilter
     )
@@ -244,7 +244,7 @@ export default function CoachAdminPage({
       );
       setEditing(null);
       setMessage(
-        "이용 서비스와 담당 코치를 저장했어요. 각 서비스의 회원 목록에도 반영됩니다.",
+        "이용 서비스를 저장했어요. 각 서비스의 회원 목록에도 반영됩니다.",
       );
       setVersion((v) => v + 1);
       onServicesChanged?.();
@@ -454,7 +454,7 @@ export default function CoachAdminPage({
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            {admin && (
+            {admin && tab==="pt" && (
               <label>
                 <span className="sr-only">담당 코치 필터</span>
                 <select
@@ -474,7 +474,7 @@ export default function CoachAdminPage({
           </div>
           <div className="roster-head">
             <span>회원</span>
-            <span>담당 코치</span>
+            {tab==="pt"&&<span>담당 코치</span>}
             {tab === "pt" && (
               <>
                 <span>최근 출석</span>
@@ -495,15 +495,7 @@ export default function CoachAdminPage({
                       : ""}
                   </span>
                 </div>
-                <div data-label="담당 코치">
-                  {coaches.find(
-                    (c) =>
-                      c.id ===
-                      (tab === "pt" ? m?.coach_id : p.assigned_coach_id),
-                  )?.full_name ||
-                    p.coach_name ||
-                    "미배정"}
-                </div>
+                {tab==="pt"&&<div data-label="담당 코치">{coaches.find(c=>c.id===m?.coach_id)?.full_name || "미배정"}</div>}
                 {tab === "pt" && (
                   <>
                     <div data-label="최근 출석">
@@ -610,7 +602,7 @@ export default function CoachAdminPage({
                   );
                   setVersion((v) => v + 1);
                   setMessage(
-                    "코치로 등록했어요. PT 관리 또는 NTAC 관리에서 회원을 배정하세요.",
+                    "코치로 등록했어요. PT 관리에서 회원을 배정하세요.",
                   );
                 } catch (e) {
                   setError(e.message);
@@ -773,20 +765,6 @@ export default function CoachAdminPage({
                   <p className="muted">공식 리뷰어를 선택하면 그룹수업 이용도 자동으로 활성화됩니다.</p>
                 </div>
               )}
-              <label>
-                NTAC 담당 코치
-                <select
-                  value={coach}
-                  onChange={(e) => setCoach(e.target.value)}
-                >
-                  <option value="">미배정</option>
-                  {coaches.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.full_name || c.email}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <label>
                 PT 담당 코치
                 <select

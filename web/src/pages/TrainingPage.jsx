@@ -1,8 +1,9 @@
+import {names} from '../season27.mjs'
 import {shift,km,pace,period} from '../runMetrics.mjs'
 import {getRunTrainerProgram} from '../runTrainer/runTrainerPrograms.js'
 
 const weekdays=['월','화','수','목','금','토','일']
-export default function TrainingPage({day,today,entries,plans,select,start,limit,children}){
+export default function TrainingPage({day,today,entries,plans,select,start,setIntensity,limit,children}){
   const {start:first,end:last}=period(day,day,'월')
   const offset=(new Date(first).getUTCDay()+6)%7
   const next=shift(last,1),previous=shift(first,-1)
@@ -44,9 +45,12 @@ export default function TrainingPage({day,today,entries,plans,select,start,limit
        {selected.length>0&&<span>러닝 {selected.length}개</span>}</div>
      {selected.map(x=><article className="calendar-program-card runSlot" key={x.eventId}>
         <small>{x.sessionType||'RUN'}</small><h3>{x.title}</h3>
-        <p>{x.description||x.subtitle} {x.target}</p>
-        {(x.sections||[]).map((s,i)=><div key={i}><b>{s.title}</b>{(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
-        {!x.season&&getRunTrainerProgram(x.runTrainerKey,x)&&<button className="nrPrimary" onClick={()=>start({...x,id:x.sessionId})}>런트레이너 시작</button>}
+        {x.season?<><p>{x.level<0?'적응':names[x.level]} · {x.target}</p>
+         {x.adjustable&&<div className="effortChoice" aria-label="오늘의 훈련 강도">
+         {[-1,0,...(x.canPush?[1]:[])].map(v=><button key={v} type="button" aria-pressed={v===x.intensity} onClick={()=>setIntensity(day,v)}>{['가볍게','기본','강하게'][v+1]}</button>)}</div>}
+         </>:<p>{x.description||x.subtitle} {x.target}</p>}
+        {(x.sections||[]).map((s,i)=><div className="runPhase" key={i}><b>{s.title}</b>{(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
+        {getRunTrainerProgram(x.runTrainerKey,x)&&<button className="nrPrimary" type="button" onClick={()=>start({...x,id:x.sessionId})}>런트레이너 시작</button>}
      </article>)}
      {!children&&!selected.length&&!records.length&&<p>등록된 러닝 일정이 없습니다.</p>}
      {records.map(e=><div className="nrLine" key={e.id}><span>{e.kind==='out'?'야외':e.kind==='in'?'트레드밀':'러닝'}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></div>)}
