@@ -250,7 +250,7 @@ jobs:
             assert.equal(await page.locator('.approved27 details').count(),2)
             await check()
             await click('수동 편성')
-            await page.getByText('인천 1주차',{exact:true}).waitFor()
+            assert.equal(await page.locator('.run-edit').count(),4)
             await check()
             await page.goto(server.resolvedUrls.local[0]+'?season')
             const answer=name=>page.locator('.surveyChoices').getByRole('button',{name,exact:true}).click()
