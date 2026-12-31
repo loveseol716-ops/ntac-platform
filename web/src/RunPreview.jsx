@@ -10,8 +10,11 @@ const coach={id:'demo-coach',full_name:'테스트 코치'}
 const baseDay='2026-12-30'
 const monday=day=>shift(day,-((new Date(day).getUTCDay()+6)%7))
 const learned=new URLSearchParams(location.search).get('adaptive')==='1'
+const example=new URLSearchParams(location.search).get('example')
+const cases=[['nott1','1주차 · 시작'],['nott2','2주차 · 기본 기록'],['splits','2주차 · 구간 포함']]
+const noTT=!learned&&cases.some(([id])=>id===example)
 function createDemo(season){
- const today=season?(learned?'2027-02-01':'2027-01-04'):baseDay
+ const today=season?(noTT&&example!=='nott1'?'2027-01-11':learned?'2027-02-01':'2027-01-04'):baseDay
  let season27=null
  const weeks27=Array.from({length:19},(_,i)=>({monday:shift('2027-01-04',i*7),active:true,volume:100,effort:0,cue:''}))
  const entries=[],plans=[],goals={}
@@ -33,6 +36,14 @@ function createDemo(season){
  goals['2026-12-28']={meters:24000,runs:4,task:'이지런 2회 · 인터벌 1회 · 회복런 1회',feedback:'이번 주 18 km를 달렸어요. 남은 6 km는 대화할 수 있는 강도로 편하게 마무리해 주세요.'}
  if(season&&!learned&&new URLSearchParams(location.search).get('example')==='week1'){
    season27=[{effective:today,freq:4,mins:170,days:16,longest:60,experienced:true,rpe_only:false,tt:Math.round(1800000/255)}]
+ }
+ if(season&&noTT){
+   entries.length=plans.length=0
+   weeks27.splice(example==='nott1'?1:2)
+   season27=[{effective:'2027-01-04',freq:4,mins:170,days:16,longest:60,experienced:true,rpe_only:false,tt:null}]
+   if(example!=='nott1')for(const [n,session27,meters,minutes,rpe,work] of [[4,"ZONE 2",5500,35,3,null],[5,"THRESHOLD",6000,34,7,310],[7,"FARTLEK",5500,33,6,290],[8,"ZONE 2",7500,50,4,null]]){
+     entries.push({id:'sample-'+n,day:'2027-01-0'+n,kind:'out',session27,meters,seconds:minutes*60,rpe,work_pace27:example==='splits'?work:null})
+   }
  }
  if(season&&learned){
    season27=[{effective:'2027-01-04',freq:4,mins:170,days:16,longest:60,experienced:true,rpe_only:false}]
@@ -62,11 +73,15 @@ export default function RunPreview({initial}){
  const [session,play]=useState(null)
  const [hint,setHint]=useState('')
  const [initialDay,setDay]=useState(null)
- const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");window.history.replaceState(null,"","?runDemo="+(season?"season":id));window.scrollTo(0,0)}
+ const navigate=(id,d)=>{setDay(d||null);setView(id);setHint("");if(!season||!noTT)window.history.replaceState(null,"","?runDemo="+(season?"season":id));window.scrollTo(0,0)}
  if(session)return <RunTrainerPage demo member={member} session={session} onClose={()=>play(null)}/>
  const links=[['home','홈'],['stats','회원 통계'],['coach','관리자 통계'],['training','훈련 캘린더']]
  return <div className="member-shell runSample">
-  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season?(learned?"2027.02.01":"2027.01.04"):"2026.12.30"}</div>
+  <div className="sampleTag">NTAC　/　테스트 러너 · 가상 데이터 · {season&&noTT?'TT 없음':season?(learned?"2027.02.01":"2027.01.04"):"2026.12.30"}</div>
+  {season&&noTT&&<>
+   <nav className="sampleNav" aria-label="기록 비교">{cases.map(([id,label])=><a key={id} href={'?runDemo=season&example='+id} aria-current={id===example?'page':undefined}>{label}</a>)}</nav>
+   <p className="sampleTag">{example==='nott1'?'첫 훈련은 시간과 RPE를 기준으로 진행합니다.':example==='nott2'?'1주차 거리·시간·RPE 반영 · 1/12, 1/14 메인은 RPE로 진행합니다.':'1주차 Threshold 5:10/km · Fast 4:50/km 추가 반영'}</p>
+  </>}
   <nav className="sampleNav" aria-label="테스트 화면">{links.filter(([id])=>!season||id!=="coach").map(([id,label])=><a key={id} href={'?runDemo='+(season?'season':id)} aria-current={view===id?'page':undefined}
     onClick={e=>{e.preventDefault();navigate(id)}}>{label}</a>)}</nav>
   <div className={view==='coach'?'manage':'app ntac-run-app'}>
