@@ -63,6 +63,7 @@ function getStepPace(
   step,
   basePaceSeconds,
 ) {
+  if(step?.pace)return step.pace
   if (
     !step ||
     !Number.isFinite(
@@ -177,6 +178,7 @@ function RunTrainerPage({
   workoutDate = '',
   onClose,
   onComplete,
+  demo=false,
 }) {
   const program = useMemo(
     () =>
@@ -424,6 +426,7 @@ function RunTrainerPage({
           return
         }
 
+        if(program.season){setBasePaceSeconds(program.base);setLoading(false);return}
         const {
           data,
           error,
@@ -663,7 +666,7 @@ function RunTrainerPage({
   const startWorkout = () => {
     if (
       !program ||
-      !basePaceSeconds ||
+      (!basePaceSeconds&&!program.season) ||
       steps.length === 0
     ) {
       return
@@ -721,6 +724,7 @@ function RunTrainerPage({
       return
     }
 
+    if(demo){setScreen('finish');return}
     setSaving(true)
     setSaveError('')
 
@@ -896,7 +900,14 @@ function RunTrainerPage({
             {program.description}
           </p>
 
-          <div className="trainer-profile-box">
+          {program.season?<div className="trainer-profile-box">
+           {['Warm-Up','Main','Cool Down'].map(section=>{
+             const group=steps.filter(x=>x.section===section)
+             const step=group[0]
+             return <div key={section}><span>{section} · {formatTime(group.reduce((s,x)=>s+x.time,0))}</span>
+              <strong>{step.target}{step.pace?' · '+formatPace(step.pace)+' · '+paceToSpeed(step.pace)+' km/h':''}</strong></div>
+           })}
+          </div>:<div className="trainer-profile-box">
             <span>
               30분 TT 평균 페이스
             </span>
@@ -917,7 +928,7 @@ function RunTrainerPage({
               )}
               km/h
             </strong>
-          </div>
+          </div>}
 
           <div className="trainer-ready-actions">
             <button
@@ -931,7 +942,7 @@ function RunTrainerPage({
               type="button"
               onClick={startWorkout}
             >
-              런트레이너 시작
+              {program.season?"훈련 시작":"런트레이너 시작"}
             </button>
           </div>
         </main>
@@ -1029,8 +1040,7 @@ function RunTrainerPage({
           </h1>
 
           <p className="trainer-subtitle">
-            오늘의 런트레이닝
-            기록이 저장되었습니다.
+            {demo?'미리보기 · 실제 기록은 저장되지 않습니다.':'런트레이너 기록이 저장되었습니다.'}
           </p>
 
           <button
@@ -1098,7 +1108,7 @@ function RunTrainerPage({
         </div>
 
         <div className="trainer-info-box">
-          <p className="trainer-pace">
+          {(!program.season||currentPace)&&<><p className="trainer-pace">
             페이스:{' '}
             {formatPace(
               currentPace,
@@ -1112,7 +1122,7 @@ function RunTrainerPage({
                   currentPace,
                 )} km/h`
               : '-'}
-          </p>
+          </p></>}
 
           <p>
             {currentStep.target}
