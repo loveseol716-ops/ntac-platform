@@ -35,7 +35,12 @@ jobs:
           npm install --no-save --ignore-scripts playwright-core@1.55.0
           cat > src/lib/supabase.js <<'EOF'
           const state={today:'2026-12-30',week:'2026-12-28',staff:true,visible:true,people:[{id:'other',name:'테스트',shared:true}],goal:{meters:10000,runs:2},entries:[]}
+          const release={monday:'2027-01-04',prepared:true,active:false,volume:100,effort:0,cue:'리듬 적응'}
           export const supabase={rpc:async(_, {payload:p})=>{
+            if(_==='season27_gate'){
+              if(p.action==='publish')release.active=true
+              return {data:{today:state.today,weeks27:[{...release}],queue:[]}}
+            }
             if(p.action==='settings') Object.assign(state,{consent:true,alias:p.alias,share:p.share})
             if(p.action==='save')state.entries=[{...p,id:'one'}]
             if(p.action==='note')state.goal.feedback=p.feedback
@@ -198,6 +203,10 @@ jobs:
             await page.setViewportSize({width:375,height:900})
             await page.goto(server.resolvedUrls.local[0]+'?planner')
             await page.getByText('대회 D-DAY 설정',{exact:true}).click()
+            for(const width of [320,390,430,360]){
+              await page.setViewportSize({width,height:780})
+              assert.ok(await page.locator('.raceSettings input').evaluateAll(nodes=>nodes.length===3&&nodes.every(n=>n.getBoundingClientRect().right<=n.closest('label').getBoundingClientRect().right+1)))
+            }
             await field('raceName').fill('테스트 대회')
             await field('raceDay').fill('2099-01-01')
             await click('대회 저장')
@@ -232,6 +241,16 @@ jobs:
             await page.getByText('인천 1주차',{exact:true}).waitFor()
             await click('다음 주로 복사')
             await page.getByText(/다음 주에 이미/).waitFor()
+            await page.locator('.desk27 > summary').click()
+            await click('승인하고 한 주 공개')
+            await page.getByText('인천 HYROX · 공개',{exact:true}).waitFor()
+            assert.equal(await page.locator('.approved27 details').count(),4)
+            assert.equal(await page.getByLabel('주차 이동').inputValue(),'2027-01-04')
+            await page.getByLabel('공개 횟수').selectOption('2')
+            assert.equal(await page.locator('.approved27 details').count(),2)
+            await check()
+            await click('수동 편성')
+            assert.equal(await page.locator('.run-edit').count(),4)
             await check()
             await page.goto(server.resolvedUrls.local[0]+'?season')
             const answer=name=>page.locator('.surveyChoices').getByRole('button',{name,exact:true}).click()
