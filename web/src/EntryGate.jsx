@@ -279,7 +279,7 @@ export default function EntryGate() {
             ))}
           </nav>
         )}
-        {profile.role!=='owner' && mode!=='management' && (ptMember?.active||groupContext?.member?.active||profile.ntac_enabled)&&<SeasonApply key={profile.id}/>}
+        {profile.role!=='owner' && mode!=='management' && (ptMember?.active||groupContext?.member?.active||profile.ntac_enabled)&&<SeasonApply firstVisit={mode==='ntac'} key={profile.id}/>}
         {groupError && (
           <p role="alert" className="error-banner">
             {groupError}{" "}

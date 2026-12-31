@@ -102,3 +102,8 @@
 .member-shell .runCalendar .roundPair27 .rest27:before{content:"";position:absolute;left:50%;top:-16px;width:10px;height:10px;box-sizing:border-box;border-right:2px solid #97d5ff;border-bottom:2px solid #97d5ff;transform:translate(-50%,-70%) rotate(45deg)}
 .member-shell .runCalendar .roundPair27 .rest27 .band27 span{color:#a5dbff}
 .member-shell .runCalendar .roundNote27{color:var(--ntac-muted);font-size:13px;line-height:1.55;word-break:keep-all}
+
+.member-shell .nr.setup27{max-width:620px;margin:0 auto;padding:16px 0}
+.member-shell .setup27 .survey27{padding:20px;border-radius:18px;background:var(--ntac-surface);border:1px solid var(--ntac-line)}
+.member-shell .setup27 .survey27 summary{list-style:none}
+.member-shell .survey27 select{box-sizing:border-box;min-width:0;max-width:100%}
