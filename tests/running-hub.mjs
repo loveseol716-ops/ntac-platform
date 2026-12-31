@@ -110,3 +110,15 @@ for(let i=0;i<19;i++)for(let preview=-1;preview<=4;preview++)for(const freq of [
   assert.equal(final.top,x.trainer.targetRpeMax)
  }
 }
+
+import {completion27} from '../web/src/season27.mjs'
+for(let i=0;i<19;i++)for(const x of sessions27(i,member)){
+ const row=completion27(x,6)
+ assert.ok(row.meters>0&&row.seconds===x.duration)
+ if(x.trainer.steps.every(s=>s.pace))assert.equal(row.meters,Math.round(x.trainer.steps.reduce((d,s)=>d+1000*s.time/s.pace,0)))
+}
+const baseRunner={...member,tt:null,preview:3,freq:4,experienced:true}
+const firstRun=sessions27(0,baseRunner)[1]
+const nextRun=rpe=>sessions27(1,baseRunner,{},null,[completion27(firstRun,rpe)])[1].trainer.steps[1].pace
+assert.ok(nextRun(8)>nextRun(6)&&nextRun(6)>nextRun(4))
+assert.equal(estimate([{...sample,source27:'plan'}]),null)

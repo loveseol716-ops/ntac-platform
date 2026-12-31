@@ -83,10 +83,9 @@ function App({profile}) {
   const [community,show]=useState('board')
   const member=createCurrentMember(profile)
   const settings={...loadMemberSettings(profile),membership:'NTAC'}
-  const [logDraft,setLogDraft]=useState(null)
  const [initialDay,setDay]=useState(null)
   const navigate=(id,day)=>{setDay(day||null);setActiveTab(id);window.scrollTo(0,0)}
-  if(session)return <RunTrainerPage member={member} session={session} onLog={d=>{setLogDraft(d);select(null)}} programKey={session.runTrainerKey}
+  if(session)return <RunTrainerPage member={member} session={session} programKey={session.runTrainerKey}
     calendarEventId={session.eventId} workoutDate={session.date} onClose={()=>select(null)}/>
   return <div className="app ntac-run-app">
     <header className="header"><div><p className="brand-caption">NOLTO TRAINING</p><h1>NTAC</h1></div>
@@ -97,7 +96,7 @@ function App({profile}) {
         <nav className="sub-tabs" aria-label="커뮤니티 메뉴">{[['board','리더보드'],['events','커뮤니티 세션']].map(([id,name])=>
         <button key={id} className={community===id?'selected':''} onClick={()=>show(id)}>{name}</button>)}</nav>
         {community==='board'?<RunningHub profile={profile} mode="board"/>:<CommunityPage settings={settings} access={{community:true}}/>}
-       </div>:<RunningHub profile={profile} mode={activeTab} initialDay={initialDay} logDraft={logDraft} clearDraft={()=>setLogDraft(null)} navigate={navigate} start={x=>{setDay(x.date);select(x);window.scrollTo(0,0)}}/>}
+       </div>:<RunningHub profile={profile} mode={activeTab} initialDay={initialDay} navigate={navigate} start={x=>{setDay(x.date);select(x);window.scrollTo(0,0)}}/>}
     </main>
     <nav className="bottom-nav" aria-label="회원 메뉴">
       {[

@@ -178,7 +178,6 @@ function RunTrainerPage({
   calendarEventId = '',
   workoutDate = '',
   onClose,
-  onLog,
   onComplete,
   demo=false,
 }) {
@@ -721,6 +720,15 @@ function RunTrainerPage({
       return
     }
 
+    if(session?.finish27){
+      setSaving(true)
+      try{
+        await session.finish27(Number(selectedRpe),startedAt,basePaceSeconds)
+        setScreen('finish')
+      }catch(e){setSaveError(e.message||'저장에 실패했습니다. 다시 시도해 주세요.')}
+      finally{setSaving(false)}
+      return
+    }
     if(demo){setScreen('finish');return}
     setSaving(true)
     setSaveError('')
@@ -1042,10 +1050,9 @@ function RunTrainerPage({
           </h1>
 
           <p className="trainer-subtitle">
-            {demo?'미리보기 · 실제 기록은 저장되지 않습니다.':'런트레이너 기록이 저장되었습니다.'}
+            {demo?'미리보기 · 실제 기록은 저장되지 않습니다.':session?.finish27?'운동 완료 · 러닝 통계에 반영했습니다.':'런트레이너 기록이 저장되었습니다.'}
           </p>
 
-          {session?.canLog&&onLog&&<button type="button" onClick={()=>onLog({day:session.date,rpe:Number(selectedRpe)})}>거리·시간 입력</button>}
           <button
             type="button"
             onClick={onClose}

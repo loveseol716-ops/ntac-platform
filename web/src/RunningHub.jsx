@@ -1,5 +1,5 @@
 import {Join27} from './Season27.jsx'
-import {assigned27,memberAt,tier,title27,index27,start27,end27,fmt,names} from './season27.mjs'
+import {completion27,assigned27,memberAt,tier,title27,index27,start27,end27,fmt,names} from './season27.mjs'
 import {useState,useEffect,useRef} from 'react'
 import {supabase} from './lib/supabase.js'
 import {shift,km,clock,pace,score,total,period} from './runMetrics.mjs'
@@ -62,7 +62,7 @@ function Activities({rows,mine,coach,open,request}){
  {months.length>1&&<select aria-label="활동 월 선택" value={month} onChange={e=>{filter(e.target.value);turn(0)}}>
  <option value="">모든 월</option>{months.map(m=><option key={m} value={m}>{m.replace('-','년 ')}월</option>)}</select>}</div>
  {items.slice(page*5,page*5+5).map(e=><details key={e.id}><summary><span>{e.day.slice(2).replaceAll("-",".")}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></summary>
- <p>{e.day} · {kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?(e.session27?'· 마지막 메인 RPE ':'· RPE ')+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
+ <p>{e.day} · {e.source27==='plan'?'예상 거리':e.source27==='watch'?'워치 실측':kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?(e.session27?'· 마지막 메인 RPE ':'· RPE ')+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
  {mine&&!coach&&<div className="nrRow"><button onClick={()=>{open(e);window.scrollTo(0,0)}}>수정</button><button onClick={()=>{if(window.confirm('이 러닝 기록을 삭제할까요?'))request({action:'delete',id:e.id})}}>삭제</button></div>}</details>)}
  {pages>1&&<div className="nrRow"><button aria-label="이전 활동 페이지" disabled={!page} onClick={()=>turn(page-1)}>‹</button>
  <strong aria-live="polite">{page+1} / {pages}</strong>
@@ -107,7 +107,7 @@ const short=d=>d.slice(5).replace('-','.')
 const number=(f,key)=>Number(f.get(key)||0)
 const meters=f=>Math.round(number(f,'km')*1000)
 
-export default function RunningHub({profile,mode,navigate,start:launch,sample,initialDay,logDraft,clearDraft}){
+export default function RunningHub({profile,mode,navigate,start:launch,sample,initialDay}){
  const [intensity,setIntensity]=useState({})
  const [data,set]=useState(null),[who,target]=useState(sample?.member.id||profile.id),[day,date]=useState(initialDay||'')
  const [unit,periodTab]=useState(sample&&mode==='stats'?'월':'주'),[tab,go]=useState('기록'),[sort,order]=useState('meters')
@@ -124,14 +124,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    el.scrollIntoView({block:'center'})
    el.querySelector('input[name="km"]')?.focus({preventScroll:true})
  }
- const [pending,setPending]=useState(logDraft)
- const draft=pending?.day===day?pending:null
- useEffect(()=>{
-   if(draft&&data&&training&&activity.current){
-     showActivity()
-     if(data.consent)clearDraft?.()
-   }
- },[draft,data,training])
+ const [rating,rate]=useState(false)
  async function request(body={},id=who,when=day){
   const seq=++serial.current
   wait(true);warn('');say('')
@@ -149,9 +142,9 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
      r.results27=scores.data||[]
    }
    set(r);target(id);date(body.day||when||r.today)
-   if(body.action==='save')setPending(null)
+   if(body.action==='complete27')rate(false)
    if(body.action){
-    say(({season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
+    say(({complete27:'운동 완료 · 기록을 저장했습니다.',season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
     open(null);bump(v=>v+1)
     if(['settings','withdraw','save'].includes(body.action))go('기록')
     window.scrollTo(0,0)
@@ -176,13 +169,14 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  },[])
  const submit=fn=>e=>{e.preventDefault();if(!busy)request(fn(new FormData(e.currentTarget)))}
  function change(id,when){
-  open(null);go('기록');warn('');say('');request({},id,when)
+  rate(false);open(null);go('기록');warn('');say('');request({},id,when)
  }
  if(!data)return <div className={`nr nr-${mode}`}><section>{error||'러닝 기록을 불러오는 중…'}{error&&<button onClick={()=>change(profile.id,'')}>내 기록 다시 열기</button>}</section></div>
  const {today,week,goal:manual,visible,staff,consent}=data
  const plans=assigned27(data,(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN'),intensity)
  const active=memberAt(data,week),inSeason=week>=start27&&week<=end27
  const current=plans.filter(x=>x.season&&x.date>=week&&x.date<=shift(week,6))
+ const workout=current.find(x=>x.date===day)
  const type27=current.find(x=>x.date===day&&!active?.rpe_only&&week!=='2027-05-10'&&x.sessionType!=='적응')?.sessionType
  const auto=current.length?{meters:0,runs:current.filter(x=>!x.optional).length,task:title27(index27(week))+' · '+fmt(current.reduce((s,x)=>s+(x.optional?0:x.duration),0))+(current.some(x=>x.optional)?' + 선택 조깅':''),feedback:manual?.feedback}:null
  const goal=manual?.meters||manual?.runs?manual:auto||manual
@@ -195,10 +189,17 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const move=n=>{const s=period(day,week,unit,n).start;change(who,s)}
  const editingTrainer=edit?.trainer
  if(home)return <RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
+ const done=list.find(e=>e.day===day&&(e.source27||e.session27)&&e.rpe)
+ const watch=list.find(e=>e.day===day&&e.source27==='watch')
+ const finishTrainer=async(rpe,started,base)=>{
+   const payload={...completion27(workout,rpe),via:'trainer',started,base,who}
+   const result=sample?sample.request(payload,mode):await supabase.rpc('ntac_runs',{payload})
+   if(result.error)throw result.error
+ }
  const assigned=!!(goal?.meters||goal?.runs||goal?.task?.trim())
  const sessions=(data.trainer||[]).filter(t=>t.day===day)
  const selectDate=value=>{
-  if(value!==day)setPending(null)
+  rate(false)
   if(value>=week&&value<=shift(week,6)&&value.slice(0,4)===day.slice(0,4)){
    open(null);warn('');say('');date(value)
   }else change(who,value)
@@ -229,10 +230,20 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
 {goal?.task&&<p>{goal.task}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
-{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={x=>launch({...x,canLog:mine&&day<=today})} logActivity={mine?showActivity:null}>
- {mine&&day<=today&&(assigned||plans.some(x=>x.date===day))&&(
+{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&day<=today?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
+ {mine&&workout&&day>today&&<p className="logHint">훈련 당일부터 완료할 수 있어요.</p>}
+ {mine&&day<=today&&(workout||(!current.length&&(assigned||plans.some(x=>x.date===day))))&&(
  !consent?<button ref={activity} className="nrPrimary" onClick={()=>{go('설정');window.scrollTo(0,0)}}>활동 기록 동의하기</button>:
- <details ref={activity} key={day+version} className="taskActivity" open={!!draft||!list.some(e=>e.day===day)}>
+ workout?done?<p className="done27">✓ 운동 완료 · RPE {done.rpe}</p>:
+ !rating?<button type="button" className="nrPrimary" onClick={()=>rate(true)}>운동 완료</button>:
+ <div className="quick27">
+ <strong>마지막 메인 구간은 얼마나 힘들었나요?</strong>
+ <p>RPE 선택 시 바로 저장됩니다.</p>
+ <div>{Array.from({length:10},(_,i)=><button type="button" key={i} aria-label={'RPE '+(i+1)} onClick={()=>request(completion27(workout,i+1))}>{i+1}</button>)}</div>
+ <small>1 매우 쉬움 · 10 최대 노력</small>
+ <p>{watch?'워치 실측':'프로그램 예상'} {km(watch?.meters||completion27(workout,1).meters)} km</p>
+ <button type="button" onClick={()=>rate(false)}>취소</button></div>:
+ <details ref={activity} key={day+version} className="taskActivity" open={!list.some(e=>e.day===day)}>
  <summary>{list.some(e=>e.day===day)?'활동 추가':'활동 기록'}</summary>
  <form onSubmit={submit(f=>({action:'save',...paceData(f,type27),day,kind:'unknown',meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'effort27')||sessions.find(t=>t.id===f.get('session'))?.actual_rpe||null,trainer:f.get('session')||null}))}>
  {sessions.length>0&&<label>완료 세션<select name="session" onChange={e=>{
@@ -244,11 +255,12 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <label>시간 (분)<input name="min" type="number" inputMode="numeric" min="0" max="1440" required/></label>
  <label>초<input name="sec" type="number" inputMode="numeric" min="0" max="59" defaultValue="0"/></label>
  </div>
- {current.length>0&&<label>마지막 메인 구간은 얼마나 힘들었나요? (RPE)<select required name="effort27" defaultValue={draft?.rpe||""}><option value="">1 매우 쉬움 – 10 최대 노력</option>{Array.from({length:10},(_,j)=><option key={j} value={j+1}>{j+1}</option>)}</select></label>}
+
  <PaceFields type={type27}/>
  <button className="nrPrimary">활동 저장</button>
  </form></details>)}
 </TrainingPage>}
+ {stats&&list.some(e=>e.source27==='plan'&&e.day>=start&&e.day<=end)&&<p>프로그램 예상 거리와 시간이 포함되어 있습니다.</p>}
  {stats&&mine&&consent&&edit&&<section key={edit.id||editingTrainer||'new'}><h3>기록 수정</h3>
  <form onSubmit={submit(f=>({action:'save',...paceData(f,edit.session27),id:edit.id,day:f.get('day'),kind:f.get('kind'),meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'rpe')||null,trainer:edit.trainer||null}))}>
  <PaceFields type={edit.session27} value={edit.work_pace27}/>
@@ -283,7 +295,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <p>월요일부터 일요일까지 한국 시간 기준입니다. 동점은 공동 순위이며 거리와 횟수 중 더 낮은 달성률을 적용합니다. 목표가 없으면 달성률 순위에서 제외합니다.</p></>:<><p>참여한 회원끼리 별명과 주간 누적 거리, 과제 달성률을 비교합니다.</p><button onClick={()=>go('설정')}>참여 설정</button></>}</section>}
 </>}
  {(tab==='설정'||mode==='settings')&&<section key={version}><h3>기록과 공개 범위</h3>
- <p>러닝 트레이닝에서 과제 수행일을 선택하고 거리와 시간을 저장하면 통계에 반영됩니다.</p>
+ <p>시즌 훈련은 운동 완료 후 RPE를 선택하면 통계에 반영됩니다. 워치 실측값이 없으면 프로그램 예상 거리와 시간이 포함됩니다.</p>
  <form onSubmit={submit(f=>({action:'settings',consent:f.has('consent'),share:f.has('share'),alias:f.has('board')?f.get('alias').trim():''}))}>
  <p>개인 통계와 과제 달성률 계산을 위해 날짜, 장소 구분, 거리, 시간, 선택 입력한 운동 강도 및 연결한 트레이너 세션을 보관합니다. 거부해도 다른 NTAC 기능을 사용할 수 있습니다.</p>
  <label><input type="checkbox" name="consent" required defaultChecked={consent}/> [필수] 러닝 기록 및 관련 건강정보 처리에 동의합니다.</label>

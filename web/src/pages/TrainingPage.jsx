@@ -68,7 +68,7 @@ export default function TrainingPage({day,today,entries,plans,select,start,setIn
         {getRunTrainerProgram(x.runTrainerKey,x)&&<button className="nrPrimary" type="button" onClick={()=>start({...x,id:x.sessionId})}>런트레이너 시작</button>}
      </article>)}
      {!children&&!selected.length&&!records.length&&<p>등록된 러닝 일정이 없습니다.</p>}
-     {records.map(e=><div className="nrLine" key={e.id}><span>{e.kind==='out'?'야외':e.kind==='in'?'트레드밀':'러닝'}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></div>)}
+     {records.map(e=><div className="nrLine" key={e.id}><span>{e.source27==='plan'?'예상 거리':e.source27==='watch'?'워치 실측':e.kind==='out'?'야외':e.kind==='in'?'트레드밀':'러닝'}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></div>)}
      {children}
     </section>
   </div>

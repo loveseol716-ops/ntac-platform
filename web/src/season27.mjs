@@ -56,7 +56,7 @@ export function level(n,v,m,c){let l=-1;for(let j=0;j<5;j++){let [a,b]=base(j,n)
 // Estimate from the member's earlier sessions only. Rebuild after edits/deletions.
 export function estimate27(entries,type,date,effort,work=false){
  const from=shift(date,-84)
- const rows=(entries||[]).filter(e=>e.session27===type&&e.day>=from&&e.day<date&&
+ const rows=(entries||[]).filter(e=>e.source27!=='plan'&&e.session27===type&&e.day>=from&&e.day<date&&
    e.seconds>=300&&e.meters>0&&e.rpe>=1&&e.rpe<=10)
    .map(e=>({day:e.day,rpe:e.rpe,pace:work?e.work_pace27:1000*e.seconds/e.meters}))
    .filter(e=>e.pace>=120&&e.pace<=900)
@@ -110,6 +110,17 @@ export function workFactor(type,time,recovery){
  return interpolate(fartlekCurve,time)+.04*(2-ratio)
 }
 // Use only completed, earlier sessions of the same type. A linked activity replaces the timer response.
+// Rough seconds/km defaults for time-only sessions without measured pace.
+function baseline27(level,effort){
+ const base=level<0?570:[420,390,360,330,300][level]
+ return Math.round(base*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort])
+}
+export function completion27(x,rpe){
+ const {steps,targetRpeMin:low27,targetRpeMax:high27}=x.trainer
+ const meters=Math.round(steps.reduce((m,s)=>m+1000*s.time/(s.pace||baseline27(s.phase==='Run / Walk'?-1:x.level,s.effort)),0))
+ return {action:'complete27',day:x.date,kind:'unknown',source27:'plan',meters,seconds:x.duration,rpe,low27,high27,title:x.title,
+   session27:['ZONE 2','THRESHOLD','FARTLEK'].includes(x.sessionType)?x.sessionType:null}
+}
 function response27(entries,type,date,trainer){
  const from=shift(date,-84)
  entries=entries||[]
@@ -117,8 +128,8 @@ function response27(entries,type,date,trainer){
  const prior=entries.filter(e=>e.session27===type&&e.rpe>0&&e.day>=from&&e.day<date)
  const scores=prior.map(e=>{
    const saved=trainer.find(t=>t.id===e.trainer)
-   const goal=saved?.target_rpe_min??(type==='ZONE 2'?3:6)
-   return {day:e.day,delta:e.rpe-Math.max(goal,Math.min(e.rpe,saved?.target_rpe_max??goal))}
+   const goal=e.low27??saved?.target_rpe_min??(type==='ZONE 2'?3:6)
+   return {day:e.day,delta:e.rpe-Math.max(goal,Math.min(e.rpe,e.high27??saved?.target_rpe_max??goal))}
  })
  for(const t of trainer){
    if(linked.has(t.id)||!t.target_rpe_min||!t.actual_rpe)continue
@@ -153,17 +164,20 @@ export function sessions27(i,p,config={},race,entries=[]){
      const ref=tt&&l>=0&&i!==18?tt*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]:null
      let pace=est?Math.round(est.avg):ref?Math.round(ref):null
      const feedback=main?response27(entries,key,date,config.results||[]):0
+     // Never feed planned kilometres back as observations.
+     const provisional=!pace&&!p.rpe_only&&l>=0&&i!==18&&entries.some(e=>e.source27==='plan'&&e.session27===key&&e.day<date&&e.day>=shift(date,-84))
+     if(provisional)pace=baseline27(l,effort)
      if(quality&&pace){
        const factor=workFactor(type,time,rest)
        const neutral=fast?.96:1.04
        // Prior work averages anchor the baseline, never a mixed-session total.
-       const base=tt||est.avg/neutral
+       const base=tt||(est?est.avg/neutral:baseline27(l,8))
        const correction=tt&&est?Math.max(-.04,Math.min(.04,(est.avg/tt-neutral)*Math.min(.6,est.n/10))):0
        const cycle=novice?.12:k===1?.06:light(i)||i===17?.05:i<4?0:-.01
        const calculated=sec(base*(factor+cycle+correction+feedback))-offset*sec(base*.03)
        pace=Math.max(120,calculated,novice||k===1||light(i)||i===17?sec(base*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]):0)
-     }else if(pace&&main&&!est)pace=Math.round(pace*(1+feedback))
-     const source=est?(est.n<4?'임시':'추천'):ref?'TT 참고':''
+     }else if(pace&&main&&(!est||entries.some(e=>e.source27==='plan'&&e.session27===key&&e.day<date)))pace=Math.round(pace*(1+feedback))
+     const source=provisional?'임시':est?(est.n<4?'임시':'추천'):ref?'TT 참고':''
      steps.push({section,phase,time,effort,top,round,pace,band:band27(pace,effort),source,target:'RPE '+effort+(top===effort?'':'–'+top),
        message:effort<=2?'Walk or jog easily':effort<=4?'Keep a conversational pace':'Stay smooth and controlled'})
    }
