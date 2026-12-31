@@ -108,7 +108,8 @@ export default function GroupDisplay({ token }) {
         {!members.length&&<p style={{fontSize:"2vw"}}>TV 표시 참여자를 기다리고 있습니다.</p>}
         {members.slice(0,6).map((r,j)=>{
           const chosen=r.skills.filter(s=>s.block===block && s.label!=="기록 없을 때 첫 봉");
-          const next=chosen.length?chosen:r.skills.filter(s=>s.block==="C");
+          const preview=r.skills.filter(s=>s.block==="B");
+          const next=block==="A" && preview.length?[...chosen,...preview]:chosen.length?chosen:r.skills.filter(s=>s.block==="C");
           const start=(Math.floor(now/8000)%Math.max(1,Math.ceil(next.length/3)))*3;
           return <section key={j} style={{background:"#11473d",padding:"1.5vh 1.5vw",borderRadius:"1vw",overflow:"hidden"}}>
             <div style={{fontSize:"3.7vh",fontWeight:800,color:"#c4ff92",whiteSpace:"nowrap",textOverflow:"ellipsis",overflow:"hidden"}}>{r.name}</div>

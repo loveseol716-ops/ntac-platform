@@ -39,6 +39,7 @@ export function SeasonDesk({onChange}){
  {edit?<><small>안내 문구만 수정됩니다. 시간·운동 종목·기록 방식은 유지하세요.</small>{["description","ops"].map(k=><label key={k}>{k==="ops"?"6인 운영":"멤버 안내"}<textarea rows={k==="ops"?4:10} value={edit[k]} onChange={e=>write({...edit,[k]:e.target.value})}/></label>)}
  <button disabled={busy} onClick={()=>commit("edit")}>검토안 저장</button> <button disabled={busy} onClick={()=>write(null)}>취소</button></>:<><p>{x.description}</p><p><b>6인 운영 · </b>{x.ops}</p></>}
  <Scales rows={x.scales}/>
+ {x.movements?.[0]?.sets?.length>0&&<details><summary>세트별 추천 기준 · 반복 수와 RIR</summary><p>{x.movements[0].sets.map((s,n)=>(n+1)+"세트 "+s.reps+"회 · RIR "+s.rir).join("\n")}</p><small>콤플렉스는 첫 리프트 기준입니다. 실제 마지막 세트의 kg·횟수·RPE를 기록하고, 기술 변형이 바뀌면 코치가 재확인하세요.</small></details>}
  <div className="ns-flex">{!edit&&!w.approved&&<button disabled={busy} onClick={()=>write({description:x.description,ops:x.ops})}>안내 수정</button>}
  {data.canApprove&&w.queued&&!w.approved&&<button aria-pressed="true" disabled={!!edit||busy} onClick={()=>commit("approve")}>이 주차 4개 승인 및 공개</button>}</div></>}
  </section>
@@ -51,7 +52,7 @@ export function LevelSettings({labels=[],onSave}){
  }
  const keys=[...new Set([...labels,...Object.keys(p?.overrides||{})])];
  return <details className="ns"><summary>내 운동 레벨 {p&&" · 근력 L"+p.strength+" / 짐네스틱 L"+p.gym}</summary>
- <small>L1 기초 · L2 표준 · L3 애슬릿. 수업 강도가 기초면 한 단계 낮추고, 상급을 골라도 기술 단계는 자동으로 올리지 않습니다.</small>
+ <small>L1 기초 · L2 표준 · L3 애슬릿. 수업 강도가 기초면 한 단계 낮추고, 도전을 골라도 기술 단계는 자동으로 올리지 않습니다.</small>
  {p&&<fieldset disabled={busy}><div className="ns-flex">{[["strength","근력·강도"],["gym","짐네스틱"],["ref","중량 기준"]].map(([k,t])=><label key={k}>{t} <select value={p[k]} onChange={e=>{say("");set({...p,[k]:k==="ref"?e.target.value:Number(e.target.value)})}}>{k==="ref"?["both","male","female"].map((v,j)=><option key={v} value={v}>{["남/여 모두","남","여"][j]}</option>):[1,2,3].map(v=><option key={v} value={v}>L{v}</option>)}</select></label>)}</div>
  {keys.length>0&&<details><summary>항목별 예외 · 같은 이름의 모든 수업에 적용</summary><div className="ns-flex">{keys.map(k=><label key={k}>{k} <select value={p.overrides[k]||0} onChange={e=>{const overrides={...p.overrides};if(+e.target.value)overrides[k]=+e.target.value;else delete overrides[k];set({...p,overrides});say("")}}>{[0,1,2,3].map(v=><option key={v} value={v}>{v?"L"+v:"기본"}</option>)}</select></label>)}</div></details>}
  <button onClick={save}>내 기준 저장</button></fieldset>}{msg&&<p role="status">{msg}</p>}</details>
