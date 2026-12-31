@@ -77,3 +77,15 @@ const high=sessions27(0,member,{intensity:{'2027-01-05':1}})[1]
 assert.ok(low.trainer.steps[1].pace>high.trainer.steps[1].pace)
 assert.ok(low.trainer.steps[1].effort<high.trainer.steps[1].effort)
 assert.equal(sessions27(0,{...member,rpe_only:true,tt:null})[0].trainer.steps[1].pace,null)
+
+const matrix=[['5:35–5:55','5:05–5:25','5:05–5:25'],['4:40–4:50','4:30–4:40','4:20–4:30']]
+for (const [j,session] of opening.entries()){
+ for(const shift of [-1,0,1]){
+  const x=sessions27(0,{...member,tt:Math.round(1800000/255)},{intensity:{[session.date]:shift}})[j]
+  assert.equal(x.sections[1].rows[0].band.pace,matrix[j===0||j===3?0:1][shift+1])
+  assert.deepEqual(x.sections[1].rows[0].band,x.trainer.steps[1].band)
+  assert.equal(x.trainer.steps[0].band.speed,'10.1–10.7')
+  assert.equal(x.trainer.steps.at(-1).band.pace,'5:35–5:55')
+  assert.ok(x.keyPoint)
+ }
+}
