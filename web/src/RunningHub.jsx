@@ -111,11 +111,11 @@ const meters=f=>Math.round(number(f,'km')*1000)
 export default function RunningHub({profile,mode,navigate,start:launch,sample,initialDay}){
  const [intensity,setIntensity]=useState({})
  const [data,set]=useState(null),[who,target]=useState(sample?.member.id||profile.id),[day,date]=useState(initialDay||'')
- const [unit,periodTab]=useState(sample&&mode==='stats'?'월':'주'),[tab,go]=useState('기록'),[sort,order]=useState('meters')
+ const [unit,periodTab]=useState(sample&&mode==='stats'?'월':'주'),[tab,go]=useState('기록')
  const [busy,wait]=useState(false),[error,warn]=useState(''),[msg,say]=useState('')
  const [edit,open]=useState(null),[version,bump]=useState(0)
  const serial=useRef(0)
- const coach=mode==="coach", home=mode==="home", training=mode==="training", stats=mode==="stats", league=mode==="board"
+ const coach=mode==="coach", home=mode==="home", training=mode==="training", stats=mode==="stats"
  const mine=who===profile.id
  const activity=useRef(null)
  function showActivity(){
@@ -187,7 +187,6 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const {start,end,chunks}=unit==='전체'?allTime(list,today):period(day,week,unit),cur=total(list,start,end)
  const bars=chunks.map(([a,b,label])=>({...total(list,a,b),label}))
  const peak=Math.max(1,...bars.map(b=>b.meters))
- const board=(data.board||[]).filter(b=>b[sort]!=null).sort((a,b)=>b[sort]-a[sort]||a.alias.localeCompare(b.alias))
  const maxDay=coach||training?shift(today,360):today
  const move=n=>{const s=period(day,week,unit,n).start;change(who,s)}
  const editingTrainer=edit?.trainer
@@ -209,7 +208,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  }
  return <div className={`nr nr-${mode}`}>
  <fieldset disabled={busy}>
-<div className="nrRow"><h2>{({training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',board:'리더보드',settings:'러닝 설정'})[mode]}</h2>
+<div className="nrRow"><h2>{({training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',settings:'러닝 설정'})[mode]}</h2>
 {!home&&!training&&mode!=='settings'&&<button className="nrToday" onClick={()=>change(who,'')}>오늘로</button>}</div>
  {mode==="settings"&&mine&&!sample&&<GarminLink consent={consent}/>}
  {staff&&coach&&<label>회원 선택
@@ -220,7 +219,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  {error&&<p role="alert">{error}</p>}{msg&&<p role="status">{msg}</p>}
 {tab==='설정'&&<button onClick={()=>go('기록')}>← 돌아가기</button>}
 {tab!=='설정'&&mode!=='settings'&&<>
- {(coach||league)&&<div className="nrRow">
+ {coach&&<div className="nrRow">
  <button aria-label="이전 주" disabled={week<'2020-01-08'} onClick={()=>change(who,shift(week,-7))}>‹</button>
  <label className="nrDate">{week.slice(0,4)} · {short(week)} – {short(shift(week,6))}<input aria-label="조회할 날짜" type="date" value={day} min="2020-01-01" max={maxDay} onChange={e=>{if(e.target.value&&e.target.validity.valid)change(who,e.target.value)}}/></label>
  <button aria-label="다음 주" disabled={shift(week,7)>maxDay} onClick={()=>change(who,shift(week,7))}>›</button></div>}
@@ -293,20 +292,13 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
 <Trends key={unit+start} {...{cur,bars,peak,unit,list,start,end,today,week,day}}/></section>
  {cur.runs>0&&<Activities key={who+unit+start+version} rows={cur.rows} {...{mine,coach,open,request}}/>}
  </>}
- {league&&<section><h3>주간 리더보드</h3>
- {data.alias?<><div className="nrRow"><button aria-pressed={sort==='meters'} onClick={()=>order('meters')}>누적 거리</button><button aria-pressed={sort==='percent'} onClick={()=>order('percent')}>과제 달성률</button></div>
- {board.map(b=><div className={'nrLine '+(b.alias===data.alias?'nrMe':'')} key={b.alias}><span>{board.findIndex(x=>x[sort]===b[sort])+1}위　{b.alias}{b.alias===data.alias?' · 나':''}</span><b>{sort==='meters'?km(b.meters)+' km':b.percent+'%'}</b></div>)}
- {!board.length&&<p>목표를 배정받은 참여자가 없습니다.</p>}
- <p>월요일부터 일요일까지 한국 시간 기준입니다. 동점은 공동 순위이며 거리와 횟수 중 더 낮은 달성률을 적용합니다. 목표가 없으면 달성률 순위에서 제외합니다.</p></>:<><p>참여한 회원끼리 별명과 주간 누적 거리, 과제 달성률을 비교합니다.</p><button onClick={()=>go('설정')}>참여 설정</button></>}</section>}
 </>}
  {(tab==='설정'||mode==='settings')&&<section key={version}><h3>기록과 공개 범위</h3>
  <p>시즌 훈련은 운동 완료 후 RPE를 선택하면 통계에 반영됩니다. 워치 실측값이 없으면 프로그램 예상 거리와 시간이 포함됩니다.</p>
- <form onSubmit={submit(f=>({action:'settings',consent:f.has('consent'),share:f.has('share'),alias:f.has('board')?f.get('alias').trim():''}))}>
+ <form onSubmit={submit(f=>({action:'settings',consent:f.has('consent'),share:f.has('share'),alias:''}))}>
  <p>개인 통계와 과제 달성률 계산을 위해 날짜, 장소 구분, 거리, 시간, 선택 입력한 운동 강도 및 연결한 트레이너 세션을 보관합니다. 거부해도 다른 NTAC 기능을 사용할 수 있습니다.</p>
  <label><input type="checkbox" name="consent" required defaultChecked={consent}/> [필수] 러닝 기록 및 관련 건강정보 처리에 동의합니다.</label>
  <label><input type="checkbox" name="share" defaultChecked={!!data.share}/> [선택] 담당 코치에게 기록과 달성률을 공유하고 피드백을 받습니다. 담당자 미배정 시 운영 관리자가 열람합니다.</label>
- <label><input type="checkbox" name="board" defaultChecked={!!data.alias} onChange={e=>{e.target.form.elements.alias.required=e.target.checked}}/> [선택] 리더보드 참여자에게 이전 주를 포함한 주간 거리, 달성률, 순위와 별명을 공개합니다.</label>
- <label>리더보드 별명<input name="alias" defaultValue={data.alias||''} pattern="[가-힣a-zA-Z0-9_]{2,12}" required={!!data.alias} placeholder="한글·영문·숫자·밑줄 2~12자"/></label>
  <p>공유는 체크 해제 후 저장하면 중단됩니다. 기록은 동의 철회 또는 탈퇴 시 삭제합니다. <a href={import.meta.env.BASE_URL+'privacy.html'} target="_blank" rel="noreferrer">개인정보처리방침</a></p>
  <button className="nrPrimary">설정 저장</button></form>
  {consent&&<button onClick={()=>{if(window.confirm('전체 러닝 기록·과제·피드백을 삭제하고 동의를 철회할까요? 기존 러닝 트레이너 원본은 유지됩니다.'))request({action:'withdraw'})}}>러닝 동의 철회 및 기록 삭제</button>}</section>}
