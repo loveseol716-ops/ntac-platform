@@ -178,6 +178,7 @@ function RunTrainerPage({
   calendarEventId = '',
   workoutDate = '',
   onClose,
+  onLog,
   onComplete,
   demo=false,
 }) {
@@ -1044,6 +1045,7 @@ function RunTrainerPage({
             {demo?'미리보기 · 실제 기록은 저장되지 않습니다.':'런트레이너 기록이 저장되었습니다.'}
           </p>
 
+          {session?.canLog&&onLog&&<button type="button" onClick={()=>onLog({day:session.date,rpe:Number(selectedRpe)})}>거리·시간 입력</button>}
           <button
             type="button"
             onClick={onClose}
