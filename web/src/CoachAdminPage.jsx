@@ -18,7 +18,6 @@ import { REVIEWER_PROGRAMS } from "./reviewerProgress.js";
 const GroupAdmin = lazy(() => import("./groups/GroupAdmin.jsx"));
 const WeeklyProgramAdmin = lazy(() => import("./WeeklyProgramAdmin.jsx"));
 const RunningHub = lazy(() => import("./RunningHub.jsx"));
-const CommunityAdmin = lazy(() => import("./CommunityAdmin.jsx"));
 const ReviewerAdmin = lazy(() => import("./ReviewerAdmin.jsx"));
 const DEFAULT_REVIEWER_START = "2027-01-04";
 const DEFAULT_REVIEWER_END = "2027-03-28";
@@ -413,7 +412,6 @@ export default function CoachAdminPage({
             ["members", "NTAC 회원"],
             ["programs", "러닝 트레이닝"],
             ["running", "러닝 통계"],
-            ["community", "커뮤니티"],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -548,14 +546,11 @@ export default function CoachAdminPage({
       {tab === "ntac" && profile && (!admin || ntacTab==="running") && (
         <Suspense fallback={<p>불러오는 중...</p>}><RunningHub profile={profile} mode="coach"/></Suspense>
       )}
-      {tab === "ntac" && ["programs","community"].includes(ntacTab) && admin && (
-        <section
-          className={ntacTab === "programs" ? "program-workspace" : "surface"}
-        >
-          <div className={ntacTab === "programs" ? "" : "legacy-panel"}>
+      {tab === "ntac" && ntacTab === "programs" && admin && (
+        <section className="program-workspace">
+          <div>
             <Suspense fallback={<p>불러오는 중...</p>}>
-              {ntacTab === "programs" && <WeeklyProgramAdmin />}
-              {ntacTab === "community" && <CommunityAdmin />}
+              <WeeklyProgramAdmin />
             </Suspense>
           </div>
         </section>

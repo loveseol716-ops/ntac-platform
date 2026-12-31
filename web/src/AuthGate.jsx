@@ -130,31 +130,6 @@ function AuthGate() {
   ] = useState('')
 
   const [
-    setupBodyFitEnabled,
-    setSetupBodyFitEnabled,
-  ] = useState(false)
-
-  const [
-    setupMeasurementMethod,
-    setSetupMeasurementMethod,
-  ] = useState('inbody')
-
-  const [
-    setupHeightCm,
-    setSetupHeightCm,
-  ] = useState('')
-
-  const [
-    setupWeightKg,
-    setSetupWeightKg,
-  ] = useState('')
-
-  const [
-    setupBodyFatPercent,
-    setSetupBodyFatPercent,
-  ] = useState('')
-
-  const [
     setupPrivacyConsent,
     setSetupPrivacyConsent,
   ] = useState(false)
@@ -512,56 +487,6 @@ function AuthGate() {
       return
     }
 
-    let bodyHeightCm = null
-    let bodyWeightKg = null
-    let bodyFatPercent = null
-
-    if (setupBodyFitEnabled) {
-      bodyHeightCm =
-        Number(setupHeightCm)
-
-      bodyWeightKg =
-        Number(setupWeightKg)
-
-      bodyFatPercent =
-        Number(
-          setupBodyFatPercent,
-        )
-
-      if (
-        !bodyHeightCm ||
-        bodyHeightCm < 100 ||
-        bodyHeightCm > 250
-      ) {
-        setSetupError(
-          '키를 정확하게 입력해 주세요.',
-        )
-        return
-      }
-
-      if (
-        !bodyWeightKg ||
-        bodyWeightKg < 25 ||
-        bodyWeightKg > 300
-      ) {
-        setSetupError(
-          '몸무게를 정확하게 입력해 주세요.',
-        )
-        return
-      }
-
-      if (
-        !bodyFatPercent ||
-        bodyFatPercent < 1 ||
-        bodyFatPercent > 70
-      ) {
-        setSetupError(
-          '체지방률을 정확하게 입력해 주세요.',
-        )
-        return
-      }
-    }
-
     setSetupLoading(true)
     setSetupError('')
 
@@ -606,16 +531,16 @@ function AuthGate() {
             setupTrainingExperience,
 
           body_height_cm:
-            bodyHeightCm,
+            null,
 
           body_weight_kg:
-            bodyWeightKg,
+            null,
 
           body_fat_percent:
-            bodyFatPercent,
+            null,
 
           body_measurement_method:
-            setupMeasurementMethod,
+            'inbody',
         },
       )
 
@@ -1175,144 +1100,6 @@ function AuthGate() {
             </div>
 
             <div style={styles.formSection}>
-              <label style={styles.toggleField}>
-                <input
-                  type="checkbox"
-                  checked={
-                    setupBodyFitEnabled
-                  }
-                  onChange={(event) =>
-                    setSetupBodyFitEnabled(
-                      event.target.checked,
-                    )
-                  }
-                />
-
-                <span>
-                  <strong>
-                    초기 Body Fit Score 등록
-                  </strong>
-
-                  <small>
-                    지금 입력하지 않아도
-                    마이페이지에서 나중에
-                    등록할 수 있습니다.
-                  </small>
-                </span>
-              </label>
-
-              {setupBodyFitEnabled && (
-                <div style={styles.bodyFitBox}>
-                  <p style={styles.sectionEyebrow}>
-                    BODY FIT SCORE
-                  </p>
-
-                  <label style={styles.label}>
-                    측정 방식
-
-                    <select
-                      value={
-                        setupMeasurementMethod
-                      }
-                      onChange={(event) =>
-                        setSetupMeasurementMethod(
-                          event.target.value,
-                        )
-                      }
-                      style={styles.input}
-                    >
-                      <option value="inbody">
-                        인바디
-                      </option>
-
-                      <option value="manual">
-                        직접 입력
-                      </option>
-
-                      <option value="other">
-                        기타 측정
-                      </option>
-                    </select>
-                  </label>
-
-                  <div style={styles.inputGrid}>
-                    <label style={styles.label}>
-                      키(cm)
-
-                      <input
-                        type="number"
-                        min="100"
-                        max="250"
-                        step="0.1"
-                        value={
-                          setupHeightCm
-                        }
-                        onChange={(event) =>
-                          setSetupHeightCm(
-                            event.target.value,
-                          )
-                        }
-                        placeholder="180"
-                        required={
-                          setupBodyFitEnabled
-                        }
-                        style={styles.input}
-                      />
-                    </label>
-
-                    <label style={styles.label}>
-                      몸무게(kg)
-
-                      <input
-                        type="number"
-                        min="25"
-                        max="300"
-                        step="0.1"
-                        value={
-                          setupWeightKg
-                        }
-                        onChange={(event) =>
-                          setSetupWeightKg(
-                            event.target.value,
-                          )
-                        }
-                        placeholder="80"
-                        required={
-                          setupBodyFitEnabled
-                        }
-                        style={styles.input}
-                      />
-                    </label>
-                  </div>
-
-                  <label style={styles.label}>
-                    체지방률(%)
-
-                    <input
-                      type="number"
-                      min="1"
-                      max="70"
-                      step="0.1"
-                      value={
-                        setupBodyFatPercent
-                      }
-                      onChange={(event) =>
-                        setSetupBodyFatPercent(
-                          event.target.value,
-                        )
-                      }
-                      placeholder="20"
-                      required={
-                        setupBodyFitEnabled
-                      }
-                      style={styles.input}
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
-
-            <div style={styles.formSection}>
               <div>
                 <p style={styles.sectionEyebrow}>
                   SECURITY
@@ -1846,15 +1633,6 @@ const styles = {
     fontWeight: '800',
     lineHeight: 1.5,
     cursor: 'pointer',
-  },
-
-  bodyFitBox: {
-    display: 'grid',
-    gap: '13px',
-    padding: '16px',
-    borderRadius: '14px',
-    background: 'var(--ntac-raised)',
-    border: '1px solid #c3d8ce',
   },
 
   button: {
