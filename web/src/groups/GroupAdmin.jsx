@@ -1,3 +1,4 @@
+import {SeasonDesk,SeasonGuide} from "./Season01.jsx";
 import WallControl from "./WallControl.jsx";
 import { GROUP_TV_ENABLED } from "./features.js";
 import GroupNotices from "./GroupNotices.jsx";
@@ -341,6 +342,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                         label="이 수업의 위치"
                       /></details>
                       <Program c={c} exercises={exercises} />
+                      {admin && <SeasonGuide admin key={c.id} cid={c.id}/> }
                       {admin && (c.key_description || c.design_exception_reason) && <details className="g-class-context-details"><summary>코칭 메모 · 관리자 전용</summary><KeyDescription value={c.key_description} exceptionReason={c.design_exception_reason} /></details>}
                     </div>
                     {!quickLifts(c).length && <section className="g-panel g-admin-roster">
@@ -594,6 +596,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
           )}
         </>
       )}
+      {tab === "programs" && admin && <SeasonDesk onChange={()=>setVersion(v=>v+1)}/>}
       {tab === "programs" && admin && (
         <WeeklyPrograms
           day={day}

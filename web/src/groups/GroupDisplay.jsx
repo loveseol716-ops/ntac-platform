@@ -40,7 +40,7 @@ export default function GroupDisplay({ token }) {
       const timeout = setTimeout(() => controller.abort(), 8000);
       try {
         const { data, error } = await client
-          .rpc("group_live_display", { display_token: token })
+          .rpc("nolto_display", { display_token: token })
           .abortSignal(controller.signal);
         if (error) throw error;
         const { data: recordReminder } = await client.rpc(
@@ -98,6 +98,27 @@ export default function GroupDisplay({ token }) {
     visibleRows = rows.slice((page % pages) * pageSize, (page % pages + 1) * pageSize),
     index = page % pages,
     stale = updated && now - updated > 20000;
+  if (data?.s1 && c && !error && !stale && !(data.record_reminder?.pending_count > 0)) {
+    const {pin,anchor,rows:members,at,name}=data.s1;
+    const minutes=(now-Date.parse(anchor||c.starts_at))/60000;
+    const block=pin && pin!=="auto"?pin:minutes>=at[2]?"C":minutes>=at[1]?"B":"A";
+    return <main style={{background:"#062f28",color:"#fff",padding:"3vh 3vw",height:"100dvh",boxSizing:"border-box"}}>
+      <div style={{fontSize:"2.4vw",fontWeight:700,color:"#c4ff92"}}>{block} · {name}　{pin&&pin!=="auto"?"고정":"자동"}　{block==="A"?"메인 중량은 TV1":block==="B"?"보조 훈련":"게임"}</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gridTemplateRows:"repeat(3,1fr)",gap:"1.4vh",height:"82vh",marginTop:"2vh"}}>
+        {!members.length&&<p style={{fontSize:"2vw"}}>TV 표시 참여자를 기다리고 있습니다.</p>}
+        {members.slice(0,6).map((r,j)=>{
+          const chosen=r.skills.filter(s=>s.block===block && s.label!=="기록 없을 때 첫 봉");
+          const next=chosen.length?chosen:r.skills.filter(s=>s.block==="C");
+          const start=(Math.floor(now/8000)%Math.max(1,Math.ceil(next.length/3)))*3;
+          return <section key={j} style={{background:"#11473d",padding:"1.5vh 1.5vw",borderRadius:"1vw",overflow:"hidden"}}>
+            <div style={{fontSize:"3.7vh",fontWeight:800,color:"#c4ff92",whiteSpace:"nowrap",textOverflow:"ellipsis",overflow:"hidden"}}>{r.name}</div>
+            {next.slice(start,start+3).map((s,k)=><div key={k} style={{display:"flex",justifyContent:"space-between",fontSize:"3.35vh",lineHeight:1.55}}><span>{s.block!==block?"다음 · ":""}{s.label}</span><b>{s.value}</b></div>)}
+          </section>
+        })}
+      </div>
+      <div style={{fontSize:"2vh"}}>×2 중량은 한 손 기준 · 당일 코치 조정 우선</div>
+    </main>
+  }
   return (
     <main
       className={`group-display ${heartScreen ? "heart-rate" : "recommendations"}`}

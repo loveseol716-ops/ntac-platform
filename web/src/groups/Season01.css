@@ -1,0 +1,16 @@
+.groups .ns{margin:14px 0;padding:16px;border:1px solid #bad2c7;border-radius:16px;background:#fff;color:#123c32;min-width:0;line-height:1.55;overflow-wrap:anywhere}
+.groups .ns :is(summary,strong){font-size:16px;font-weight:750;cursor:pointer}
+.groups .ns p{white-space:pre-line;font-size:15px;margin:12px 0;line-height:1.65;color:#193c34}
+.groups .ns small{display:block;font-size:12px;color:#49665f;margin:6px 0}
+.groups .ns-flex,.groups .ns-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.groups .ns-row{justify-content:space-between;border-bottom:1px solid #e4efea;padding-bottom:6px}
+.groups .ns fieldset{border:0;padding:0;min-width:0}
+.groups .ns :is(button,select,textarea){color:#143d33;background:#f1f7f3;border:1px solid #c2d8cf;border-radius:10px;padding:9px;font-size:14px;min-height:40px;width:auto;max-width:100%}
+.groups .ns textarea{display:block;width:100%;line-height:1.6}
+.groups .ns button[aria-pressed=true]{background:#084d3e;color:white}
+.groups .ns button:disabled{opacity:.55}
+.groups .ns-scroll{overflow-x:auto}
+.groups .ns table{border-collapse:collapse;width:100%;font-size:14px;min-width:360px}
+.groups .ns :is(td,th){text-align:left;padding:8px;border-bottom:1px solid #dbeae5}
+.groups .ns th{background:#f4f9f6}
+.groups .ns th small{margin:0;font-weight:400}
