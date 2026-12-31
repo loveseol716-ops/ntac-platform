@@ -1,3 +1,4 @@
+import {sessions27,index27,names,title27} from './season27.mjs'
 import {SeasonDesk} from './Season27.jsx'
 import {RaceSettings} from './RunningHome.jsx'
 import { useEffect, useRef, useState } from "react";
@@ -230,13 +231,20 @@ export default function WeeklyProgramAdmin() {
       live = false;
     };
   }, [version]);
+  const [rules,setRules]=useState([])
+  const [manual,setManual]=useState(false)
+  const [level,setLevel]=useState(3)
+  const [freq,setFreq]=useState(4)
   const week = weekForDay(programs, day);
   const runs = (week?.workouts || []).filter(x=>x.category==="RUN");
   const period = periodFor(day, "week");
+  const approved=rules.find(r=>r.active&&r.monday===period.first)
+  const season=approved&&!manual
+  const preview=season?sessions27(index27(day),{freq,preview:level,experienced:true},approved):[]
   const days = Array.from({length:7},(_,i)=>shift(period.first,i));
   const jump = value => {
     if (!value || busy) return;
-    setDay(value);
+    setManual(false);setDay(value);
     setError("");
     setMessage("");
   };
@@ -374,7 +382,14 @@ export default function WeeklyProgramAdmin() {
         </button>
       </div>
       <RaceSettings/>
-      <SeasonDesk/>
+      <SeasonDesk onWeeks={(rows,focus)=>{
+        setRules(rows)
+        if(focus){setManual(false);setDay(focus);setLevel(3);setFreq(4)}
+      }}/>
+      {approved&&<div className="weekMode27">
+        <button aria-pressed={!manual} onClick={()=>setManual(false)}>인천 HYROX · 공개</button>
+        <button aria-pressed={manual} onClick={()=>setManual(true)}>수동 편성</button>
+      </div>}
       {loading ? (
         <p role="status" className="program-caption">
           프로그램을 불러오고 있어요.
@@ -405,22 +420,27 @@ export default function WeeklyProgramAdmin() {
                 </div>
                 <button disabled={busy} aria-label="다음 주" onClick={()=>jump(shift(period.first,7))}>›</button>
               </header>
+              {season&&<div className="filter27">
+                <select aria-label="공개 레벨" value={level} onChange={e=>setLevel(+e.target.value)}>{names.map((name,i)=><option key={i} value={i}>{name}</option>)}</select>
+                <select aria-label="공개 횟수" value={freq} onChange={e=>setFreq(+e.target.value)}>{[2,3,4].map(n=><option key={n} value={n}>주 {n}회</option>)}</select>
+              </div>}
               <div className="run-week-rows">
                 {days.map((date,i)=>{
-                  const sessions=runs.filter(w=>w.date===date);
-                  return <div key={date} className="run-day-row">
+                  const sessions=(season?preview:runs).filter(w=>w.date===date);
+                  return <div key={date} className={season?"run-day-row approved27":"run-day-row"}>
                     <div><strong>{"월화수목금토일"[i]}</strong><small>{date.slice(5).replace("-",".")}</small></div>
-                    <div>{sessions.length ? sessions.map(w=>
+                    <div>{sessions.length ? sessions.map(w=>season?<details key={w.sessionId}><summary>{w.title}<small>{w.target}</small></summary>{w.sections[0].items.map((line,i)=><p key={i}>{line}</p>)}</details>:
                       <button key={w.sessionId} className="run-edit" disabled={busy} onClick={()=>edit(date,w)}>
                         <small>{w.sessionType}{w.targetRpe ? " · RPE "+w.targetRpe : ""}</small>
                         <strong>{w.title}</strong>
                       </button>) : <span>—</span>}</div>
-                    <button className="run-add" aria-label={dateLabel(date)+" 세션 추가"} disabled={busy} onClick={()=>edit(date)}>＋</button>
+                    {!season&&<button className="run-add" aria-label={dateLabel(date)+" 세션 추가"} disabled={busy} onClick={()=>edit(date)}>＋</button>}
                   </div>
                 })}
               </div>
             </section>
             <section className="program-day-panel">
+              {season?<div className="approvedInfo27"><strong>{title27(index27(day))} · 공개 중</strong><p>{approved.cue}</p><small>시즌 참여 승인 후 개인별 일정이 표시됩니다.</small></div>:<>
               {week?.label && <h3 className="run-week-name">{week.label}</h3>}
               <div className="program-week-summary">
                 <div>
@@ -483,6 +503,7 @@ export default function WeeklyProgramAdmin() {
                   </form>
                 </details>
               )}
+            </>}
             </section>
           </div>
         </>
