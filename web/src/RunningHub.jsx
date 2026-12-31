@@ -138,7 +138,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    if(training&&!when&&!body.action&&r.today<start27&&r.seasonEligible&&r.weeks27?.[0]?.active)return request({},id,start27)
    if(!sample&&id===profile.id&&r.consent&&r.season27?.length){
      const scores=await supabase.from('run_trainer_records')
-       .select('id,program_id,program_name,target_rpe_min,target_rpe_max,actual_rpe')
+       .select('id,program_id,program_name,target_rpe_min,target_rpe_max,actual_rpe,completed_at')
        .eq('user_id',id).like('program_id','ic27-%').order('completed_at',{ascending:false}).limit(90)
      if(seq!==serial.current)return
      r.results27=scores.data||[]
@@ -238,6 +238,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  {(training||coach)&&!(training&&today<start27&&current.length)&&<section className="nrHero"><small>{short(week)} – {short(shift(week,6))}　·　주간 과제</small>
 {active&&inSeason&&!current.length?<p>이 주차는 공개가 중지되었습니다.</p>:!coach&&!assigned&&!wk.runs?<p>이번 주에 배정된 러닝 과제가 없습니다.</p>:<WeeklyProgress wk={wk} goal={goal} visible={visible} pct={pct}/>}
 {goal?.task&&<p>{goal.task}</p>}
+ {current[0]?.assignmentReason&&<p className="logHint">{current[0].assignmentReason}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
 {training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&today>=firstDay?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
