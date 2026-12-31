@@ -97,3 +97,9 @@
 .nr .nrHistory summary span:first-child{color:var(--ntac-muted)}
 .nr .nrHistory>.nrRow:first-child{margin-bottom:8px}
 :root[data-theme="dark"] .member-shell .nr.nr section>.nrRow:first-child button[aria-pressed]{padding-inline:4px}
+
+.member-shell .nr .runCalendar .logJump{width:100%;margin:8px 0 14px;min-height:44px;border:1px solid var(--ntac-line);border-radius:12px;background:var(--ntac-panel);color:var(--ntac-green-text);font-weight:700}
+.member-shell .nr .runCalendar .logHint{margin:8px 0 14px;color:var(--ntac-muted);font-size:13px}
+.member-shell .nr .taskActivity{scroll-margin-block:90px;width:100%}
+.member-shell .nr .taskActivity .nrRow{display:grid;grid-template-columns:1.2fr 1fr .8fr}
+.member-shell .nr .taskActivity :is(input:not([type=checkbox]),select){width:100%;max-width:100%;font-size:16px}
