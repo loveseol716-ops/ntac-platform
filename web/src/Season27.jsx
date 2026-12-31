@@ -41,7 +41,14 @@ export function Join27({data,request}){
   }
  },[step])
  if(!data.seasonEligible||data.today>end27)return null
- if(data.today<start27)return <p>인천 HYROX · 19주 시즌 신청 및 훈련은 2027년 1월 4일에 시작됩니다.</p>
+ if(data.today<start27){
+   const first=data.weeks27?.[0]
+   if(!first?.active)return <p>인천 HYROX · 19주 시즌 신청 및 훈련은 2027년 1월 4일에 시작됩니다.</p>
+   return <section className="surveyPlan"><b>인천 HYROX · 1주차 미리보기</b>
+    <p>1월 4일 신청 시작 · B 레벨 주 4회 예시</p>
+    {sessions27(0,{freq:4,preview:3,experienced:true},first).map(x=><div key={x.date}><b>{x.date.slice(5).replace('-','.')} · {x.title}</b><span>{x.target}</span></div>)}
+   </section>
+ }
  const useLogs=auto&&!!history
  const rpe=!fast&&a.continuous<30
  const route=fast?['freq','pace','review']:['freq',...(useLogs?[]:['days']),'continuous',...(useLogs||a.days===0?[]:['time']),'review']
@@ -126,7 +133,8 @@ export function SeasonApply(){
  <Join27 data={{...data,applying:true}} request={p=>run({...p,action:'apply'})}/>}
  </fieldset></div>
 }
-export function SeasonDesk(){
+export function SeasonDesk({onWeeks}){
+ const panel=useRef(null)
  const [queue,requests]=useState([])
  const [all,set]=useState([]),[i,week]=useState(0),[l,level]=useState(3),[n,freq]=useState(4)
  const [msg,say]=useState(''),[busy,wait]=useState(false),[draft,edit]=useState(null)
@@ -135,6 +143,10 @@ export function SeasonDesk(){
    try{
      const {data,error}=await supabase.rpc('season27_gate',{payload})
      if(error||!data.weeks27?.length)throw error
+     const released=data.weeks27.filter(w=>w.active)
+     const focus=payload.action==='publish'?payload.monday:payload.action==='desk'&&data.today<start27?released[0]?.monday:null
+     onWeeks?.(data.weeks27,focus)
+     if(payload.action==='publish'&&panel.current)panel.current.open=false
      set(data.weeks27);requests(data.queue||[]);edit(null)
      if(payload.action!=='desk')say(payload.action==='publish'?'승인 완료 · 회원 캘린더에 공개했습니다.':'저장했습니다.')
      else week(data.weeks27.findIndex(r=>r.prepared&&!r.active)>=0?data.weeks27.findIndex(r=>r.prepared&&!r.active):Math.min(18,Math.max(0,index27(data.today))))
@@ -144,9 +156,9 @@ export function SeasonDesk(){
  useEffect(()=>{load()},[])
  const rule=draft||all[i]
  const items=rule?sessions27(i,{freq:n,preview:l,mins:300,longest:105,days:16,c_ok:true,experienced:true}, {...rule,active:true},null):[]
- return <details className="season27 desk27">
- <summary>인천 HYROX · 신청 및 주차 승인</summary>
- <p>2027.01.04 – 05.16 · 참여 회원에게는 아래 수동 편성보다 이 시즌 일정이 우선합니다. 1월 4일부터 신청 가능합니다.</p>
+ return <details ref={panel} className="season27 desk27">
+ <summary>인천 HYROX · 신청 및 주차 승인{all.some(w=>w.active)&&<small className="release27">공개 {all.filter(w=>w.active).length}주{queue.length?' · 신청 '+queue.length+'명':''}</small>}</summary>
+ <p>2027.01.04 – 05.16 · 참여 회원에게는 수동 편성보다 이 시즌 일정이 우선합니다. 1월 4일부터 신청 가능합니다.</p>
  {msg&&<p role="status">{msg}</p>}
  {!rule?<button disabled={busy} onClick={()=>load()}>다시 불러오기</button>:
  <fieldset disabled={busy}>
