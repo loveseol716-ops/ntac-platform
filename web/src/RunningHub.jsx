@@ -62,7 +62,7 @@ function Activities({rows,mine,coach,open,request}){
  {months.length>1&&<select aria-label="활동 월 선택" value={month} onChange={e=>{filter(e.target.value);turn(0)}}>
  <option value="">모든 월</option>{months.map(m=><option key={m} value={m}>{m.replace('-','년 ')}월</option>)}</select>}</div>
  {items.slice(page*5,page*5+5).map(e=><details key={e.id}><summary><span>{e.day.slice(2).replaceAll("-",".")}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></summary>
- <p>{e.day} · {kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?'· RPE '+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
+ <p>{e.day} · {kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?(e.session27?'· 마지막 메인 RPE ':'· RPE ')+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
  {mine&&!coach&&<div className="nrRow"><button onClick={()=>{open(e);window.scrollTo(0,0)}}>수정</button><button onClick={()=>{if(window.confirm('이 러닝 기록을 삭제할까요?'))request({action:'delete',id:e.id})}}>삭제</button></div>}</details>)}
  {pages>1&&<div className="nrRow"><button aria-label="이전 활동 페이지" disabled={!page} onClick={()=>turn(page-1)}>‹</button>
  <strong aria-live="polite">{page+1} / {pages}</strong>
@@ -125,6 +125,13 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    if(seq!==serial.current)return
    if(e)throw e
    if(training&&!when&&!body.action&&r.today<start27&&r.seasonEligible&&r.weeks27?.[0]?.active)return request({},id,start27)
+   if(!sample&&id===profile.id&&r.consent&&r.season27?.length){
+     const scores=await supabase.from('run_trainer_records')
+       .select('id,program_id,program_name,target_rpe_min,target_rpe_max,actual_rpe')
+       .eq('user_id',id).like('program_id','ic27-%').order('completed_at',{ascending:false}).limit(90)
+     if(seq!==serial.current)return
+     r.results27=scores.data||[]
+   }
    set(r);target(id);date(body.day||when||r.today)
    if(body.action){
     say(({season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
@@ -210,13 +217,16 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <details key={day+version} className="taskActivity" open={!list.some(e=>e.day===day)}>
  <summary>{list.some(e=>e.day===day)?'활동 추가':'활동 기록'}</summary>
  <form onSubmit={submit(f=>({action:'save',...paceData(f,type27),day,kind:'unknown',meters:meters(f),seconds:60*number(f,'min')+number(f,'sec'),rpe:number(f,'effort27')||sessions.find(t=>t.id===f.get('session'))?.actual_rpe||null,trainer:f.get('session')||null}))}>
- {sessions.length>0&&<label>완료 세션<select name="session"><option value="">연결 안 함</option>{sessions.map(t=><option key={t.id} value={t.id}>{t.program_name}</option>)}</select></label>}
+ {sessions.length>0&&<label>완료 세션<select name="session" onChange={e=>{
+ const effort=e.target.form.elements.namedItem('effort27')
+ if(effort)effort.value=sessions.find(t=>t.id===e.target.value)?.actual_rpe||''
+ }}><option value="">연결 안 함</option>{sessions.map(t=><option key={t.id} value={t.id}>{t.program_name}</option>)}</select></label>}
  <div className="nrRow">
  <label>거리 (km)<input name="km" type="number" inputMode="decimal" min=".001" max="500" step=".001" required/></label>
  <label>시간 (분)<input name="min" type="number" inputMode="numeric" min="0" max="1440" required/></label>
  <label>초<input name="sec" type="number" inputMode="numeric" min="0" max="59" defaultValue="0"/></label>
  </div>
- {current.length>0&&<label>메인 체감 강도 (RPE)<select required name="effort27" defaultValue=""><option value="">1 매우 쉬움 – 10 최대 노력</option>{Array.from({length:10},(_,j)=><option key={j} value={j+1}>{j+1}</option>)}</select></label>}
+ {current.length>0&&<label>마지막 메인 구간은 얼마나 힘들었나요? (RPE)<select required name="effort27" defaultValue=""><option value="">1 매우 쉬움 – 10 최대 노력</option>{Array.from({length:10},(_,j)=><option key={j} value={j+1}>{j+1}</option>)}</select></label>}
  <PaceFields type={type27}/>
  <button className="nrPrimary">활동 저장</button>
  </form></details>)}
@@ -230,7 +240,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <div className="nrRow"><label>거리 (km)<input name="km" type="number" min=".001" max="500" step=".001" required defaultValue={edit.meters?edit.meters/1000:''}/></label>
  <label>시간 (분)<input name="min" type="number" min="0" max="1440" required defaultValue={edit.seconds?Math.floor(edit.seconds/60):''}/></label>
  <label>초<input name="sec" type="number" min="0" max="59" defaultValue={(edit.seconds||0)%60}/></label></div>
- <label>운동 강도 · RPE (선택)<input name="rpe" type="number" min="1" max="10" placeholder="1 – 10" defaultValue={edit.rpe||''}/></label>
+ <label>{edit.session27?"마지막 메인 구간 RPE":"운동 강도 · RPE"} (선택)<input name="rpe" type="number" min="1" max="10" placeholder="1 – 10" defaultValue={edit.rpe||''}/></label>
  <div className="nrRow"><button type="button" onClick={()=>open(null)}>취소</button><button className="nrPrimary">저장</button></div></form></section>}
  {coach&&staff&&<details key={who+week+version} open={false}><summary>주간 목표 및 피드백 작성</summary>
  <form onSubmit={submit(f=>({action:'goal',meters:meters(f),runs:number(f,'runs'),task:f.get('task')}))}>

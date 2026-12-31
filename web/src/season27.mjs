@@ -94,6 +94,42 @@ export function band27(pace,effort){
  const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
  return {pace:clock(fast)+'–'+clock(slow),speed:(3600/slow).toFixed(1)+'–'+(3600/fast).toFixed(1)}
 }
+const thresholdCurve=[[180,1.02],[300,1.04],[480,1.06],[600,1.07],[900,1.08],[1200,1.09]]
+const fartlekCurve=[[20,.90],[30,.92],[45,.94],[60,.96],[90,.98],[120,1],[180,1.02],[240,1.04]]
+function interpolate(points,x){
+ if(x<=points[0][0])return points[0][1]
+ for(let i=1;i<points.length;i++){
+   const [a,b]=points[i-1],[c,d]=points[i]
+   if(x<=c)return b+(d-b)*(x-a)/(c-a)
+ }
+ return points.at(-1)[1]
+}
+export function workFactor(type,time,recovery){
+ if(type==='THRESHOLD')return interpolate(thresholdCurve,time)
+ const ratio=Math.max(.5,Math.min(2,recovery/time))
+ return interpolate(fartlekCurve,time)+.04*(2-ratio)
+}
+// Use only completed, earlier sessions of the same type. A linked activity replaces the timer response.
+function response27(entries,type,date,trainer){
+ const from=shift(date,-84)
+ entries=entries||[]
+ const linked=new Set(entries.map(e=>e.trainer).filter(Boolean))
+ const prior=entries.filter(e=>e.session27===type&&e.rpe>0&&e.day>=from&&e.day<date)
+ const scores=prior.map(e=>{
+   const saved=trainer.find(t=>t.id===e.trainer)
+   const goal=saved?.target_rpe_min??(type==='ZONE 2'?3:6)
+   return {day:e.day,delta:e.rpe-Math.max(goal,Math.min(e.rpe,saved?.target_rpe_max??goal))}
+ })
+ for(const t of trainer){
+   if(linked.has(t.id)||!t.target_rpe_min||!t.actual_rpe)continue
+   const day=t.program_id.slice(5)
+   const kind=t.program_name.startsWith('Threshold')?'THRESHOLD':t.program_name==='Fartlek'?'FARTLEK':t.program_name.endsWith('Zone 2')?'ZONE 2':null
+   if(kind!==type||day<from||day>=date)continue
+   scores.push({day,delta:t.actual_rpe-Math.max(t.target_rpe_min,Math.min(t.actual_rpe,t.target_rpe_max??t.target_rpe_min))})
+ }
+ const last=scores.sort((a,b)=>b.day.localeCompare(a.day)).slice(0,4)
+ return last.length?Math.max(-.02,Math.min(.03,.01*sum(last.map(t=>t.delta))/last.length)):0
+}
 export function sessions27(i,p,config={},race,entries=[]){
  if(!p||i<0||i>18||config.active===false)return []
  const l=p.preview??tier(p).l,k=Math.max(0,l),start=weekDay(i),novice=l<=0||!p.experienced||p.rpe_only
@@ -106,15 +142,29 @@ export function sessions27(i,p,config={},race,entries=[]){
    const canPush=!novice&&!easy&&!light(i)&&i<17&&!config.effort&&k>=2
    const offset=(config.effort||0)+Math.min(canPush?1:0,Math.max(-1,change))
    const steps=[]
-   const add=(section,phase,time,rpe,round='')=>{
+   const add=(section,phase,time,rpe,round='',rest=0)=>{
      const main=section==='Main'&&phase!=='Recovery'
      const effort=main?Math.max(2,Math.min(8,rpe+offset)):2
      const key=main?type:'ZONE 2'
-     const est=!p.rpe_only&&l>=0&&i!==18&&estimate27(entries,key,date,effort,key!=='ZONE 2')
+     const quality=main&&!easy
+     const fast=quality&&type==='FARTLEK'
+     const top=fast&&!novice&&k>=2?Math.min(9,effort+1):effort
+     const est=!p.rpe_only&&l>=0&&i!==18&&estimate27(entries,key,date,quality?6:effort,key!=='ZONE 2')
      const ref=tt&&l>=0&&i!==18?tt*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]:null
-     const pace=est?Math.round(est.avg):ref?Math.round(ref):null
+     let pace=est?Math.round(est.avg):ref?Math.round(ref):null
+     const feedback=main?response27(entries,key,date,config.results||[]):0
+     if(quality&&pace){
+       const factor=workFactor(type,time,rest)
+       const neutral=fast?.96:1.04
+       // Prior work averages anchor the baseline, never a mixed-session total.
+       const base=tt||est.avg/neutral
+       const correction=tt&&est?Math.max(-.04,Math.min(.04,(est.avg/tt-neutral)*Math.min(.6,est.n/10))):0
+       const cycle=novice?.12:k===1?.06:light(i)||i===17?.05:i<4?0:-.01
+       const calculated=sec(base*(factor+cycle+correction+feedback))-offset*sec(base*.03)
+       pace=Math.max(120,calculated,novice||k===1||light(i)||i===17?sec(base*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]):0)
+     }else if(pace&&main&&!est)pace=Math.round(pace*(1+feedback))
      const source=est?(est.n<4?'임시':'추천'):ref?'TT 참고':''
-     steps.push({section,phase,time,effort,round,pace,band:band27(pace,effort),source,target:'RPE '+effort,
+     steps.push({section,phase,time,effort,top,round,pace,band:band27(pace,effort),source,target:'RPE '+effort+(top===effort?'':'–'+top),
        message:effort<=2?'Walk or jog easily':effort<=4?'Keep a conversational pace':'Stay smooth and controlled'})
    }
    const warm=easy?Math.min(300,Math.floor(total/20)*5):wu*60
@@ -123,13 +173,13 @@ export function sessions27(i,p,config={},race,entries=[]){
    if(easy)add('Main',l<0||p.rpe_only?'Run / Walk':i===18?'Easy Jog':'Steady Run',total-warm-cool,i===18||l<0?2:3)
    else work.forEach(([seconds,recovery,rpe],j)=>{
      const round=(j+1)+' / '+work.length
-     add('Main',type==='FARTLEK'?'Fast':'Threshold',seconds,rpe,round)
+     add('Main',type==='FARTLEK'?'Fast':'Threshold',seconds,rpe,round,recovery)
      if(recovery)add('Main','Recovery',recovery,2,round)
    })
    add('Cool Down','Easy Jog / Walk',cool,2)
    const duration=sum(steps.map(x=>x.time))
    const hard=steps.filter(x=>x.section==='Main'&&x.phase!=='Recovery')
-   const min=Math.min(...hard.map(x=>x.effort)),max=Math.max(...hard.map(x=>x.effort))
+   const min=Math.min(...hard.map(x=>x.effort)),max=Math.max(...hard.map(x=>x.top))
    const first=hard[0]
    const keyPoint=i===18?'짧고 편하게 마치세요. 다리가 무거우면 쉬어도 좋아요.':
      l<0||p.rpe_only?'걷기와 조깅을 번갈아 하세요. 숨이 차면 걷는 시간을 늘려요.':
@@ -142,18 +192,26 @@ export function sessions27(i,p,config={},race,entries=[]){
      const recovery=group.filter(x=>x.phase==='Recovery')
      const same=list=>list.every(x=>x.time===list[0].time&&x.effort===list[0].effort)
      const compact=section==='Main'&&hard.length>1&&recovery.length&&same(hard)&&same(recovery)
-     const rows=(compact?[first,recovery[0]]:group).map(x=>({
-       ...x,interval:(compact?(x.phase==='Recovery'?recovery.length:hard.length)+' × ':'')+short(x.time)
-     }))
-     const items=rows.map(x=>x.interval+' '+x.phase+' · '+x.target+(x.band?' · '+x.band.pace+'/km · '+x.band.speed+' km/h':''))
-     return {title:section,items,rows}
+     const sequence=section==='Main'&&recovery.length>0
+     const rounds=sequence?work.map(([time,rest],j)=>{
+       const active=hard[j]
+       const pause=rest?recovery[j]:null
+       return {num:j+1,rows:[active,...(pause?[pause]:[])].map(x=>({...x,interval:short(x.time)}))}
+     }):[]
+     const rows=(compact?[first,recovery[0]]:group).map(x=>({...x,interval:short(x.time)}))
+     const visible=compact?rounds.slice(0,1):rounds
+     const note=sequence&&recovery.length<hard.length?'마지막 반복은 회복 없이 바로 Cool Down으로 넘어가세요.':''
+     const label=sequence?hard.length+' Rounds':''
+     const detail=x=>x.interval+' '+x.phase+' · '+x.target+(x.band?' · '+x.band.pace+'/km · '+x.band.speed+' km/h':'')
+     const items=sequence?[label,...visible.map(g=>(compact?'':g.num+'. ')+g.rows.map(detail).join(' → ')),...(note?[note]:[])]:rows.map(detail)
+     return {title:section,items,rows,rounds:visible,label,note,compact:!!compact}
    })
    const id='ic27-'+date
    const target=short(duration)+' · RPE '+min+(max!==min?'–'+max:'')+(first.pace?' · '+first.source+' '+first.band.pace+'/km':'')
    return {category:'RUN',date,title,sessionType:type,target,eventId:id,sessionId:id,season:true,optional,duration,
      keyPoint,summary:short(duration)+' · RPE '+min+(max!==min?'–'+max:''),sections,canPush,level:l,intensity:Math.min(canPush?1:0,change),adjustable:l>=0&&i!==18,
-     trainer:{key:id,title,buttonSubtitle:short(duration)+' · '+(l<0?'Run / Walk':names[l]),description:keyPoint,
-       targetRpeMin:min,targetRpeMax:max,steps,base:tt,season:true}}
+     trainer:{key:id,title,main:sections[1],buttonSubtitle:short(duration)+' · '+(l<0?'Run / Walk':names[l]),description:keyPoint,
+       targetRpeMin:hard.at(-1).effort,targetRpeMax:hard.at(-1).top,steps,base:tt,season:true}}
  }
  if(i===18){
    const d=race>='2027-05-13'&&race<=end27?race:'2027-05-13'
@@ -177,7 +235,7 @@ export function assigned27(data,other,intensity={}){
    const p=preview?{freq:4,preview:3,experienced:true}:memberAt(data,rule.monday)
    if(!p||!rule.active)return []
    const tt=p.tt||(!p.rpe_only&&data.tt27?Math.round(1800000/data.tt27):null)
-   return sessions27(index27(rule.monday),{...p,tt},{...rule,intensity},data.race27,data.entries)
+   return sessions27(index27(rule.monday),{...p,tt},{...rule,intensity,results:data.results27},data.race27,data.entries)
  })
  return [...other.filter(x=>x.date<(preview?start27:data.season27[0].effective)||x.date>end27),...added].sort((a,b)=>a.date.localeCompare(b.date))
 }

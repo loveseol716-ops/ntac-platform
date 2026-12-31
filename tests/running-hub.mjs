@@ -78,14 +78,35 @@ assert.ok(low.trainer.steps[1].pace>high.trainer.steps[1].pace)
 assert.ok(low.trainer.steps[1].effort<high.trainer.steps[1].effort)
 assert.equal(sessions27(0,{...member,rpe_only:true,tt:null})[0].trainer.steps[1].pace,null)
 
-const matrix=[['5:35–5:55','5:05–5:25','5:05–5:25'],['4:40–4:50','4:30–4:40','4:20–4:30']]
+const matrix=[['5:35–5:55','5:05–5:25','5:05–5:25'],['4:30–4:40','4:20–4:30','4:10–4:20'],['4:10–4:20','4:00–4:10','3:50–4:00']]
 for (const [j,session] of opening.entries()){
  for(const shift of [-1,0,1]){
   const x=sessions27(0,{...member,tt:Math.round(1800000/255)},{intensity:{[session.date]:shift}})[j]
-  assert.equal(x.sections[1].rows[0].band.pace,matrix[j===0||j===3?0:1][shift+1])
+  assert.equal(x.sections[1].rows[0].band.pace,matrix[j===3?0:j][shift+1])
   assert.deepEqual(x.sections[1].rows[0].band,x.trainer.steps[1].band)
   assert.equal(x.trainer.steps[0].band.speed,'10.1–10.7')
   assert.equal(x.trainer.steps.at(-1).band.pace,'5:35–5:55')
   assert.ok(x.keyPoint)
+ }
+}
+
+import {workFactor} from '../web/src/season27.mjs'
+assert.equal(workFactor('THRESHOLD',300,120),1.04)
+for(const [s,r] of [[20,.90],[30,.92],[45,.94],[60,.96],[90,.98],[120,1],[180,1.02]])assert.equal(workFactor('FARTLEK',s,s*2),r)
+assert.deepEqual([120,90,60,30].map(r=>Math.round(workFactor('FARTLEK',60,r)*100)),[96,98,100,102])
+assert.deepEqual(opening[1].trainer.steps.map(x=>x.time),[600,300,120,300,120,300,300])
+assert.equal(opening[1].sections[1].label,'3 Rounds')
+assert.equal(opening[2].trainer.targetRpeMax,7)
+assert.equal(opening[2].trainer.steps.at(-2).phase,'Recovery')
+assert.equal(opening[1].trainer.steps.at(-2).phase,'Threshold')
+const results=[{id:'a',program_id:'ic27-2027-01-05',program_name:'Threshold',actual_rpe:9,target_rpe_min:6,target_rpe_max:6}]
+assert.ok(sessions27(1,member,{results})[1].trainer.steps[1].pace>sessions27(1,member)[1].trainer.steps[1].pace)
+for(let i=0;i<19;i++)for(let preview=-1;preview<=4;preview++)for(const freq of [2,3,4]){
+ for(const x of sessions27(i,{...member,preview,freq})){
+  const main=x.sections[1],steps=x.trainer.steps.filter(y=>y.section==='Main')
+  if(main.rounds.length&&!main.compact)assert.deepEqual(main.rounds.flatMap(y=>y.rows.map(z=>z.time)),steps.map(z=>z.time))
+  const final=steps.filter(y=>y.phase!=='Recovery').at(-1)
+  assert.equal(final.effort,x.trainer.targetRpeMin)
+  assert.equal(final.top,x.trainer.targetRpeMax)
  }
 }

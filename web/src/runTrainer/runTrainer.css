@@ -795,3 +795,9 @@
     font-size: 22px;
   }
 }
+.run-trainer.recovery{background:#073956;color:#edfbff}
+.run-trainer.recovery .trainer-section-label{background:#c3ecff;color:#073956;border-color:#c3ecff}
+.run-trainer.recovery .trainer-countdown{background:#073956}
+.run-trainer .finalMain27{display:block;margin-top:8px;color:#bce7db;font-size:15px}
+.run-trainer .briefPair27{margin:8px 0;font-size:15px;line-height:1.5}
+.run-trainer.briefing .trainer-profile-box small{display:block;font-size:13px;line-height:1.5;word-break:keep-all}
