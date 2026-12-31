@@ -28,3 +28,27 @@
 .surveyPlan>div{margin-top:10px;border-top:1px solid var(--ntac-line);padding-top:10px;flex-wrap:wrap;font-size:14px}
 .surveyPlan span{color:#bde3cf;font-size:13px}
 .nr-training fieldset:has(>.survey27[open])>:is(.nrHero,.runCalendar){display:none}
+
+.program-manager :is(.raceSettings,.desk27,.raceSettings form,.raceSettings fieldset,.raceSettings label,.desk27 fieldset,.deskLine){
+ box-sizing:border-box;min-inline-size:0;max-inline-size:100%
+}
+.program-manager .raceSettings label,.program-manager .desk27 fieldset,.program-manager .desk27 label{grid-template-columns:minmax(0,1fr)}
+.program-manager .raceSettings label input,.program-manager .desk27 :is(input,select),.program-manager .filter27 select{
+ box-sizing:border-box!important;min-width:0!important;max-width:100%!important;width:100%!important;font-size:16px
+}
+.program-manager .raceSettings input[type=date]{
+ -webkit-appearance:none;appearance:none;display:block;text-align:left;min-height:48px;padding:10px 12px
+}
+.program-manager .raceSettings input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.25em}
+.program-manager .raceSettings input::-webkit-datetime-edit{min-width:0;padding:0}
+.program-manager .release27{display:block;font-weight:500;color:var(--ntac-green-text);margin:5px 0 0 16px}
+.program-manager .weekMode27,.program-manager .filter27{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;min-width:0}
+.program-manager .weekMode27 button{min-width:0;padding:8px 4px;white-space:normal;font-size:14px}
+:root[data-theme=dark] .program-manager .weekMode27 button[aria-pressed=true]{background:#0b4033;color:white}
+.program-manager .run-day-row.approved27{grid-template-columns:48px minmax(0,1fr)}
+.approved27 details{min-width:0;overflow-wrap:anywhere}
+.approved27 summary{cursor:pointer;font-weight:650;padding:6px 0}
+.approved27 summary small{display:block;margin:4px 0 0 16px;font-weight:400}
+.approved27 p,.approvedInfo27 p{font-size:14px;line-height:1.55;color:var(--ntac-muted);overflow-wrap:anywhere}
+.approvedInfo27 small{color:var(--ntac-green-text)}
+@media(max-width:600px){.program-manager .raceSettings fieldset{display:grid;grid-template-columns:minmax(0,1fr)}.program-manager .raceSettings label{width:100%}}
