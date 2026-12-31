@@ -9,7 +9,7 @@ function Interval({row:r}){
  </div>
 }
 const weekdays=['월','화','수','목','금','토','일']
-export default function TrainingPage({day,today,entries,plans,select,start,setIntensity,limit,children}){
+export default function TrainingPage({day,today,entries,plans,select,start,setIntensity,limit,children,logActivity}){
   const {start:first,end:last}=period(day,day,'월')
   const offset=(new Date(first).getUTCDay()+6)%7
   const next=shift(last,1),previous=shift(first,-1)
@@ -49,6 +49,9 @@ export default function TrainingPage({day,today,entries,plans,select,start,setIn
     <section className="selected-training-section" aria-live="polite">
      <div className="selected-training-head"><div><h3>{label(day)}</h3></div>
        {selected.length>0&&<span>러닝 {selected.length}개</span>}</div>
+     {selected.length>0&&logActivity&&(day<=today?
+       <button type="button" className="logJump" onClick={logActivity}>{records.length?'활동 추가하기':'운동 기록 입력'}</button>:
+       <p className="logHint">{Number(day.slice(5,7))}월 {Number(day.slice(8))}일부터 거리·시간·RPE를 기록할 수 있어요.</p>)}
      {selected.map(x=><article className="calendar-program-card runSlot" key={x.eventId}>
         {!x.season&&<small>{x.sessionType||'RUN'}</small>}<h3>{x.title}</h3>
         {x.season?<><p>{x.level<0?'적응':names[x.level]} · {x.summary}</p>
