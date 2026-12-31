@@ -44,12 +44,17 @@ export default function TrainingPage({day,today,entries,plans,select,start,setIn
      <div className="selected-training-head"><div><h3>{label(day)}</h3></div>
        {selected.length>0&&<span>러닝 {selected.length}개</span>}</div>
      {selected.map(x=><article className="calendar-program-card runSlot" key={x.eventId}>
-        <small>{x.sessionType||'RUN'}</small><h3>{x.title}</h3>
-        {x.season?<><p>{x.level<0?'적응':names[x.level]} · {x.target}</p>
+        {!x.season&&<small>{x.sessionType||'RUN'}</small>}<h3>{x.title}</h3>
+        {x.season?<><p>{x.level<0?'적응':names[x.level]} · {x.summary}</p>
          {x.adjustable&&<div className="effortChoice" aria-label="오늘의 훈련 강도">
          {[-1,0,...(x.canPush?[1]:[])].map(v=><button key={v} type="button" aria-pressed={v===x.intensity} onClick={()=>setIntensity(day,v)}>{['가볍게','기본','강하게'][v+1]}</button>)}</div>}
+         <aside className="point27"><b>KEY POINT</b><span>{x.keyPoint}</span></aside>
          </>:<p>{x.description||x.subtitle} {x.target}</p>}
-        {(x.sections||[]).map((s,i)=><div className="runPhase" key={i}><b>{s.title}</b>{(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
+        {(x.sections||[]).map((s,i)=><div className="runPhase" key={i}><b>{s.title}</b>{s.rows?s.rows.map((r,j)=><div className="interval27" key={j}>
+            <div><strong>{r.phase}</strong><span>{r.interval}</span><small>RPE {r.effort}</small></div>
+            {r.band&&<div className="band27"><span>{r.band.pace} <small>/km</small></span><span>{r.band.speed} <small>km/h</small></span></div>}
+          </div>):(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
+        {x.season&&x.trainer.steps[1].source&&<small className="source27">{x.trainer.steps[1].source} · 컨디션에 맞춰 범위 안에서 조절하세요.</small>}
         {getRunTrainerProgram(x.runTrainerKey,x)&&<button className="nrPrimary" type="button" onClick={()=>start({...x,id:x.sessionId})}>런트레이너 시작</button>}
      </article>)}
      {!children&&!selected.length&&!records.length&&<p>등록된 러닝 일정이 없습니다.</p>}
