@@ -125,6 +125,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    el.querySelector('input[name="km"]')?.focus({preventScroll:true})
  }
  const [rating,rate]=useState(false)
+ const [performed,setPerformed]=useState('')
  async function request(body={},id=who,when=day){
   const seq=++serial.current
   wait(true);warn('');say('')
@@ -189,10 +190,10 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const move=n=>{const s=period(day,week,unit,n).start;change(who,s)}
  const editingTrainer=edit?.trainer
  if(home)return <RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
- const done=list.find(e=>e.day===day&&(e.source27||e.session27)&&e.rpe)
- const watch=list.find(e=>e.day===day&&e.source27==='watch')
+ const done=list.find(e=>(e.scheduled27||e.day)===day&&(e.source27||e.session27)&&e.rpe)
+ const watch=list.find(e=>(e.scheduled27||e.day)===day&&e.source27==='watch')
  const finishTrainer=async(rpe,started,base)=>{
-   const payload={...completion27(workout,rpe),via:'trainer',started,base,who}
+   const payload={...completion27(workout,rpe),actual27:today,via:'trainer',started,base,who}
    const result=sample?sample.request(payload,mode):await supabase.rpc('ntac_runs',{payload})
    if(result.error)throw result.error
  }
@@ -230,16 +231,17 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
 {goal?.task&&<p>{goal.task}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
-{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&day<=today?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
- {mine&&workout&&day>today&&<p className="logHint">훈련 당일부터 완료할 수 있어요.</p>}
- {mine&&day<=today&&(workout||(!current.length&&(assigned||plans.some(x=>x.date===day))))&&(
+{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&today>=start27?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
+ {mine&&workout&&today<start27&&<p className="logHint">1월 4일 시즌 시작 후 완료할 수 있어요.</p>}
+ {mine&&((workout&&today>=start27)||(day<=today&&!current.length&&(assigned||plans.some(x=>x.date===day))))&&(
  !consent?<button ref={activity} className="nrPrimary" onClick={()=>{go('설정');window.scrollTo(0,0)}}>활동 기록 동의하기</button>:
- workout?done?<p className="done27">✓ 운동 완료 · RPE {done.rpe}</p>:
- !rating?<button type="button" className="nrPrimary" onClick={()=>rate(true)}>운동 완료</button>:
+ workout?done?<><p className="done27">✓ 운동 완료 · RPE {done.rpe}</p>{done.day!==day&&<p className="logHint">실제 운동일 {done.day}</p>}</>:
+ !rating?<button type="button" className="nrPrimary" onClick={()=>{setPerformed(watch?.day||today);rate(true)}}>운동 완료</button>:
  <div className="quick27">
+ <label className="performed27">운동일<input type="date" value={performed} min={start27} max={today} onChange={e=>setPerformed(e.target.value)}/></label>
  <strong>마지막 메인 구간은 얼마나 힘들었나요?</strong>
  <p>RPE 선택 시 바로 저장됩니다.</p>
- <div>{Array.from({length:10},(_,i)=><button type="button" key={i} aria-label={'RPE '+(i+1)} onClick={()=>request(completion27(workout,i+1))}>{i+1}</button>)}</div>
+ <div>{Array.from({length:10},(_,i)=><button type="button" key={i} aria-label={'RPE '+(i+1)} disabled={!performed||performed<start27||performed>today} onClick={()=>request({...completion27(workout,i+1),actual27:performed})}>{i+1}</button>)}</div>
  <small>1 매우 쉬움 · 10 최대 노력</small>
  <p>{watch?'워치 실측':'프로그램 예상'} {km(watch?.meters||completion27(workout,1).meters)} km</p>
  <button type="button" onClick={()=>rate(false)}>취소</button></div>:
