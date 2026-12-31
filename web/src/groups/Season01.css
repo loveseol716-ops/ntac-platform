@@ -71,3 +71,8 @@
 .groups .ns.nt-other .g-design-guide strong{color:#d2f5ae!important}
 @media(max-width:980px){.groups .ns .nt-scale{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){.groups .ns .nt-q>div{grid-template-columns:1fr}.groups .ns .nt-scale{grid-template-columns:repeat(2,minmax(0,1fr))}.groups .ns .nt-scale label:nth-child(3){grid-column:1/-1}.groups .ns.ns-desk{padding:10px}}
+
+.groups .ns .nt-scale :is(input,select){box-sizing:border-box;min-width:0;max-width:100%;font-size:14px}
+.groups .ns .nt-scale label{min-width:0}
+@media(min-width:981px){.groups .ns .nt-scale{grid-template-columns:76px 136px minmax(0,1.25fr) repeat(3,minmax(0,1fr)) auto}}
+@media(min-width:681px) and (max-width:1190px){.groups .ns .nt-scale{grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -145,6 +145,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    }
    set(r);target(id);date(body.day||when||r.today)
    if(body.action==='complete27')rate(false)
+   if(body.action==='season27'&&home&&r.season27?.length){navigate('training',r.today<start27?start27:r.today);return}
    if(body.action){
     say(({complete27:'운동 완료 · 기록을 저장했습니다.',season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
     open(null);bump(v=>v+1)
@@ -190,6 +191,12 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const maxDay=coach||training?shift(today,360):today
  const move=n=>{const s=period(day,week,unit,n).start;change(who,s)}
  const editingTrainer=edit?.trainer
+ if(!sample&&mine&&(home||training)&&data.seasonEligible&&!data.season27?.length&&today<=end27&&(today>=start27||data.setup27)){
+   return <div className="nr nr-training setup27"><fieldset disabled={busy}>
+     <Join27 data={data} request={request}/>
+     {error&&<p role="alert">{error}</p>}
+   </fieldset></div>
+ }
  if(home)return <RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
  const done=list.find(e=>(e.scheduled27||e.day)===day&&(e.source27||e.session27)&&e.rpe)
  const watch=list.find(e=>(e.scheduled27||e.day)===day&&e.source27==='watch')

@@ -82,7 +82,8 @@ export function ttMeters(value){
 }
 export function tier(p){
  const initial=p.tt&&p.days===0?1:level(p.freq,p.mins,p.longest,p.days)
- const rank=p.rpe_only?Math.min(initial,0):initial
+ const selected=Number.isInteger(p.selected_level)&&p.selected_level>=0&&p.selected_level<=3
+ const rank=p.rpe_only?Math.min(initial,0):initial>=0&&selected?p.selected_level:initial
  return {rank,l:Math.min(rank,p.c_ok?4:3)}
 }
 export const title27=i=>i===18?'W19 · RACE':w(i)+' · '+phase(i)+' · '+rows[i][0]

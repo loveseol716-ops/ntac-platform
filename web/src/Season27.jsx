@@ -4,7 +4,9 @@ import {shift} from './runMetrics.mjs'
 import {ttMeters,tier,names,fmt,title27,index27,sessions27,start27,end27} from './season27.mjs'
 import './Season27.css'
 
+const savedLabel=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
 const questions={
+ tt:['30분 TT 평균 페이스를 아시나요?'],
  pace:['30분 TT 평균 페이스를 입력해 주세요.'],
  freq:['일주일에 몇 번 달리고 싶으세요?',[[2,'주 2회'],[3,'주 3회'],[4,'주 4회']]],
  days:['최근 한 달 동안 얼마나 자주 달렸나요?',[[0,'거의 달리지 않았어요'],[4,'주 1회'],[8,'주 2회'],[12,'주 3회'],[16,'주 4회 이상']]],
@@ -27,8 +29,10 @@ export function Join27({data,request}){
  const history=surveyHistory(data)
  const [auto,setAuto]=useState(!!history&&!data.manualSurvey)
  const [step,go]=useState('freq')
- const [pace,setPace]=useState(()=>data.tt27?Math.floor(data.tt27/60)+':'+String(data.tt27%60).padStart(2,'0'):'')
+ const saved=p?.tt?Math.round(1800000/p.tt):data.tt27
+ const [pace,setPace]=useState(()=>saved?savedLabel(saved):'')
  const [fast,shortcut]=useState(false)
+ const [level,setLevel]=useState(p?.selected_level??'')
  const [a,answer]=useState({freq:p?.freq})
  const [experienced,setExp]=useState(!!p?.experienced)
  const [consent,accept]=useState(false)
@@ -41,11 +45,10 @@ export function Join27({data,request}){
   }
  },[step])
  if(!data.seasonEligible||data.today>end27)return null
- if(data.today<start27&&data.early27&&data.weeks27?.[0]?.active)return <p>1주차 · B 레벨 주 4회 · 완료하면 실제 기록에 반영됩니다.</p>
- if(data.today<start27)return <p>{data.weeks27?.[0]?.active?'1주차 미리보기 · B 레벨 주 4회 · 1월 4일 신청 시작':'1월 4일 인천 시즌 시작'}</p>
+ if(data.today<start27&&!data.setup27)return <p>{data.weeks27?.[0]?.active?'1주차 미리보기 · B 레벨 주 4회 · 1월 4일 신청 시작':'1월 4일 인천 시즌 시작'}</p>
  const useLogs=auto&&!!history
  const rpe=!fast&&a.continuous<30
- const route=fast?['freq','pace','review']:['freq',...(useLogs?[]:['days']),'continuous',...(useLogs||a.days===0?[]:['time']),'review']
+ const route=fast?['freq','tt','pace','review']:['freq','tt',...(useLogs?[]:['days']),'continuous',...(useLogs||a.days===0?[]:['time']),'review']
  const pos=route.indexOf(step)
  const move=k=>{focus.current=true;go(k)}
  const choose=v=>{
@@ -58,26 +61,31 @@ export function Join27({data,request}){
  const longest=days?Math.max(time,a.continuous||0):0
  const manual={days,mins:Math.round((time*(days-1)+longest)/4),longest}
  const input={freq:a.freq,...(useLogs?history:fast?{days:0,mins:0,longest:0}:manual),experienced:!rpe&&experienced,rpe_only:rpe,tt:fast?ttMeters(pace):null}
+ const suggested=tier(input).l
+ if(level!==''&&!rpe&&suggested>=0)input.selected_level=Number(level)
  const prev=p&&tier(p)
  const {rank,l}=tier(input)
- const i=index27(data.today)
+ const i=Math.max(0,index27(data.today))
  const list=step==='review'?sessions27(i,input,data.weeks27?.[i],data.race27,data.entries):[]
  const send=e=>{
   e.preventDefault()
   if(step==='pace'&&input.tt){move('review');return}
   if(step==='review'&&(data.consent||consent)){
-    request({...input,action:'season27',day:data.today,consent:true})
+    request({...input,action:'season27',day:data.today<start27?start27:data.today,consent:true})
   }
  }
- return <details className="season27 survey27" open={!p&&!data.applying}>
- <summary>{p?'인천 시즌 · 주 '+p.freq+'회 · '+(prev.l<0?'적응':names[prev.l])+(p.rpe_only?' · RPE':'')+'　변경':'인천 HYROX · 19주 무료 참여 신청'}</summary>
+ return <details className="season27 survey27" open={!p&&(!data.applying||data.firstVisit)}>
+ <summary>{p?'인천 시즌 · 주 '+p.freq+'회 · '+(prev.l<0?'적응':names[prev.l])+(p.rpe_only?' · RPE':p.tt?' · TT '+savedLabel(saved)+'/km':'')+'　변경':data.applying?'인천 HYROX · 러닝 설정 및 신청':'나의 러닝 설정'}</summary>
  {prev?.rank===4&&!p.c_ok&&<p>C 확장은 코치 승인 전까지 B로 진행합니다. 승인 요청 시 러닝 설정에서 코치 공유를 켜 주세요.</p>}
  <form onSubmit={send}>
- <div className="surveyTop"><small>{step==='review'?'추천 결과':fast?'빠른 신청':(pos+1)+' / '+(route.length-1)}</small>
- {pos>0&&<button type="button" onClick={()=>{if(step==='pace')shortcut(false);move(route[pos-1])}}>이전</button>}</div>
+ <div className="surveyTop"><small>{step==='review'?'추천 결과':step==='freq'?'주간 목표':step==='tt'||fast?'30분 TT':'러닝 경험'}</small>
+ {pos>0&&<button type="button" onClick={()=>{move(route[pos-1])}}>이전</button>}</div>
  <progress aria-label="설문 진행률" max={route.length-1} value={Math.min(pos+1,route.length-1)}/>
  <h3 ref={head} tabIndex={-1} aria-live="polite">{questions[step][0]}</h3>
- {step==='freq'&&<button type="button" className="nrPrimary" onClick={()=>{shortcut(true);answer({freq:p?.freq||2});move('pace')}}>30분 TT 평균 페이스로 설문 건너뛰기</button>}
+ {step==='tt'&&<div className="surveyChoices">
+ <button type="button" onClick={()=>{shortcut(true);setLevel('');move('pace')}}>네, 페이스 입력하기{saved?' · '+savedLabel(saved)+'/km':''}</button>
+ <button type="button" onClick={()=>{shortcut(false);setLevel('');move(useLogs?'continuous':'days')}}>모르겠어요 · 내 수준 알아보기</button>
+ </div>}
  {step==='pace'&&<>
  <label>평균 페이스 (분:초/km)<input value={pace} onChange={e=>setPace(e.target.value.trim())} placeholder="5:30" required/></label>
  <p>예시 5:30은 1km당 5분 30초예요. 2:19~15:00 사이로 입력해 주세요.</p>
@@ -89,23 +97,28 @@ export function Join27({data,request}){
  {questions[step][1].map(([value,label])=><button key={value} type="button" aria-pressed={a[step]===value} onClick={()=>choose(value)}>{label}<span aria-hidden="true">›</span></button>)}</div>}
 
  {step==='review'&&<>
- {fast?<><p>TT {pace} /km · {useLogs?'최근 기록 반영':'훈련량 기록이 없어 기초 단계로 시작해요.'}</p>
+ {fast?<><p>TT {pace} /km · {useLogs?'최근 기록 반영':'훈련량 기록이 없어 기초를 추천해요.'}</p>
  <label>주간 횟수<select value={a.freq} onChange={e=>answer({freq:+e.target.value})}>{[2,3,4].map(n=><option key={n} value={n}>주 {n}회</option>)}</select></label></>:<p>{useLogs?'최근 4주 기록 기준':'선택한 답변으로 추정'} · {input.mins}분/주 · 체감 강도(RPE) 기준</p>}
+ {rpe||suggested<0?<p>현재 수준에 맞춰 걷기와 조깅부터 시작합니다.</p>:<label>내 러닝 레벨
+ <select value={level} onChange={e=>setLevel(e.target.value)}>
+ <option value="">추천 · {names[suggested]}</option>
+ {names.slice(0,4).map((name,j)=><option key={j} value={j}>{name}</option>)}
+ </select></label>}
  {!rpe&&<label><input type="checkbox" checked={experienced} onChange={e=>setExp(e.target.checked)}/> 최근 역치주나 변속주를 꾸준히 했어요</label>}
  <div className="surveyPlan"><small>{l<0?'걷기·조깅 적응':names[l]} · 주 {a.freq}회 · {title27(i)}</small>
  {list.length?list.map(x=><div key={x.date}><b>{x.date.slice(5).replace('-','.')} · {x.title}</b><span>{x.target}</span></div>):<p>이번 주 훈련은 승인 후 공개됩니다.</p>}</div>
  {rank===4&&<p>C 확장은 코치 승인 후 적용됩니다.</p>}
- <p>거리와 시간, 체감 강도를 기록하면 다음 훈련의 페이스를 조정해요.</p>
+ <p>운동 완료 후 체감 강도(RPE)를 남기면 다음 훈련에 반영해요.</p>
  {p?.c_ok&&<p>변경 후 C 확장은 다시 승인이 필요합니다.</p>}
  <p>러닝 동의 철회 시 개인 배정에 사용하는 러닝 이력은 삭제됩니다. 코치 공유는 기존 설정을 따릅니다.</p>
  {!data.consent&&<label><input name="accept" type="checkbox" required checked={consent} onChange={e=>accept(e.target.checked)}/> 개인 훈련 배정과 활동 통계를 위한 러닝 기록 및 관련 건강정보 처리에 동의합니다. <a href={import.meta.env.BASE_URL+'privacy.html'}>개인정보처리방침</a></label>}
- <button key="submit27" disabled={!data.consent&&!consent} className="nrPrimary">{p?'이번 주부터 다시 배정':data.applying?'무료 참여 신청':'신청하고 내 훈련 보기'}</button>
+ <button key="submit27" disabled={!data.consent&&!consent} className="nrPrimary">{p?'이번 주부터 다시 배정':data.applying?'무료 참여 신청':'저장하고 내 훈련 보기'}</button>
  </>}
  {!fast&&history&&(step==='freq'||step==='review')&&<button type="button" className="surveySwitch" onClick={()=>{setAuto(!auto);move('freq')}}>{useLogs?'기록 대신 직접 답하기':'최근 4주 기록 사용하기'}</button>}
  </form></details>
 }
 
-export function SeasonApply(){
+export function SeasonApply({firstVisit=false}){
  const [data,set]=useState(null),[busy,wait]=useState(false),[msg,say]=useState('')
  async function run(payload={}){
    wait(true);say('')
@@ -124,7 +137,7 @@ export function SeasonApply(){
  {data.pending?<section>인천 HYROX · 참여 승인 대기 중
  <button onClick={()=>location.reload()}>승인 확인</button>
  <button onClick={()=>run({action:'cancel'})}>신청 취소</button></section>:
- <Join27 data={{...data,applying:true}} request={p=>run({...p,action:'apply'})}/>}
+ <Join27 data={{...data,applying:true,firstVisit}} request={p=>run({...p,action:'apply'})}/>}
  </fieldset></div>
 }
 export function SeasonDesk({onWeeks}){

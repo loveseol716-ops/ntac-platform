@@ -1,3 +1,4 @@
+import {scaleLabel,scaleValue,coachNotes} from "./seasonEnglish.js";
 import {AthleteBoard} from "./AthleteBoard.jsx";
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase.js";
@@ -8,10 +9,10 @@ async function get(name,params={}) {
   if(error) throw error;
   return data;
 }
-const hint="중량은 남/여 kg · ×2는 한 손 기준 · 첫 봉은 워밍업용입니다. 메인은 기록과 당일 RIR·기술을 우선하세요.";
+const hint="Loads in kg (M/F). ×2 indicates load per hand. The starting bar is for warm-up only. Use your training history, RIR and technique to guide working sets.";
 function Scales({rows}){
-  return <><div className="ns-scroll"><table><thead><tr>{["블록 · 항목","L1","L2","L3"].map(t=><th key={t}>{t}</th>)}</tr></thead>
-    <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {s.label}<small>{s.kind==="g"?"짐네스틱":"근력·강도"}</small></th>{s.v.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
+  return <><div className="ns-scroll"><table><thead><tr>{["Block · Movement","L1","L2","L3"].map(t=><th key={t}>{t}</th>)}</tr></thead>
+    <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {scaleLabel(s.label)}<small>{s.kind==="g"?"Gymnastics":"Strength"}</small></th>{s.v.map((v,j)=><td key={j}>{scaleValue(v)}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
 }
 export function SeasonDesk({onChange}){
  const [data,set]=useState(null),[day,pick]=useState(""),[i,tab]=useState(0),[busy,lock]=useState(false),[msg,say]=useState(""),[edit,write]=useState(null);
@@ -22,38 +23,38 @@ export function SeasonDesk({onChange}){
  useEffect(()=>{refresh().catch(e=>say(e.message))},[]);
  const w=data?.weeks.find(x=>x.ws===day),x=w?.items[i];
  async function commit(action){
-   if(action==="approve"&&!window.confirm(day+" 주차 4개 수업을 시간표에 일괄 공개할까요?"))return;
+   if(action==="approve"&&!window.confirm("Publish all four classes for the week of "+day+"?"))return;
    lock(true);say("");
    try{
     const edits=w.items.map((r,j)=>({description:r.description,ops:r.ops,...(i===j?edit:{})}));
     const r=await get("season",{action,d:day,version:w.rev,edits:action==="edit"?edits:null});
-    write(null); await refresh(); say(action==="edit"?"검토안 저장 완료":r.created+"개 시간표 공개 완료");onChange();
+    write(null); await refresh(); say(action==="edit"?"Draft saved":r.created+" classes published");onChange();
    }catch(e){say(e.message)}finally{lock(false)}
  }
  const [view,mode]=useState(0);
- const status=v=>v.approved?"공개 완료":v.queued?"승인 대기":"예약";
+ const status=v=>v.approved?"Published":v.queued?"Pending approval":"Scheduled";
  const n=data?.weeks.findIndex(r=>r.ws===day)??0;
  const fmt=offset=>new Date(Date.parse(day)+offset*86400000).toISOString().slice(5,10).replace("-",".");
  return <section className="ns ns-desk">
- <div className="nd-head"><div><div className="nd-tag">NOLTO　/　2027 SEASON 01</div><div className="nd-title">주간 프로그램 검토</div></div>
+ <div className="nd-head"><div><div className="nd-tag">NOLTO　/　2027 SEASON 01</div><div className="nd-title">Weekly Program Review</div></div>
  {x&&<div className="nd-date">{fmt(0)} – {fmt(6)}　<b>{status(w)}</b></div>}
- <button disabled={busy||!!edit} onClick={()=>refresh().catch(e=>say(e.message))}>새로고침</button></div>
+ <button disabled={busy||!!edit} onClick={()=>refresh().catch(e=>say(e.message))}>Refresh</button></div>
  {msg&&<p role="status">{msg}</p>}
  {x&&<>
  <div className="nd-weeks">{data.weeks.map((v,j)=><button title={v.ws+" · "+status(v)} key={v.ws} disabled={busy||!!edit} aria-pressed={v.ws===day} onClick={()=>{pick(v.ws);say("")}}>W{String(j+1).padStart(2,"0")}</button>)}</div>
  <div className="nd-tabs">{w.items.map((r,j)=><button disabled={busy||!!edit} key={r.class_type_id} aria-pressed={i===j} onClick={()=>{tab(j);say("")}}>{r.title}</button>)}</div>
- <div className="nd-tools"><div>{["멤버 공개본","코치 운영","TV 스케일"].map((v,j)=><button key={j} disabled={!!edit} aria-pressed={j===view} onClick={()=>mode(j)}>{v}</button>)}</div>
- {!edit&&!w.approved&&<button disabled={busy} onClick={()=>write({description:x.description,ops:x.ops,scales:x.scales,at:x.at,movements:x.movements,reviewed:false})}>수업·TV 함께 편집</button>}</div>
+ <div className="nd-tools"><div>{["Athlete","Coach","TV Scaling"].map((v,j)=><button key={j} disabled={!!edit} aria-pressed={j===view} onClick={()=>mode(j)}>{v}</button>)}</div>
+ {!edit&&!w.approved&&<button disabled={busy} onClick={()=>write({description:x.description,ops:x.ops,scales:x.scales,at:x.at,movements:x.movements,reviewed:false})}>Edit Class & TV</button>}</div>
  {edit?<form onSubmit={e=>{e.preventDefault();if(!busy)commit("edit")}}><fieldset disabled={busy}>
- <small>멤버용 WOD는 영어로 작성하세요. 본문을 바꾸면 아래 TV 설정도 직접 맞춰 주세요.</small>
- {["description","ops"].map(k=><label key={k}>{k==="ops"?"코치 전용 · 6인 운영":"ATHLETE WOD"}<textarea required rows={k==="ops"?4:16} value={edit[k]} onChange={e=>write({...edit,[k]:e.target.value,reviewed:false})}/></label>)}
+ <small>Write the athlete WOD in English. Update the TV settings below to match any changes.</small>
+ {["description","ops"].map(k=><label key={k}>{k==="ops"?"Coach Notes · 6 Athletes":"ATHLETE WOD"}<textarea required rows={k==="ops"?4:16} value={k==="ops"?coachNotes(edit[k]):edit[k]} onChange={e=>write({...edit,[k]:e.target.value,reviewed:false})}/></label>)}
  <PrescriptionEditor edit={edit} change={patch=>write({...edit,...patch,reviewed:false})}/>
- <label className="nt-check"><input type="checkbox" required checked={edit.reviewed} onChange={e=>write({...edit,reviewed:e.target.checked})}/>본문과 TV의 동작, 세트, 시간, 레벨별 기준이 일치합니다.</label>
+ <label className="nt-check"><input type="checkbox" required checked={edit.reviewed} onChange={e=>write({...edit,reviewed:e.target.checked})}/>I checked that movements, sets, timing and scaling match the WOD.</label>
  {msg&&<p role="alert">{msg}</p>}
- <button type="submit" className="nt-save" disabled={!edit.reviewed}>수업과 TV 저장</button> <button type="button" onClick={()=>{write(null);say("")}}>취소</button></fieldset></form>:view===0?<AthleteBoard description={x.description} title={x.title}/>:view===1?<div className="nd-panel"><b>6인 운영 · {x.name}</b><p>{x.ops}</p>
- {x.movements?.[0]?.sets?.length>0&&<><b>메인 세트</b><p>{x.movements[0].sets.map((s,j)=>(j+1)+"세트　"+s.reps+"회 · RIR "+s.rir).join("\n")}</p></>}</div>:<div className="nd-panel"><b>개인별 TV 기준 · {x.name}</b><p>{x.at.map((v,j)=>"ABC"[j]+" 시작 "+v+"분").join("　")}</p><Scales rows={x.scales}/></div>}
- <div className="nd-foot"><span>{w.approved?"공개 완료":fmt(-2)+" 토요일 09:00 – "+fmt(-1)+" 일요일 23:59　·　윤관장 최종 승인"}</span>
- {data.canApprove&&w.queued&&!w.approved&&<button aria-pressed="true" disabled={!!edit||busy} onClick={()=>commit("approve")}>W{n+1} 수업 4개 승인 및 공개</button>}</div>
+ <button type="submit" className="nt-save" disabled={!edit.reviewed}>Save Class & TV</button> <button type="button" onClick={()=>{write(null);say("")}}>Cancel</button></fieldset></form>:view===0?<AthleteBoard description={x.description} title={x.title}/>:view===1?<div className="nd-panel"><b>Coach Notes · 6 Athletes · {x.name}</b><p>{coachNotes(x.ops)}</p>
+ {x.movements?.[0]?.sets?.length>0&&<><b>Working Sets</b><p>{x.movements[0].sets.map((s,j)=>"Set "+(j+1)+"　"+s.reps+" reps · RIR "+s.rir).join("\n")}</p></>}</div>:<div className="nd-panel"><b>Personalized TV Scaling · {x.name}</b><p>{x.at.map((v,j)=>"ABC"[j]+" · "+v+" min").join("　")}</p><Scales rows={x.scales}/></div>}
+ <div className="nd-foot"><span>{w.approved?"Published":fmt(-2)+" Sat 09:00 – "+fmt(-1)+" Sun 23:59　·　Final approval by Coach Yoon"}</span>
+ {data.canApprove&&w.queued&&!w.approved&&<button aria-pressed="true" disabled={!!edit||busy} onClick={()=>commit("approve")}>W{n+1} Approve & Publish All 4 Classes</button>}</div>
  </>}
  </section>
 }
@@ -70,35 +71,35 @@ function PrescriptionEditor({edit,change}){
  const blocks=["A","B","C"];
  return <>
  {m?.training_type==="strength"&&<section className="nd-panel">
- <strong>TV1 · 메인 추천 중량</strong>
- <small>이 종목의 개인 기록과 세트별 횟수·RIR로 계산합니다. 기록이 없으면 코치가 중량을 정합니다.</small>
+ <strong>TV1 · Recommended Loads</strong>
+ <small>Loads use each athlete’s history, reps and RIR. If no record is available, the coach sets the load.</small>
  <div className="ns-flex">
- <label>기록을 불러올 종목<select value={m.exercise_id} onChange={e=>{
+ <label>Exercise History<select value={m.exercise_id} onChange={e=>{
  const id=e.target.value;
  main({exercise_id:id,label:lifts[id],load_basis:id.startsWith("double_")?"each":"total",record_use:"log_only"});
  }}>{Object.entries(lifts).map(([id,t])=><option key={id} value={id}>{t}</option>)}</select></label>
- <label>TV 표시명<input required maxLength={48} value={m.label} onChange={e=>main({label:e.target.value})}/></label>
- <label>오늘 기록 활용<select value={m.record_use} onChange={e=>main({record_use:e.target.value})}><option value="log_only">기록만 저장</option><option value="strength_estimate">다음 중량 추정에 사용</option></select></label></div>
- <div className="nt-sets">{m.sets.map((s,i)=><div key={i}><b>{i+1}세트</b>{["reps","rir"].map(k=><label key={k}>{k==="reps"?"횟수":"RIR"}<input type="number" required min={k==="reps"?1:0} max={k==="reps"?30:5} step={k==="reps"?1:0.5} value={s[k]} onChange={e=>main({sets:replaceAt(m.sets,i,{...s,[k]:e.target.value===""?"":+e.target.value})})}/></label>)}</div>)}</div>
- <div className="ns-flex"><button type="button" disabled={m.sets.length>=12} onClick={()=>main({sets:[...m.sets,m.sets.at(-1)]})}>+ 세트 추가</button>
- <button type="button" disabled={m.sets.length<=1} onClick={()=>main({sets:m.sets.slice(0,-1)})}>마지막 세트 삭제</button></div>
- {m.sets.some(s=>+s.reps + +s.rir>15)&&<p>횟수와 RIR의 합이 15를 넘는 세트는 코치 확인이 필요합니다.</p>}
+ <label>TV Display Name<input required maxLength={48} value={m.label} onChange={e=>main({label:e.target.value})}/></label>
+ <label>Use of Today’s Result<select value={m.record_use} onChange={e=>main({record_use:e.target.value})}><option value="log_only">Log only</option><option value="strength_estimate">Estimate future loads</option></select></label></div>
+ <div className="nt-sets">{m.sets.map((s,i)=><div key={i}><b>Set {i+1}</b>{["reps","rir"].map(k=><label key={k}>{k==="reps"?"Reps":"RIR"}<input type="number" required min={k==="reps"?1:0} max={k==="reps"?30:5} step={k==="reps"?1:0.5} value={s[k]} onChange={e=>main({sets:replaceAt(m.sets,i,{...s,[k]:e.target.value===""?"":+e.target.value})})}/></label>)}</div>)}</div>
+ <div className="ns-flex"><button type="button" disabled={m.sets.length>=12} onClick={()=>main({sets:[...m.sets,m.sets.at(-1)]})}>+ Add Set</button>
+ <button type="button" disabled={m.sets.length<=1} onClick={()=>main({sets:m.sets.slice(0,-1)})}>Remove Last Set</button></div>
+ {m.sets.some(s=>+s.reps + +s.rir>15)&&<p>Check with the coach when reps plus RIR exceed 15.</p>}
  </section>}
- <section className="nd-panel"><strong>{m?.training_type==="strength"?"TV2":"TV1"} · 블록별 동작과 중량</strong>
- <small>수업 시작 후 경과 시간(분)입니다. 전환 시간까지 포함하세요. 0.5분은 30초입니다.</small>
- <div className="ns-flex">{blocks.map((b,i)=><label key={b}>{b} 시작<input type="number" required min={0} max={60} step="any" value={at[i]} onChange={e=>change({at:replaceAt(at,i,e.target.value===""?"":+e.target.value)})}/></label>)}</div>
- <small>남/여 중량은 20/15처럼 입력하세요. 같은 항목명에는 멤버가 저장한 개별 레벨이 적용됩니다.</small>
+ <section className="nd-panel"><strong>{m?.training_type==="strength"?"TV2":"TV1"} · Movements & Loads by Block</strong>
+ <small>Enter minutes from the start of class, including transitions. Use 0.5 for 30 seconds.</small>
+ <div className="ns-flex">{blocks.map((b,i)=><label key={b}>{b} Start (min)<input type="number" required min={0} max={60} step="any" value={at[i]} onChange={e=>change({at:replaceAt(at,i,e.target.value===""?"":+e.target.value)})}/></label>)}</div>
+ <small>Enter loads in kg as M/F (e.g. 20/15). Matching movement names use the athlete’s saved level.</small>
  {scales.map((s,i)=>{
  const row=patch=>change({scales:replaceAt(scales,i,{...s,...patch})});
  return <div key={i} className="nt-scale">
- <label>블록<select value={s.block} onChange={e=>row({block:e.target.value})}>{blocks.map(b=><option key={b}>{b}</option>)}</select></label>
- <label>기준<select value={s.kind} onChange={e=>row({kind:e.target.value})}><option value="s">근력</option><option value="g">짐네스틱</option></select></label>
- <label>항목<input required maxLength={24} value={s.label} onChange={e=>row({label:e.target.value})}/></label>
- {s.v.map((v,j)=><label key={j}>L{j+1}<input required maxLength={32} value={v} onChange={e=>row({v:replaceAt(s.v,j,e.target.value)})}/></label>)}
- <button type="button" onClick={()=>change({scales:scales.filter((_,j)=>i!==j)})}>삭제</button></div>
+ <label>Block<select value={s.block} onChange={e=>row({block:e.target.value})}>{blocks.map(b=><option key={b}>{b}</option>)}</select></label>
+ <label>Category<select value={s.kind} onChange={e=>row({kind:e.target.value})}><option value="s">Strength</option><option value="g">Gymnastics</option></select></label>
+ <label>Movement<input required maxLength={24} value={scaleLabel(s.label)} onChange={e=>row({label:e.target.value})}/></label>
+ {s.v.map((v,j)=><label key={j}>L{j+1}<input required maxLength={32} value={scaleValue(v)} onChange={e=>row({v:replaceAt(s.v,j,e.target.value)})}/></label>)}
+ <button type="button" onClick={()=>change({scales:scales.filter((_,j)=>i!==j)})}>Remove</button></div>
  })}
- <button type="button" disabled={scales.length>=24} onClick={()=>change({scales:[...scales,{block:"A",kind:"s",label:"",v:["","",""]}]})}>+ TV 항목 추가</button>
- <details><summary>TV 기준 미리보기</summary><Scales rows={scales}/></details></section>
+ <button type="button" disabled={scales.length>=24} onClick={()=>change({scales:[...scales,{block:"A",kind:"s",label:"",v:["","",""]}]})}>+ Add TV Movement</button>
+ <details><summary>TV Scaling Preview</summary><Scales rows={scales}/></details></section>
  </>;
 }
 
@@ -131,7 +132,7 @@ export function LevelSettings({labels=[],onSave}){
  {skills.map(([key,title,answers])=><div key={key} className="nt-q"><b>{title}</b><div>{answers.map((answer,i)=><button key={answer} type="button" aria-pressed={Number(p.overrides?.[key])===i+1} onClick={()=>{set({...p,overrides:{...p.overrides,[key]:i+1}});say("")}}>{answer}</button>)}</div>
  {p.overrides?.[key]?<button type="button" onClick={()=>{const overrides={...p.overrides};delete overrides[key];set({...p,overrides});say("")}}>기본 레벨로 되돌리기</button>:<small>기본 L{p.gym} 적용 중</small>}</div>)}
  </details>
- {keys.length>0&&<details><summary>동작별로 다르게 설정하기 · 같은 이름의 수업 항목에 적용</summary><div className="ns-flex">{keys.map(k=><label key={k}>{k} <select value={p.overrides[k]||0} onChange={e=>{const overrides={...p.overrides};if(+e.target.value)overrides[k]=+e.target.value;else delete overrides[k];set({...p,overrides});say("")}}>{[0,1,2,3].map(v=><option key={v} value={v}>{v?"L"+v:"기본"}</option>)}</select></label>)}</div></details>}
+ {keys.length>0&&<details><summary>동작별로 다르게 설정하기 · 같은 이름의 수업 항목에 적용</summary><div className="ns-flex">{keys.map(k=><label key={k}>{scaleLabel(k)} <select value={p.overrides[k]||0} onChange={e=>{const overrides={...p.overrides};if(+e.target.value)overrides[k]=+e.target.value;else delete overrides[k];set({...p,overrides});say("")}}>{[0,1,2,3].map(v=><option key={v} value={v}>{v?"L"+v:"기본"}</option>)}</select></label>)}</div></details>}
  <button className="nt-save" type="button" onClick={save}>내 기준 저장</button></fieldset>}{msg&&<p role="status">{msg}</p>}</details>
 }
 export function SeasonGuide({cid,admin=false,difficulty}){
@@ -139,7 +140,7 @@ export function SeasonGuide({cid,admin=false,difficulty}){
  useEffect(()=>{let active=true;set(null);say("");get("guide",{cid}).then(r=>{if(active)set(r)}).catch(e=>{if(active)say(e.message)});return()=>{active=false}},[cid,difficulty]);
  async function update(cmd=null){lock(true);try{set(await get("guide",{cid,cmd}));say("")}catch(e){say(e.message)}finally{lock(false)}}
  if(!g)return msg?<small>{msg}</small>:null;
- return <section className="ns">{admin?<><b>6인 운영</b><p>{g.ops}</p>
- {<><b>{g.strength?"TV2":"TV1"} · {g.pin==="auto"?(g.anchor?"시작 시각 기준":"시간표 기준"):g.pin+" 고정"}</b><div className="ns-flex">{["auto","start","A","B","C"].map((v,j)=><button disabled={busy} key={v} onClick={()=>update(v)}>{["시간표 자동","지금 워밍업 시작","A 고정","B 고정","C 고정"][j]}</button>)}</div></>}
+ return <section className="ns">{admin?<><b>Coach Notes · 6 Athletes</b><p>{coachNotes(g.ops)}</p>
+ {<><b>{g.strength?"TV2":"TV1"} · {g.pin==="auto"?(g.anchor?"Live clock":"Scheduled time"):g.pin+" pinned"}</b><div className="ns-flex">{["auto","start","A","B","C"].map((v,j)=><button disabled={busy} key={v} onClick={()=>update(v)}>{["Auto","Start Warm-Up","Pin A","Pin B","Pin C"][j]}</button>)}</div></>}
  <Scales rows={g.levels||[]}/></>:<LevelSettings labels={g.labels||[]} onSave={()=>update()}/>}{msg&&<p>{msg}</p>}</section>
 }
