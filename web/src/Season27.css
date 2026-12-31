@@ -72,3 +72,25 @@
 .member-shell .runCalendar .training-calendar-day.has-event .calendar-event-dot.run{display:block;width:6px;height:6px;border-radius:50%;background:#ace2ce}
 .member-shell .runCalendar .training-calendar-day.selected .calendar-event-dot.run{background:#0b4033}
 @media(min-width:761px){.member-shell .ntac-roster :is(.roster-row,.roster-head){grid-template-columns:minmax(0,1fr) auto!important}}
+
+.member-shell .runCalendar .runSlot{min-width:0;container-type:inline-size}
+.member-shell .runCalendar .point27{display:grid;gap:5px;margin:12px 0 16px;border-left:2px solid #77bc9e;padding:2px 0 2px 12px;font-size:14px;line-height:1.52;word-break:keep-all;text-wrap:pretty}
+.member-shell .runCalendar .point27 b{font-size:11px;letter-spacing:.11em;color:var(--ntac-green-text)}
+.member-shell .runCalendar .interval27{display:grid;gap:6px;margin:8px 0;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.45}
+.member-shell .runCalendar .interval27>div{display:flex;align-items:baseline;gap:5px 10px;flex-wrap:wrap}
+.member-shell .runCalendar .interval27 :is(strong,span,small){white-space:nowrap;letter-spacing:normal}
+.member-shell .runCalendar .interval27 strong{font-size:14px;margin-right:auto}
+.member-shell .runCalendar .interval27 small{font-size:12px;font-weight:500;color:var(--ntac-muted)}
+.member-shell .runCalendar .interval27 .band27{justify-content:space-between;font-size:15px;font-weight:600}
+.member-shell .runCalendar .interval27 .band27 span{color:var(--ntac-green-text)}
+.member-shell .runCalendar .runSlot .source27{display:block;margin:4px 0 14px;font-size:12px;line-height:1.5;color:var(--ntac-muted);letter-spacing:0;text-transform:none;word-break:keep-all}
+@container (max-width:265px){
+ .member-shell .runCalendar .interval27 .band27{font-size:13px;gap:4px}
+ .member-shell .runCalendar .interval27 strong{font-size:13px}
+ .member-shell .runCalendar .interval27 small{font-size:11px}
+}
+.run-trainer .trainerBand27{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:clamp(16px,4vw,24px);font-weight:700;font-variant-numeric:tabular-nums}
+.run-trainer .trainerBand27 span{white-space:nowrap}
+.run-trainer.briefing .trainer-screen{margin-block:auto}
+.run-trainer.briefing .trainer-profile-box:has(.trainerBand27){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.run-trainer.briefing .trainer-profile-box:has(.trainerBand27) strong{font-size:14px;margin-left:10px}
