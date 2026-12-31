@@ -52,3 +52,23 @@
 .approved27 p,.approvedInfo27 p{font-size:14px;line-height:1.55;color:var(--ntac-muted);overflow-wrap:anywhere}
 .approvedInfo27 small{color:var(--ntac-green-text)}
 @media(max-width:600px){.program-manager .raceSettings fieldset{display:grid;grid-template-columns:minmax(0,1fr)}.program-manager .raceSettings label{width:100%}}
+
+.member-shell .ntac-run-app .simple-my :is(form,fieldset,label,div){min-inline-size:0;box-sizing:border-box}
+.member-shell .ntac-run-app .simple-my :is(input,select,textarea),.member-shell .ntac-run-app input[type=date]{
+ min-inline-size:0!important;max-inline-size:100%!important;box-sizing:border-box!important
+}
+.member-shell .ntac-run-app .simple-my input[type=date]{
+ -webkit-appearance:none;appearance:none;display:block;width:100%!important;min-height:48px;text-align:left;padding:12px!important;font-size:16px!important
+}
+.member-shell .simple-my input::-webkit-date-and-time-value{margin:0;text-align:left;min-height:1.3em}
+.member-shell .simple-my label:has(input[type=date]){max-width:100%;grid-template-columns:minmax(0,1fr)}
+.member-shell .surveyPlan>div{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;line-height:1.45}
+.member-shell .runCalendar .runSlot .runPhase{border-top:1px solid var(--ntac-line);padding:14px 0 8px;min-width:0;overflow-wrap:anywhere}
+.member-shell .runCalendar .runSlot .runPhase b{font-size:15px;color:var(--ntac-green-text)}
+.member-shell .runCalendar .runSlot .runPhase p{margin:6px 0;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+.member-shell .runCalendar .effortChoice{display:flex;gap:6px;margin:10px 0 14px}
+.member-shell .runCalendar .effortChoice button{flex:1;min-width:0;margin:0;padding:8px 3px;font-size:14px}
+:root[data-theme=dark] .member-shell .runCalendar .effortChoice button[aria-pressed=true]{background:#0b4033;color:#bdebd9;border-color:#387360}
+.member-shell .runCalendar .training-calendar-day.has-event .calendar-event-dot.run{display:block;width:6px;height:6px;border-radius:50%;background:#ace2ce}
+.member-shell .runCalendar .training-calendar-day.selected .calendar-event-dot.run{background:#0b4033}
+@media(min-width:761px){.member-shell .ntac-roster :is(.roster-row,.roster-head){grid-template-columns:minmax(0,1fr) auto!important}}
