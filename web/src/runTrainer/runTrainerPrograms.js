@@ -920,6 +920,7 @@ export function getRunTrainerProgram(
   programKey,
   session = null,
 ) {
+  if(session?.season&&session.trainer?.steps?.length)return session.trainer
   const registeredProgram =
     programKey
       ? runTrainerPrograms[
