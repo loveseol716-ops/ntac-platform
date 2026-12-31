@@ -905,7 +905,7 @@ function RunTrainerPage({
              const group=steps.filter(x=>x.section===section)
              const step=group[0]
              return <div key={section}><span>{section} · {formatTime(group.reduce((s,x)=>s+x.time,0))}</span>
-              <strong>{step.target}{step.pace?' · '+formatPace(step.pace)+' · '+paceToSpeed(step.pace)+' km/h':''}</strong></div>
+              <strong>{step.target}</strong>{step.band&&<div className="trainerBand27"><span>{step.band.pace} /km</span><span>{step.band.speed} km/h</span></div>}</div>
            })}
           </div>:<div className="trainer-profile-box">
             <span>
@@ -1108,7 +1108,8 @@ function RunTrainerPage({
         </div>
 
         <div className="trainer-info-box">
-          {(!program.season||currentPace)&&<><p className="trainer-pace">
+          {program.season&&currentStep.band&&<div className="trainerBand27"><span>{currentStep.band.pace} /km</span><span>{currentStep.band.speed} km/h</span></div>}
+          {!program.season&&<><p className="trainer-pace">
             페이스:{' '}
             {formatPace(
               currentPace,
