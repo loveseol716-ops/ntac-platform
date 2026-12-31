@@ -198,7 +198,7 @@ jobs:
             await check()
             await page.setViewportSize({width:1440,height:900})
             await check()
-            await click('캘린더 ›')
+            await click('훈련 시작')
             await page.locator('.training-calendar-day.selected').getByText('31',{exact:true}).waitFor()
             await page.setViewportSize({width:375,height:900})
             await page.goto(server.resolvedUrls.local[0]+'?planner')
