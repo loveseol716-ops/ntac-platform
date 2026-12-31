@@ -178,3 +178,9 @@ for(let i=0;i<19;i++)for(const freq of [2,3,4])for(const preview of [-1,0,1,2,3,
  if(i===18)assert.ok(xs[1].optional)
 }
 console.log('Adaptive selection checks passed')
+
+for(let i=0;i<18;i++)for(const preview of [2,3,4])for(const volume of [80,100,110]){
+ const p={...autoRunner,preview,freq:2}
+ const time=logs=>sessions27(i,p,{volume},null,logs).reduce((s,x)=>s+x.duration,0)
+ assert.ok(time([th(shift(weekDay(i),-3),9)])<=time([]))
+}

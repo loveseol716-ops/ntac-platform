@@ -300,10 +300,23 @@ export function sessions27(i,p,config={},race,entries=[]){
    return [[12,10],[15,12],[20,15],[25,15],[25,20]][k].map((m,j)=>build(shift(d,j?-1:-3),'ZONE 2',j?'D-1 · Optional Jog':'D-3 · Easy Run',adjust(m*60),[],!!j))
  }
  const {t,f,wu,cd}=a,{ids}=selection
+ // Swapping a quality session for two easy runs must not increase total time.
+ // Use the original scaled intervals, including between-rep rests.
+ let easyTimes=[adjust(a.sessions[0]),adjust(a.sessions[3])]
+ if(ids.length===2&&ids[0]===0&&ids[1]===3&&!a.ids.every(j=>ids.includes(j))){
+   const original=a.ids.includes(1)
+     ? easyTimes[1]+(wu+cd)*60+sum(t.map(v=>adjust(v*60)))+120*(t.length-1)
+     : easyTimes[0]+(wu+cd)*60+sum(f.map(([s,e])=>adjust(s)+e))
+   const ratio=Math.min(1,original/sum(easyTimes))
+   if(ratio<1){
+     const shortTime=Math.min(easyTimes[0],Math.round(easyTimes[0]*ratio/60)*60)
+     easyTimes=[shortTime,Math.min(easyTimes[1],original-shortTime)]
+   }
+ }
  return ids.map(j=>{
    const date=shift(start,[0,1,3,4][j])
    if(l<0||p.rpe_only)return build(date,'적응','Run / Walk',adjust(600))
-   if(j===0||j===3)return build(date,'ZONE 2',j?'Long Zone 2':'Short Zone 2',adjust(a.sessions[j]))
+   if(j===0||j===3)return build(date,'ZONE 2',j?'Long Zone 2':'Short Zone 2',easyTimes[j===0?0:1])
    if(j===1)return build(date,'THRESHOLD',novice||l===1?'Threshold Prep':'Threshold',0,
      t.map((v,n)=>[adjust(v*60),n===t.length-1?0:120,novice?4:light(i)||l===1?5:i<4?6:7]))
    return build(date,'FARTLEK','Fartlek',0,f.map(([s,e])=>[adjust(s),e,novice?4:light(i)||l===1?5:i<4?6:i===16||s>90?7:8]))
