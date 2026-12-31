@@ -122,3 +122,16 @@ const firstRun=sessions27(0,baseRunner)[1]
 const nextRun=rpe=>sessions27(1,baseRunner,{},null,[completion27(firstRun,rpe)])[1].trainer.steps[1].pace
 assert.ok(nextRun(8)>nextRun(6)&&nextRun(6)>nextRun(4))
 assert.equal(estimate([{...sample,source27:'plan'}]),null)
+
+const resetAccount = {
+  today:'2026-12-31', seasonEligible:true, consent:false, tt27:null,
+  entries:null, season27:null, race27:null,
+  weeks27:[{monday:weekDay(0),active:true,volume:100,effort:0}]
+}
+const preview = assigned27(resetAccount,[])
+assert.deepEqual(preview.map(x=>x.date),['2027-01-04','2027-01-05','2027-01-07','2027-01-08'])
+assert.deepEqual(preview,assigned27({...resetAccount,entries:[]},[]))
+for(let i=0;i<19;i++){
+  const runner={...member,tt:null}
+  assert.deepEqual(sessions27(i,runner,{},null,null),sessions27(i,runner,{},null,[]))
+}
