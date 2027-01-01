@@ -85,3 +85,41 @@
 .groups .ns:not(.nt-other) td{background:#181e20!important}
 .groups .ns:not(.nt-other) th{background:#22312d!important}
 .groups .ns:not(.nt-other) :is(input,textarea)::placeholder{color:#a6b8af;opacity:1}
+
+/* Mobile WebKit: keep selected controls legible during editing. */
+.groups .ns:not(.nt-other) :is(input,textarea,select,button):disabled {
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+.groups .ns.ns-desk button:disabled:not([aria-pressed=true]) {
+  background: #1a2124 !important;
+  color: #aab9b5 !important;
+  border-color: #35433e !important;
+  cursor: default;
+}
+.groups .ns:not(.nt-other) :is(input,textarea):is(:-webkit-autofill,:autofill) {
+  -webkit-text-fill-color: #f0f6f4;
+  box-shadow: inset 0 0 0 1000px #101517;
+}
+@media (max-width: 680px) {
+  .groups .ns:not(.nt-other) :is(input,select,textarea) {
+    font-size: 16px !important;
+    line-height: 1.4;
+  }
+  .groups .ns:not(.nt-other) :is(button,select,input:not([type=checkbox])) {min-height:44px}
+  .groups .ns.ns-desk .nd-panel {padding:12px}
+  .groups .ns.ns-desk .nd-tools > div {display:grid;grid-template-columns:1fr 1fr 1.3fr;width:100%;box-sizing:border-box}
+  .groups .ns.ns-desk .nd-tools > button {width:100%}
+  .groups .ns.ns-desk .nd-tools > div button {font-size:13px;padding:7px 3px}
+  .groups .ns .nt-check input[type=checkbox] {flex:none}
+  .groups .ns:not(.nt-other) .ns-scroll table {display:block;min-width:0}
+  .groups .ns .ns-scroll thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .groups .ns .ns-scroll tbody {display:block}
+  .groups .ns .ns-scroll tbody tr {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    margin-bottom:10px;border:1px solid #394743;border-radius:10px;overflow:hidden;
+  }
+  .groups .ns .ns-scroll tbody th {grid-column:1/-1}
+  .groups .ns .ns-scroll tbody td {padding:8px 5px;border:0;text-align:center;overflow-wrap:anywhere}
+  .groups .ns .ns-scroll td::before {content:attr(data-level);display:block;color:#a6e1be;font-size:13px;font-weight:700;margin-bottom:4px}
+}

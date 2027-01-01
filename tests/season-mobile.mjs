@@ -30,6 +30,9 @@ try{
  const rgb=c=>c.match(/[\d.]+/g)?.map(Number)||[]
  const lum=a=>.05+a.slice(0,3).reduce((v,x,i)=>v+[.2126,.7152,.0722][i]*(x<11?x/3294.6:((x/255+.055)/1.055)**2.4),0)
  const issues=[]
+ for(const el of document.querySelectorAll('.ns-scroll')){
+ if(el.scrollWidth>el.clientWidth+1)issues.push('horizontal TV scroll')
+ }
  for(const e of document.querySelectorAll('.ns,.ns *')){
  if(!e.getClientRects().length)continue
  const s=getComputedStyle(e),id=e.className||e.tagName+' '+e.textContent.slice(0,9)
@@ -39,7 +42,7 @@ try{
  const bg=lum(rgb(getComputedStyle(b).backgroundColor)),fg=lum(rgb(s.color)),ratio=Math.max(bg/fg,fg/bg)
  if(bg>.82)issues.push('light '+id)
  if((e.matches('input,select,textarea')||[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))&&ratio<4.5)issues.push('contrast '+id+' '+ratio.toFixed(1))
- if(e.getBoundingClientRect().right>innerWidth+1&&!e.closest('.ns-scroll'))issues.push('overflow '+id)
+ if(e.getBoundingClientRect().right>innerWidth+1)issues.push('overflow '+id)
  if(e.matches('textarea,select,input:not([type=checkbox])')&&parseFloat(s.fontSize)<16)issues.push('zoom '+e.tagName)
  }
  return [...new Set(issues)]
@@ -48,8 +51,12 @@ try{
  }
  }
  await inspect('athlete')
+ await p.locator('.nd-tabs button').last().click()
+ await inspect('sweat')
+ await p.locator('.nd-tabs button').first().click()
  await p.locator('summary').first().click()
  await p.locator('details').evaluateAll(list=>list.forEach(d=>d.open=true))
+ await p.locator('.nt-q button').first().click()
  await p.getByText('Coach',{exact:true}).click()
  await inspect('coach-level')
  await p.getByText('TV Scaling',{exact:true}).click()
