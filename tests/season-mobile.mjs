@@ -1,0 +1,62 @@
+import {webkit,devices} from 'playwright'
+import {createServer} from 'vite'
+import {writeFileSync} from 'node:fs'
+const item={title:'Gentle Strength',name:'Back to Basics',description:'ATHLETE  /  W01  /  Back to Basics\n\nWARM-UP  /  10:00\nHip hinge • Bracing • Deadlift build-up\n\nA  /  16:00\nEvery 4:00 × 4\n6 Deadlifts\n\nB  /  12:00\nRing Row\n\nC  /  08:00\nAMRAP 8\nScore • Total reps\nLoad • 24/16',ops:'Coach notes',at:[10,27,40],scales:[{block:'A',kind:'s',label:'데드',v:['15/10','30/20','40/30']}],movements:[{label:'Deadlift',exercise_id:'deadlift',record_use:'strength_estimate',training_type:'strength',sets:Array(4).fill({reps:6,rir:3})}]}
+const weeks=Array.from({length:12},(_,i)=>({ws:new Date(Date.UTC(2027,0,4+i*7)).toISOString().slice(0,10),items:['Gentle Strength','Bomb Strength','Gentle Sweat','Bomb Sweat'].map((title,j)=>({...item,title,class_type_id:String(j)}))}))
+writeFileSync('mobile.html','<meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/src/mobile.jsx"></script>')
+writeFileSync('src/mobile.jsx',`import React from "react"
+import {createRoot} from "react-dom/client"
+import "./index.css"
+import "./App.css"
+import "./groups/Groups.css"
+import {SeasonDesk,LevelSettings} from "./groups/Season01.jsx"
+import "./Product.css"
+import "./Dark.css"
+import "./Member.css"
+createRoot(document.getElementById('root')).render(<div className="app ntac-run-app" style={{padding:0}}><div className="groups" style={{width:"calc(100vw - 32px)",margin:"auto"}}><LevelSettings labels={["데드"]}/><SeasonDesk/></div></div>)`)
+const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={rpc:async n=>({data:n==="nolto_profile"?{strength:1,gym:1,ref:"both",overrides:{}}:'+JSON.stringify({weeks})+'})}'}}]})
+await server.listen()
+const browser=await webkit.launch()
+try{
+ const p=await browser.newPage({...devices['iPhone 13']})
+ p.on('pageerror',e=>console.log('QA error',e.message))
+ await p.goto(server.resolvedUrls.local[0]+'mobile.html')
+ await p.waitForSelector('.aw',{timeout:10000})
+ const problems=new Set()
+ async function inspect(state){
+ for(const width of [375,390,430]){
+ await p.setViewportSize({width,height:844})
+ const result=await p.evaluate(()=>{
+ const rgb=c=>c.match(/[\d.]+/g)?.map(Number)||[]
+ const lum=a=>.05+a.slice(0,3).reduce((v,x,i)=>v+[.2126,.7152,.0722][i]*(x<11?x/3294.6:((x/255+.055)/1.055)**2.4),0)
+ const issues=[]
+ for(const e of document.querySelectorAll('.ns,.ns *')){
+ if(!e.getClientRects().length)continue
+ const s=getComputedStyle(e),id=e.className||e.tagName+' '+e.textContent.slice(0,9)
+ let b=e
+ while(b&&rgb(getComputedStyle(b).backgroundColor)[3]===0)b=b.parentElement
+ if(!b)continue
+ const bg=lum(rgb(getComputedStyle(b).backgroundColor)),fg=lum(rgb(s.color)),ratio=Math.max(bg/fg,fg/bg)
+ if(bg>.82)issues.push('light '+id)
+ if((e.matches('input,select,textarea')||[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))&&ratio<4.5)issues.push('contrast '+id+' '+ratio.toFixed(1))
+ if(e.getBoundingClientRect().right>innerWidth+1&&!e.closest('.ns-scroll'))issues.push('overflow '+id)
+ if(e.matches('textarea,select,input:not([type=checkbox])')&&parseFloat(s.fontSize)<16)issues.push('zoom '+e.tagName)
+ }
+ return [...new Set(issues)]
+ })
+ result.forEach(v=>problems.add(state+' '+v))
+ }
+ }
+ await inspect('athlete')
+ await p.locator('summary').first().click()
+ await p.locator('details').evaluateAll(list=>list.forEach(d=>d.open=true))
+ await p.getByText('Coach',{exact:true}).click()
+ await inspect('coach-level')
+ await p.getByText('TV Scaling',{exact:true}).click()
+ await inspect('tv')
+ await p.getByText('Edit Class & TV',{exact:true}).click()
+ await p.locator('details').evaluateAll(list=>list.forEach(d=>d.open=true))
+ await inspect('editor')
+ console.log('QA results',JSON.stringify([...problems]))
+ if(problems.size)process.exitCode=1
+}finally{await browser.close();await server.close()}
