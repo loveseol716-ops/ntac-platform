@@ -1,0 +1,42 @@
+name: NTAC iOS HealthKit pilot
+on:
+  push:
+    branches: [codex/ntac-ios-healthkit]
+    paths:
+      - 'ios/NTACHealthKit/**'
+      - '.github/workflows/ntac-ios-healthkit.yml'
+      - 'integrations/**'
+  pull_request:
+    paths:
+      - 'ios/NTACHealthKit/**'
+      - '.github/workflows/ntac-ios-healthkit.yml'
+      - 'integrations/**'
+  workflow_dispatch:
+concurrency:
+  group: ntac-ios-healthkit-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  provider-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/running-summary.test.mjs
+  ios-build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Xcode
+        run: xcodebuild -version
+      - name: Pure Swift calculation regression
+        run: |
+          swiftc ios/NTACHealthKit/RunSummary.swift ios/NTACHealthKit/Tests/main.swift -o /tmp/ntac-run-tests
+          /tmp/ntac-run-tests
+      - name: Unsigned iOS simulator build
+        run: |
+          xcodebuild -project ios/NTACHealthKit/NTACHealthKit.xcodeproj -target NTACHealthKit -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

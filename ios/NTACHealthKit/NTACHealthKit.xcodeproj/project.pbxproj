@@ -1,0 +1,50 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  A10000000000000000000001 = {isa = PBXProject; attributes = {TargetAttributes = {A10000000000000000000004 = {SystemCapabilities = {com.apple.HealthKit = {enabled = 1;};};};};}; buildConfigurationList = A10000000000000000000008; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, ko, Base,); mainGroup = A10000000000000000000002; productRefGroup = A10000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000004,); };
+  A10000000000000000000002 = {isa = PBXGroup; children = (A10000000000000000000005,A10000000000000000000010,A10000000000000000000012,A10000000000000000000014,A10000000000000000000003,); sourceTree = "<group>"; };
+  A10000000000000000000003 = {isa = PBXGroup; children = (A10000000000000000000006,); name = Products; sourceTree = "<group>"; };
+  A10000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = A10000000000000000000009; buildPhases = (A10000000000000000000007,A10000000000000000000015,A10000000000000000000016,); buildRules = (); dependencies = (); name = NTACHealthKit; productName = NTACHealthKit; productReference = A10000000000000000000006; productType = "com.apple.product-type.application"; };
+  A10000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NTACHealthApp.swift; sourceTree = "<group>"; };
+  A10000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = NTACHealthKit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+  A10000000000000000000007 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000A,A10000000000000000000011,A10000000000000000000013,); runOnlyForDeploymentPostprocessing = 0; };
+  A10000000000000000000008 = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000B,A1000000000000000000000D,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  A10000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000C,A1000000000000000000000E,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  A1000000000000000000000A = {isa = PBXBuildFile; fileRef = A10000000000000000000005; };
+  A1000000000000000000000B = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; }; };
+  A1000000000000000000000D = {isa = XCBuildConfiguration; name = Release; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; }; };
+  A1000000000000000000000C = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+   CODE_SIGN_STYLE = Automatic; CODE_SIGN_ENTITLEMENTS = NTACHealthKit.entitlements;
+   GENERATE_INFOPLIST_FILE = YES;
+   INFOPLIST_KEY_CFBundleDisplayName = NTAC;
+   INFOPLIST_KEY_NSHealthShareUsageDescription = "러닝 거리, 운동 시간, 페이스와 평균 심박수를 NTAC 화면에서 확인하기 위해 Apple 건강 기록을 읽습니다. 이 테스트 버전은 서버로 전송하지 않습니다.";
+   INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+   PRODUCT_BUNDLE_IDENTIFIER = com.noltogym.ntac.healthkit;
+   PRODUCT_NAME = "$(TARGET_NAME)"; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 0.1.0;
+   TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+   SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+  }; };
+  A1000000000000000000000E = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+   CODE_SIGN_STYLE = Automatic; CODE_SIGN_ENTITLEMENTS = NTACHealthKit.entitlements;
+   GENERATE_INFOPLIST_FILE = YES;
+   INFOPLIST_KEY_CFBundleDisplayName = NTAC;
+   INFOPLIST_KEY_NSHealthShareUsageDescription = "러닝 거리, 운동 시간, 페이스와 평균 심박수를 NTAC 화면에서 확인하기 위해 Apple 건강 기록을 읽습니다. 이 테스트 버전은 서버로 전송하지 않습니다.";
+   INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+   PRODUCT_BUNDLE_IDENTIFIER = com.noltogym.ntac.healthkit;
+   PRODUCT_NAME = "$(TARGET_NAME)"; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 0.1.0;
+   TARGETED_DEVICE_FAMILY = 1; SWIFT_VERSION = 5.0;
+   SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+  }; };
+  A10000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitReader.swift; sourceTree = "<group>"; };
+  A10000000000000000000011 = {isa = PBXBuildFile; fileRef = A10000000000000000000010; };
+  A10000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunSummary.swift; sourceTree = "<group>"; };
+  A10000000000000000000013 = {isa = PBXBuildFile; fileRef = A10000000000000000000012; };
+  A10000000000000000000014 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NTACHealthKit.entitlements; sourceTree = "<group>"; };
+  A10000000000000000000015 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  A10000000000000000000016 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ };
+ rootObject = A10000000000000000000001;
+}
