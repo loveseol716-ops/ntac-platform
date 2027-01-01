@@ -12,7 +12,7 @@ async function get(name,params={}) {
 const hint="Loads in kg (M/F). ×2 indicates load per hand. The starting bar is for warm-up only. Use your training history, RIR and technique to guide working sets.";
 function Scales({rows}){
   return <><div className="ns-scroll"><table><thead><tr>{["Block · Movement","L1","L2","L3"].map(t=><th key={t}>{t}</th>)}</tr></thead>
-    <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {scaleLabel(s.label)}<small>{s.kind==="g"?"Gymnastics":"Strength"}</small></th>{s.v.map((v,j)=><td key={j}>{scaleValue(v)}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
+    <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {scaleLabel(s.label)}<small>{s.kind==="g"?"Gymnastics":"Strength"}</small></th>{s.v.map((v,j)=><td key={j} data-level={"L"+(j+1)}>{scaleValue(v)}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
 }
 export function SeasonDesk({onChange}){
  const [data,set]=useState(null),[day,pick]=useState(""),[i,tab]=useState(0),[busy,lock]=useState(false),[msg,say]=useState(""),[edit,write]=useState(null);
