@@ -68,7 +68,8 @@ assert.match(sessions27(0,quick)[0].target,/TT 참고/)
 assert.match(sessions27(1,quick,{},null,[sample])[0].target,/TT 참고/)
 assert.equal(sessions27(0,quick,{active:false}).length,0)
 
-const opening=assigned27({today:'2026-12-31',seasonEligible:true,tt27:255,weeks27:[{monday:weekDay(0),active:true},{monday:weekDay(1),active:false}]},[])
+// An approved runner has a saved season profile; eligibility alone does not assign sessions.
+const opening=assigned27({today:'2026-12-31',seasonEligible:true,season27:[{...member,tt:null,freq:4}],tt27:255,weeks27:[{monday:weekDay(0),active:true},{monday:weekDay(1),active:false}]},[])
 assert.equal(opening.length,4)
 assert.equal(opening[0].trainer.base,255)
 assert.equal(opening[1].trainer.steps.length,7)
@@ -140,7 +141,7 @@ const resetAccount = {
   weeks27:[{monday:weekDay(0),active:true,volume:100,effort:0}]
 }
 const preview = assigned27(resetAccount,[])
-assert.deepEqual(preview.map(x=>x.date),['2027-01-04','2027-01-05','2027-01-07','2027-01-08'])
+assert.deepEqual(preview,[]) // Reset/unapproved accounts must not receive an invented plan.
 assert.deepEqual(preview,assigned27({...resetAccount,entries:[]},[]))
 for(let i=0;i<19;i++){
   const runner={...member,tt:null}
