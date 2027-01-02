@@ -1,3 +1,5 @@
+import { sections } from "./weekEdit.js";
+import { tvStage, tvView } from "./tvStage.js";
 import { PaceTargets } from "./SweatPace.jsx";
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -24,6 +26,29 @@ const client = createClient(
   },
 );
 import {scaleLabel, scaleValue} from "./seasonEnglish.js";
+function Reminder({ reminder }) {
+  if (!(reminder?.pending_count > 0)) return null;
+  return <div role="alert" style={{position:"fixed",bottom:0,left:0,right:0,zIndex:9,background:"#ffdf75",color:"#10251c",fontSize:"3.2vh",fontWeight:800,textAlign:"center",lineHeight:"8vh"}}>
+    운동 기록 미입력 {reminder.pending_count}명 · {reminder.phase==="closing"?"수업 종료 5분 전 · 기록을 입력해 주세요":"다음 수업 시작 전까지 입력해 주세요"}
+  </div>;
+}
+
+function BlockGuide({ plan, stage, reminder, now }) {
+  const part = sections(plan.description || "").find(p=>p.key===stage);
+  const lines = (part?.body || "").split("\n").filter(l=>l.trim() && !/^Load\s*•/i.test(l));
+  const offset = Math.floor(now/8000) % Math.max(1, Math.ceil(lines.length/4)) * 4;
+  const visible = lines.slice(offset,offset+4);
+  const size = Math.min(5.6, 88 / Math.max(1,...visible.map(l=>l.length)) * 1.65);
+  return <main style={{background:"#0b1114",color:"#eff4e9",height:"100vh",boxSizing:"border-box",padding:"5vh 5vw",fontFamily:"system-ui"}}>
+    <div style={{fontSize:"2.2vw",color:"#a7d6c3",fontWeight:700}}>{plan.name}　/　{plan.pin && plan.pin!=="auto"?"MANUAL":"AUTO"}</div>
+    <div style={{fontSize:"4vw",fontWeight:850,color:"#d8f589",margin:"3vh 0"}}>{part?.header || stage}</div>
+    <section style={{background:"#103c32",borderRadius:"1.4vw",padding:"3vh 3vw",display:"grid",gap:"2vh"}}>
+      {visible.length ? visible.map((line,i)=><div key={i} style={{fontWeight:700,fontSize:"min(9vh,"+size+"vw)",lineHeight:1.2}}>{line}</div>) : <div style={{fontSize:"3vw"}}>코치의 안내를 확인하세요</div>}
+    </section>
+    <Reminder reminder={reminder}/>
+  </main>;
+}
+
 function campaignOpen(data, now, error) {
   return !!data?.break_until27 && !error && data.breakDeadline > now &&
     (!data.class && data.kind === 'results' ? !data.heart_rates?.length : true) &&
@@ -81,7 +106,7 @@ export default function GroupDisplay({ token }) {
         ).abortSignal(controller.signal);
         if (live) {
           const gapMs=Date.parse(data.break_until27)-Date.parse(data.updated_at)
-          setData({ ...data, record_reminder: recordReminder, reminderError, breakDeadline: sentAt+gapMs });
+          setData({ ...data, record_reminder: recordReminder, reminderError, serverOffset: Date.parse(data.updated_at)-sentAt, breakDeadline: sentAt+gapMs });
           const received = Date.now();
           lastSuccess = received;
           setUpdated(received);
@@ -135,19 +160,20 @@ export default function GroupDisplay({ token }) {
   if (poster?.token===token && poster && !stale && campaignOpen(data, now, error)) {
     return <BreakScreen src={poster.src} heart={heartScreen} pending={data.record_reminder?.pending_count} onFail={()=>setPoster(null)}/>
   }
-  if (data?.s1 && (!c?.has_pace_targets || Math.floor(now/10000)%2===1) && c && !error && !stale && !(data.record_reminder?.pending_count > 0)) {
-    const {pin,anchor,rows:members,at,name,type}=data.s1;
+  const plan = c && !error && !stale && (data.guide27 || data.s1);
+  const stage = plan ? tvStage(plan,c.starts_at,Date.now()+(data.serverOffset||0)) : null;
+  const view = tvView(plan,stage,heartScreen,c?.has_pace_targets);
+  if (view==="work") return <BlockGuide plan={plan} stage={stage} now={now} reminder={data.record_reminder}/>;
+  if (view==="scale" && data.s1) {
+    const {pin,rows:members,name,type}=data.s1;
     const sweat=type?.endsWith("_sweat");
-    const minutes=(now-Date.parse(anchor||c.starts_at))/60000;
-    const block=pin && pin!=="auto"?pin:type==="bomb_sweat"&&at[0]===8&&name?.includes("E08")?"ALL":minutes>=at[2]?"C":minutes>=at[1]?"B":"A";
+    const block=stage==="WARM-UP"?"A":stage;
     return <main style={{background:"#062f28",color:"#fff",padding:"3vh 3vw",height:"100dvh",boxSizing:"border-box"}}>
-      <div style={{fontSize:"2.4vw",fontWeight:700,color:"#c4ff92"}}>{block} · {name}　{pin&&pin!=="auto"?"MANUAL":"AUTO"}　{sweat?"PERSONAL TARGETS":block==="A"?"MAIN LOAD ON TV1":block==="B"?"ACCESSORY":"GAME"}</div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gridTemplateRows:"repeat(3,1fr)",gap:"1.4vh",height:"82vh",marginTop:"2vh"}}>
+      <div style={{fontSize:"2.4vw",fontWeight:700,color:"#c4ff92"}}>{stage} · {name}　{pin&&pin!=="auto"?"MANUAL":"AUTO"}　{sweat?"PERSONAL TARGETS":block==="A"?"MAIN LOAD ON TV1":block==="B"?"ACCESSORY":"GAME"}</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gridTemplateRows:"repeat(3,1fr)",gap:"1.4vh",height:data.record_reminder?.pending_count>0?"76vh":"82vh",marginTop:"2vh"}}>
         {!members.length&&<p style={{fontSize:"2vw"}}>Waiting for athletes to join.</p>}
         {members.slice(0,6).map((r,j)=>{
-          const chosen=r.skills.filter(s=>block==="ALL" || s.block===block);
-          const preview=r.skills.filter(s=>s.block==="B");
-          const next=block==="A" && preview.length && (!sweat||!chosen.length)?[...chosen,...preview]:chosen;
+          const next=r.skills.filter(s=>block==="ALL" || s.block===block);
           const start=(Math.floor(now/8000)%Math.max(1,Math.ceil(next.length/3)))*3;
           return <section key={j} style={{background:"#11473d",padding:"1.5vh 1.5vw",borderRadius:"1vw",overflow:"hidden"}}>
             <div style={{fontSize:"3.7vh",fontWeight:800,color:"#c4ff92",whiteSpace:"nowrap",textOverflow:"ellipsis",overflow:"hidden"}}>{r.name}</div>
@@ -156,6 +182,7 @@ export default function GroupDisplay({ token }) {
         })}
       </div>
       <div style={{fontSize:"2vh"}}>×2 = PER HAND　 /　 FIRST BAR = WARM-UP ONLY　 /　 FOLLOW COACH ADJUSTMENTS</div>
+      <Reminder reminder={data.record_reminder}/>
     </main>
   }
   return (
@@ -173,17 +200,7 @@ export default function GroupDisplay({ token }) {
           <span>{data?.wall || "GROUP TRAINING"}</span>
         </div>
       </header>
-      {data?.record_reminder?.pending_count > 0 && (
-        <section className="tv-record-reminder" role="alert">
-          <strong>운동 기록을 입력해 주세요</strong>
-          <span>
-            {data.record_reminder.title} · 미입력 {data.record_reminder.pending_count}명
-            {data.record_reminder.phase === "closing"
-              ? " · 수업 종료 5분 전"
-              : " · 다음 수업 시작 전까지"}
-          </span>
-        </section>
-      )}
+      <Reminder reminder={data?.record_reminder}/>
       {error && (
         <div className="tv-warning" role="alert">
           {stale

@@ -339,6 +339,15 @@ export function SeasonGuide({cid,admin=false,difficulty}){
  async function update(cmd=null){lock(true);try{set(await get("guide",{cid,cmd}));say("")}catch(e){say(e.message)}finally{lock(false)}}
  if(!g)return msg?<small>{msg}</small>:null;
  return <section className="ns">{admin?<><b>Coach Notes · 6 Athletes</b><p>{coachNotes(g.ops)}</p>
- {<><b>{g.strength?"TV2":"TV1"} · {g.pin==="auto"?(g.anchor?"Live clock":"Scheduled time"):g.pin+" pinned"}</b><div className="ns-flex">{["auto","start","A","B","C"].map((v,j)=><button disabled={busy} key={v} onClick={()=>update(v)}>{["Auto","Start Warm-Up","Pin A","Pin B","Pin C"][j]}</button>)}</div></>}
+ <div style={{position:"sticky",top:0,zIndex:3,background:"#182320",padding:"12px",borderRadius:12}}>
+   <b>{g.strength?"TV1 · TV2":"TV1"} · {g.pin==="auto"||!g.pin?(g.anchor?"웜업 시작 기준 자동 전환":"시간표 기준 자동 전환"):g.pin+" 구간 고정"}</b>
+   <div style={{display:"flex",gap:6,marginTop:8}}>
+    {["A","B","C"].map(v=><button style={{flex:1,minHeight:46,background:g.pin===v?"#d8f589":"#28443b",color:g.pin===v?"#10251c":"#fff"}} aria-pressed={g.pin===v} disabled={busy} key={v} onClick={()=>update(v)}>{v} 고정</button>)}
+   </div>
+   <div className="ns-flex" style={{marginTop:6}}>
+     <button disabled={busy} onClick={()=>update("auto")}>시간표로 복귀</button>
+     <button disabled={busy} onClick={()=>update("start")}>지금부터 웜업</button>
+   </div>
+ </div>
  <Scales rows={g.levels||[]}/></>:null}{msg&&<p>{msg}</p>}</section>
 }
