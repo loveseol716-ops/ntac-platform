@@ -133,3 +133,44 @@
 .nr-settings .myEffort{display:flex;gap:6px;margin-top:12px}
 .member-shell .nr.nr-settings .myEffort button{flex:1;margin:0;padding:8px 4px}
 .member-shell .nr.nr-settings .myEffort button[aria-pressed=true]{background:#0b4033;color:#e1fff2;border-color:#387360}
+
+/* Let form controls and calendar tracks shrink inside the member shell. */
+.member-shell .app.ntac-run-app :is(.member-view,.nr,.nr fieldset,.nr form,.runCalendar,.runSlot,.nr section,.nr details){
+ min-inline-size:0;max-inline-size:100%;box-sizing:border-box
+}
+.member-shell .app.ntac-run-app .nr :is(fieldset,.runCalendar,.quick27,.interval27){
+ grid-template-columns:minmax(0,1fr)
+}
+.member-shell .nr.nr-settings fieldset>details>summary{
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;overflow-wrap:anywhere
+}
+.member-shell .nr.nr-settings fieldset>details>summary small{white-space:normal;max-width:40vw}
+.member-shell .nr.nr-settings fieldset>details>summary:after{grid-column:3}
+.member-shell .app.ntac-run-app .nr input[type=date]{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+.member-shell .app.ntac-run-app .nr input::-webkit-date-and-time-value{min-width:0;text-align:left}
+.member-shell .nr.nr-settings details>article form>div>div:has(input[type=number]){
+ display:grid!important;grid-template-columns:minmax(0,72px) max-content minmax(0,72px) max-content;gap:5px!important
+}
+.member-shell .nr.nr-settings details>article input[type=number]{width:100%!important;padding-inline:3px!important}
+.member-shell .nr .nrHistory summary{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) 12px;white-space:normal;overflow-wrap:anywhere}
+.member-shell .nr .nrStats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.member-shell .nr .nrChart{overflow-x:auto;overscroll-behavior-inline:contain}
+:root[data-theme=dark] .member-shell .nr.nr .nrChart button{min-width:21px}
+.member-shell .nr .runCalendar .interval27 :is(strong,span,small){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.member-shell .nr .runCalendar :is(.calendar-month-head,.selected-training-head,.calendar-legend){flex-wrap:wrap}
+.member-shell .nr .runCalendar .calendar-month-navigation{flex:none}
+@media(max-width:420px){
+ .member-shell .app.ntac-run-app{padding-inline:12px}
+ .member-shell .nr .runCalendar .runSlot{padding:12px}
+ .member-shell .nr .nrHistory summary{grid-template-columns:minmax(0,1fr) auto 12px;gap:2px 8px;padding:8px 0}
+ .member-shell .nr .nrHistory summary span:first-child{grid-row:1/3;text-align:left}
+ .member-shell .nr .nrHistory summary span:last-child{grid-column:2;grid-row:2}
+ .member-shell .nr .nrHistory summary:after{grid-column:3;grid-row:1/3}
+ .member-shell .nr .runOverview .raceTop{flex-wrap:wrap;gap:8px}
+ .member-shell .nr .raceTop>div:first-child{flex:1 1 125px}
+ .member-shell .nr .quick27 .performed27{flex-wrap:wrap}
+ .member-shell .nr .quick27 .performed27 input{flex:1 1 140px}
+ .member-shell .nr.nr-settings details>article:has(input[type=number]){padding:12px 8px!important}
+ .member-shell .nr.nr-settings fieldset>details>summary small{max-width:34vw}
+ :root[data-theme=dark] .member-shell .app.ntac-run-app .bottom-nav button{white-space:normal;line-height:1.3;overflow-wrap:anywhere}
+}
