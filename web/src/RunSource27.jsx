@@ -30,7 +30,7 @@ export default forwardRef(function RunSource({day,late=false,sample=false},ref){
   read()
   return ()=>{live=false}
  },[day,version,sample])
- const value=choice??(runs.length===1?runs[0].id:runs.length||late?'':'skip')
+ const value=choice??(runs.length===1?runs[0].id:runs.length||late||status==='loading'?'':'skip')
  useImperativeHandle(ref,()=>({read(){
   warn('')
   if(value==='manual'){
@@ -42,7 +42,7 @@ export default forwardRef(function RunSource({day,late=false,sample=false},ref){
   if(status!=='ready'||!runs.some(r=>r.id===value)){warn('연결할 기록 또는 입력 방식을 선택해 주세요.');return null}
   return {activity27:value}
  }}))
- return <section style={{display:'grid',gap:8,minWidth:0,textAlign:'left',margin:'8px 0'}}>
+ return <section style={{display:'grid',gap:8,minWidth:0,width:'100%',maxWidth:520,boxSizing:'border-box',gridTemplateColumns:'minmax(0,1fr)',textAlign:'left',margin:'8px 0'}}>
   <strong>러닝 기록 · {day.slice(5).replace('-','.')}</strong>
   <select aria-label="러닝 기록 선택" style={field} value={value} onChange={e=>{choose(e.target.value);warn('')}}>
    <option value="" disabled>기록 선택</option>
@@ -55,7 +55,7 @@ export default forwardRef(function RunSource({day,late=false,sample=false},ref){
    <label>분<input style={field} type="number" inputMode="numeric" min="0" max="1440" value={min} onChange={e=>minutes(e.target.value)}/></label>
    <label>초<input style={field} type="number" inputMode="numeric" min="0" max="59" placeholder="0" value={sec} onChange={e=>seconds(e.target.value)}/></label>
   </div>:value==='skip'?<small>통계에 프로그램 예상 거리·시간이 포함돼요. 나중에 실측 기록으로 바꿀 수 있어요.</small>:value&&<small>이 훈련에 해당하는 기록인지 확인해 주세요. 선택한 기록은 한 번만 집계돼요.</small>}
-  <button type="button" disabled={status==='loading'} onClick={()=>{choose(null);refresh(v=>v+1)}}>{status==='loading'?'Garmin 조회 중…':status==='error'?'Garmin 조회 실패 · 다시 시도':'Garmin 기록 새로고침 ('+runs.length+')'}</button>
+  <button type="button" disabled={status==='loading'} onClick={()=>{setStatus('loading');setRuns([]);choose(null);refresh(v=>v+1)}}>{status==='loading'?'Garmin 조회 중…':status==='error'?'Garmin 조회 실패 · 다시 시도':'Garmin 기록 새로고침 ('+runs.length+')'}</button>
   {error&&<small role="alert">{error}</small>}
  </section>
 })
