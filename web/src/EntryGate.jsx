@@ -177,10 +177,9 @@ export default function EntryGate() {
         email: f.get("email").trim(),
         password: f.get("password"),
         options: {
-          emailRedirectTo: new URL(
-            import.meta.env.BASE_URL,
-            window.location.origin,
-          ).toString(),
+          emailRedirectTo: import.meta.env.MODE === "native"
+            ? "https://loveseol716-ops.github.io/ntac-platform/"
+            : new URL(import.meta.env.BASE_URL, window.location.origin).toString(),
           data: {
             full_name: fullName,
             phone: f.get("phone"),

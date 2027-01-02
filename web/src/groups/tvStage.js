@@ -11,13 +11,13 @@ export function tvView(plan, stage, heart, pace) {
   if (!plan) return "default";
   if (plan.type.endsWith("_strength")) {
     if (heart) return "scale";
-    return stage === "B" || stage === "C" ? "work" : "default";
+    return stage === "B" || stage === "C" ? "profile" : "default";
   }
   if (heart) return "default";
   if (stage === "ALL") return "scale";
   if (stage === "WARM-UP" || stage === "A") {
     if (plan.type === "gentle_sweat" && pace) return "default";
-    return plan.description ? "work" : "scale";
+    return "profile";
   }
   return "scale";
 }

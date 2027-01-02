@@ -1,11 +1,3 @@
 import assert from "node:assert/strict";
-import {blockCue,setGroups} from "../web/src/groups/tvCue.js";
-const plan={type:"gentle_sweat",description:"C  /  09:00\nPerfect Pace • 3 rounds\nRow / Ski / Bike, 45s on + 15s changeover each @ RPE 6"};
-const cue=blockCue(plan,"C");
-assert.deepEqual(Object.keys(cue),["lines","title","pace"]);
-assert.equal(cue.pace,true);
-assert.deepEqual(blockCue({...plan,pin:"C"},"C"),cue);
-assert.equal(blockCue({...plan,description:"C  /  08:00\nAMRAP 8"},"C").pace,false);
-const strength={type:"gentle_strength",description:"C  /  08:00\nAMRAP 8\n12 KB Goblet Reverse Lunges\n10 Double DB Rows\n8 KB Goblet Squats\nScore • Total reps\nLoad • KB 24/16 kg"};
-assert.deepEqual(blockCue(strength,"C").lines,strength.description.split("\n").slice(1,6));
+import {setGroups} from "../web/src/groups/tvCue.js";
 assert.deepEqual(setGroups([{weight:50},{weight:50},{weight:55},{}]),[{kg:50,start:1,end:2},{kg:55,start:3,end:3},{kg:undefined,start:4,end:4}]);

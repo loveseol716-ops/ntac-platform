@@ -1,3 +1,4 @@
+import Withdrawal from "./Withdrawal.jsx";
 import Benchmarks from "./groups/Benchmarks.jsx";
 import { LevelSettings } from "./groups/Season01.jsx";
 import { AdminSweatThresholdSettings } from "./groups/SweatPace.jsx";
@@ -224,8 +225,8 @@ export default function ProfileDialog({
           </form>
           {GROUP_TV_ENABLED && !isAdmin && showGroupSettings && (
             <details className="profile-settings">
-              <summary>TV 별명 설정</summary>
-              <p className="muted">수업에 참여하면 TV에 별명과 추천 중량이 표시돼요. 별명이 없으면 등록 이름이 표시돼요.</p>
+              <summary>수업 TV 공개 · 별명</summary>
+              <p className="muted">수업에 참여하면 별명(없으면 등록 이름), 운동 레벨, 추천 중량과 페이스가 수업 TV에 표시돼요. 신규 회원은 기본 공개이며 심박수 공유는 별도예요.</p>
               {tvError ? <div role="alert"><p>{tvError}</p><button type="button" onClick={() => setTvVersion((v) => v + 1)}>다시 불러오기</button></div> : !tvSettings ? <p role="status">설정을 불러오는 중…</p> : (
                 <form onSubmit={async (e) => {
                   e.preventDefault();
@@ -235,6 +236,11 @@ export default function ProfileDialog({
                   );
                 }}>
                   <fieldset disabled={busy}>
+                    <label style={{display:"flex",alignItems:"center",gap:10,minHeight:48}}>
+                      <input type="checkbox" checked={tvSettings.visible} style={{width:22,height:22,minHeight:22,margin:0}}
+                        onChange={e=>setTvSettings({...tvSettings,visible:e.target.checked})}/>
+                      수업 TV에 내 운동 정보 공개
+                    </label>
                     <label>TV에 표시할 별명 (선택)<input maxLength={30} value={tvSettings.nickname} onChange={(e) => setTvSettings({ ...tvSettings, nickname: e.target.value })} placeholder="운동할 때 불릴 이름" /></label>
                     <button className="primary full">TV 설정 저장</button>
                   </fieldset>
@@ -316,6 +322,9 @@ export default function ProfileDialog({
                 </fieldset>
               </form>
             </details>
+          )}
+          {!isAdmin && profile.role === "member" && (
+            <Withdrawal key={targetId} email={profile.email} client={supabase} />
           )}
           </div>
         </>

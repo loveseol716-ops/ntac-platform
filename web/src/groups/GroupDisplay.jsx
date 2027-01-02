@@ -1,4 +1,3 @@
-import { blockCue } from "./tvCue.js";
 import { TvBoard, loadCards } from "./TvBoard.jsx";
 import { tvStage, tvView } from "./tvStage.js";
 import { PaceTargets } from "./SweatPace.jsx";
@@ -151,11 +150,11 @@ export default function GroupDisplay({ token }) {
   const view = tvView(plan,stage,heartScreen,c?.has_pace_targets);
   const cards = plan && !heartScreen && plan.type.endsWith("_strength") &&
     view==="default" && movementCount===1 && loadCards(rows,m);
-  if (cards || view==="work" || (view==="scale" && data.s1)) {
-    const cue=blockCue(plan,stage);
+  if (cards || view==="profile" || (view==="scale" && data.s1)) {
+    const profile=view==="profile";
     return <div>
-      <TvBoard plan={plan} stage={stage} cue={cue} members={cards || data.s1?.rows || []}
-        work={view==="work"} load={cards ? movementLabel(m) : false} page={page} reminder={data.record_reminder}/>
+      <TvBoard plan={plan} stage={stage} members={profile ? plan.profiles || [] : cards || data.s1?.rows || []}
+        profile={profile} load={cards ? movementLabel(m) : false} page={page} reminder={data.record_reminder}/>
       <Reminder reminder={data.record_reminder}/>
     </div>;
   }
