@@ -225,7 +225,11 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  return <div className={`nr nr-${mode}`}>
  <fieldset disabled={busy}>
 <div className="nrRow"><h2>{({training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',settings:'마이'})[mode]}</h2>
-{!home&&!training&&mode!=='settings'&&<button className="nrToday" onClick={()=>change(who,'')}>오늘로</button>}</div>
+{stats&&visible&&unit!=='전체'&&(today<start||today>end)&&
+ <button type="button" className="nrToday" onClick={()=>change(who,today)}>
+  {{'주':'이번 주로 이동','월':'이번 달로 이동','년':'올해로 이동'}[unit]}
+ </button>}
+{coach&&day!==today&&<button type="button" className="nrToday" onClick={()=>change(who,today)}>오늘 날짜로 이동</button>}</div>
  {mode==='settings'&&mine&&!sample&&<>
    <Join27 compact key={version} data={data} request={request}/>
    <details name="run-options">
