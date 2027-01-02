@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict')
+const {phase,zone,drop,summary,suggestion,retain}=require('./engine.js')
+for(const [k,bound] of [[0,[600,1680,1710,2310,2340,2880]],[1,[600,1320,1380,2100,2160,2760]]]){
+ for(let t=0;t<3000;t++)assert.equal(phase(k,t).i,[0,1,2].findIndex(i=>bound[i*2]<=t&&t<bound[i*2+1]))
+}
+assert.equal(zone(140,200),3)
+assert.equal(zone(160,200),4)
+assert.equal(zone(189,null),null)
+let d=Array(3000).fill(150)
+let s=summary(0,d,200)
+assert.equal(s.total,2220);assert.equal(s.target,100);assert.equal(s.base,720)
+assert.equal(summary(1,d,200).total,2040)
+d.fill(null,600,960)
+assert.equal(summary(0,d,200).target,null)
+assert.equal(drop(d,615),null)
+d[614]=181;d[675]=149;assert.equal(drop(d,615),32)
+let rows=[0,1,2].map(i=>({day:i,task:'base',sport:'Row',actual:130,hr:160-4*i,rpe:6,verified:true,coverage:98,seconds:240}))
+assert.equal(suggestion(rows),128)
+for(const props of [{actual:null},{verified:false},{coverage:88},{hr:161},{rpe:8},{day:1},{sport:'Ski'},{seconds:15}])assert.equal(suggestion([...rows.slice(0,2),{...rows[2],...props}]),null)
+let store=new Map();store.setItem=store.set;store.removeItem=store.delete
+retain(store,'x',{...s,email:'x',data:d},true);assert.ok(!JSON.parse(store.get('x')).data);retain(store,'x',{},false);assert.equal(store.size,0)
+console.log('6000 timeline ticks, zone, missing samples, recovery, eligibility, privacy passed')

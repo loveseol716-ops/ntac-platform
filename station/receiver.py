@@ -182,7 +182,7 @@ async def main():
     root=tk.Tk()
     root.title("NTAC  |  워치 수신기")
     root.configure(bg="#101615")
-    root.geometry("800x735")
+    root.geometry("800x785")
     scan_request=asyncio.Event()
     found=[]
     state=tk.StringVar(value="수신기 키를 등록하세요")
@@ -211,6 +211,13 @@ async def main():
     enroll_btn.pack(side="left")
     label(textvariable=note,color="#caff82")
     label("최소화해도 연결됩니다. 창을 닫으면 수신이 중지됩니다.",10)
+    from bridge import LocalBoard
+    board_window=None
+    def show_board():
+        nonlocal board_window
+        if board_window is None: board_window=LocalBoard()
+        board_window.show()
+    ttk.Button(root,text="W01 · 로컬 TV 검토",command=show_board).pack()
     closed=asyncio.Event()
     root.protocol("WM_DELETE_WINDOW",closed.set)
     workers=[asyncio.create_task(poll()),asyncio.create_task(scan())]
@@ -221,9 +228,11 @@ async def main():
             value=f"{bpm} BPM" if bpm and time.monotonic()-ts<=5 else "신호 대기" if k in config["pairs"] else "등록 필요"
             lines.append(name[:14]+"     "+value)
         board.config(text="\n".join(lines) or "—")
+        if board_window: board_window.update(session,roster,samples)
         root.update()
         await asyncio.sleep(.1)
     for job in workers+list(tasks.values()): job.cancel()
+    if board_window: board_window.close()
     root.destroy()
 
 if __name__=="__main__":
