@@ -2,6 +2,7 @@ import { addDays, seoulDate } from "./model.js";
 import { CLASS_TYPES } from "./classTypes.js";
 import { HYROX_CYCLE } from "./hyroxCycle.js";
 import { PRESEASON_CYCLE, preseasonDirection } from "./preseasonCycle.js";
+import { SEASON01_CYCLE, season01Direction } from "./season01Cycle.js";
 
 // Agreed NOLTO 2.0 calendar. This describes the program, never member attendance.
 // Keep dates explicit: holiday weeks do not count as completed training weeks.
@@ -24,7 +25,7 @@ const REGULAR_PHASES = ["ready", "build", "build", "build", "load", "load", "res
 export const TRAINING_BLOCKS = [
   HYROX_CYCLE,
   PRESEASON_CYCLE,
-  { id: "2027-b01", year: 2027, name: "BLOCK 01", quarter: 1, number: 1, start: "2027-01-04", end: "2027-03-28", phases: REGULAR_PHASES, pauses: [] },
+  SEASON01_CYCLE,
   { id: "2027-b02", year: 2027, name: "BLOCK 02", quarter: 2, number: 2, start: "2027-04-05", end: "2027-06-27", phases: REGULAR_PHASES, pauses: [] },
   { id: "2027-b03", year: 2027, name: "BLOCK 03", quarter: 3, number: 3, start: "2027-07-05", end: "2027-10-03", phases: REGULAR_PHASES, pauses: [{ start: "2027-09-13", end: "2027-09-19", label: "추석 조정 주간" }] },
   { id: "2027-b04", year: 2027, name: "BLOCK 04", quarter: 4, number: 4, start: "2027-10-04", end: "2027-12-26", phases: REGULAR_PHASES, pauses: [] },
@@ -71,7 +72,7 @@ export function trainingPosition(value = new Date()) {
     const pause = block.pauses.find((p) => day >= p.start && day <= p.end);
     if (pause) return { day, state: "paused", phase: "transition", label: pause.label, block, week: null, total: weeks.length, next: weeks.find((w) => w.start > day) };
     const week = weeks.find((w) => day >= w.start && day <= w.end);
-    return { day, state: "active", phase: week.phase, label: week.plan?.title || PHASES[week.phase].label, block, week: week.number, total: weeks.length, weekStart: week.start, weekEnd: week.end, weekPlan: week.plan, stage: block.stages?.find((s) => week.number >= s.start && week.number <= s.end) || null, assessment: week.phase === "showtime" ? (week.number === weeks.length ? "strength" : "sweat") : null };
+    return { day, state: "active", phase: week.phase, label: week.plan?.title || PHASES[week.phase].label, block, week: week.number, total: weeks.length, weekStart: week.start, weekEnd: week.end, weekPlan: week.plan, stage: block.stages?.find((s) => week.number >= s.start && week.number <= s.end) || null, rotation: block.rotations?.find((s) => week.number >= s.start && week.number <= s.end) || null, assessment: block.id === SEASON01_CYCLE.id ? week.plan.assessment : week.phase === "showtime" ? (week.number === weeks.length ? "strength" : "sweat") : null };
   }
   if (day < TRAINING_BLOCKS[0].start) return { day, state: "preparation", phase: "preparation", label: PHASES.preparation.label, block: null, week: null, nextBlock: TRAINING_BLOCKS[0], daysUntilStart: daysBetween(day, TRAINING_BLOCKS[0].start) };
   const transition = TRANSITIONS.find((p) => day >= p.start && day <= p.end);
@@ -97,6 +98,7 @@ export const JOURNEY_CLASSES = ["gentle_strength", "bomb_strength", "gentle_swea
 
 export function classDirection(position, type) {
   if (position?.block?.id === PRESEASON_CYCLE.id) return preseasonDirection(position, type, CLASS_TYPES.find((c) => c.id === type)?.name);
+  if (position?.block?.id === SEASON01_CYCLE.id) return season01Direction(position, type, CLASS_TYPES.find((c) => c.id === type)?.name);
   if (position?.block?.id === HYROX_CYCLE.id) {
     const name = CLASS_TYPES.find((c) => c.id === type)?.name;
     if (type === "nolto_team") return { name, part: null, goal: "토요일 팀 세션", prescription: position.weekPlan?.saturday, focus: position.weekPlan?.note || "이번 주의 페이스와 전환을 팀 훈련으로 연결해요.", assessment: null };

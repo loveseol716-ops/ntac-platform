@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { seoulDate } from "./model.js";
 import { blockLabel, classDirection, PHASES, positionLabel, shortTrainingDate, TRAINING_BLOCKS, trainingPosition, trainingWeeks } from "./trainingCycle.js";
-import { HYROX_RULES } from "./hyroxCycle.js";
+import { HYROX_CYCLE, HYROX_RULES } from "./hyroxCycle.js";
+import { SEASON01_CYCLE } from "./season01Cycle.js";
 import { PRESEASON_CYCLE, PRESEASON_ASSESSMENTS } from "./preseasonCycle.js";
 import { classTypeName } from "./classTypes.js";
 import "./TrainingJourney.css";
@@ -28,7 +29,7 @@ export function TrainingPositionBar({ date, onOpen }) {
   if (!position) return null;
   return <button type="button" className="g-cycle-location" data-phase={position.phase} onClick={onOpen} aria-label={`트레이닝 여정 자세히 보기: ${positionLabel(position)}`}>
     <span className="g-cycle-location-copy">
-      <span>현재 위치{position.block?.quarter ? ` · ${position.block.year} ${position.block.quarter}분기` : ""}</span>
+      <span>현재 위치{position.rotation ? ` · ${position.rotation.title}` : position.block?.quarter ? ` · ${position.block.year} ${position.block.quarter}분기` : ""}</span>
       <strong>{position.block?.name || position.label}{position.week ? ` · ${position.week}/${position.total}주차` : ""}</strong>
     </span>
     <span className="g-cycle-badge">{PHASES[position.phase].name}</span>
@@ -42,7 +43,7 @@ export function TrainingContext({ date, classType, label = "선택한 수업의 
   return <aside className="g-cycle-context" data-phase={position.phase} aria-label={label}>
     <div className="g-cycle-context-top"><span>{label}</span><strong>{positionLabel(position)}</strong></div>
     {position.weekPlan && <p>{position.weekPlan.title} · {position.weekPlan.load}</p>}
-    {position.block?.quarter && <p>{position.block.year} · {position.block.quarter}분기{direction?.part ? ` · ${direction.part}` : ""}</p>}
+    {position.rotation ? <p>{position.rotation.title} · {position.rotation.start}–{position.rotation.end}주차{direction?.mainLift ? ` · ${direction.mainLift}` : ""}</p> : position.block?.quarter && <p>{position.block.year} · {position.block.quarter}분기{direction?.part ? ` · ${direction.part}` : ""}</p>}
     {direction && <p className="g-cycle-context-goal">{direction.goal} <span>{direction.focus}</span></p>}
     {direction?.prescription && <p>{direction.prescription}</p>}
     <TrainingDemand direction={direction} />
@@ -55,7 +56,7 @@ export function TrainingContext({ date, classType, label = "선택한 수업의 
 export function TrainingWeekFocus({ position }) {
   if (!position?.weekPlan) return null;
   return <div className="g-cycle-week-focus">
-    <p className="g-cycle-eyebrow">{position.stage ? `블록 ${position.stage.number} · ${position.stage.title}` : "PRE-SEASON · 이번 주 방향"}</p>
+    <p className="g-cycle-eyebrow">{position.rotation ? `${position.rotation.title} · 이번 주 방향` : position.stage ? `블록 ${position.stage.number} · ${position.stage.title}` : "PRE-SEASON · 이번 주 방향"}</p>
     <h3>{position.week}주차 · {position.weekPlan.title}</h3>
     <p>{shortTrainingDate(position.weekStart)}–{shortTrainingDate(position.weekEnd)} · {position.weekPlan.load}</p>
     {position.weekPlan.note && <p className="g-cycle-note">{position.weekPlan.note}</p>}
@@ -69,11 +70,14 @@ export default function TrainingJourney({ date }) {
   const block = position.block || position.nextBlock;
   const weeks = trainingWeeks(block);
   const preseason = block?.id === PRESEASON_CYCLE.id;
+  const season01 = block?.id === SEASON01_CYCLE.id;
+  const hyrox = block?.id === HYROX_CYCLE.id;
   const upcoming = position.state === "preparation" || (position.state === "transition" && !!position.nextBlock);
   const phaseGroups = block?.stages || weeks.reduce((groups, week) => {
     const last = groups[groups.length - 1];
-    if (last?.phase === week.phase && !preseason) last.end = week.number;
-    else groups.push({ phase: week.phase, start: week.number, end: week.number, ...(preseason ? { title: `${PHASES[week.phase].name}${week.number >= 5 ? (week.number === 5 ? " ①" : " ②") : ""}`, description: week.plan.note } : {}) });
+    const assessment = season01 ? week.plan.assessment : null;
+    if (last?.phase === week.phase && !preseason && last.assessment === assessment) last.end = week.number;
+    else groups.push({ phase: week.phase, start: week.number, end: week.number, assessment, ...(preseason ? { title: `${PHASES[week.phase].name}${week.number >= 5 ? (week.number === 5 ? " ①" : " ②") : ""}`, description: week.plan.note } : assessment ? { title: `SHOWTIME · ${assessment.toUpperCase()}`, description: week.plan.load } : {}) });
     return groups;
   }, []);
   return <section className="g-training-journey" data-phase={position.phase} aria-label="우리의 트레이닝 여정">
@@ -92,25 +96,27 @@ export default function TrainingJourney({ date }) {
     {weeks.length > 0 && <ol className="g-cycle-track" style={{ "--cycle-weeks": weeks.length }} aria-label={upcoming ? "예정된 블록의 흐름" : positionLabel(position)}>
       {weeks.map((week) => <li key={week.number} data-phase={week.phase} data-state={position.week === week.number ? "current" : !upcoming && week.end < position.day ? "past" : "future"} aria-current={position.week === week.number ? "step" : undefined} aria-label={`${week.number}주차 ${PHASES[week.phase].name}${position.week === week.number ? " · 현재" : ""}`}><span>{week.number}</span></li>)}
     </ol>}
+    {season01 && <Season01Rotations position={position} weeks={weeks} />}
     <TrainingWeekFocus position={position} />
     {position.weekPlan && <div className="g-cycle-class-section">
-      <h3>이번 블록의 수업별 훈련 기준</h3>
-      <p className="g-cycle-note">위의 주간 조정 기준에 맞춰 진행해요. 실제 운동 종목과 구성은 수업 프로그램에서 확인해 주세요.</p>
-      <div className="g-cycle-class-grid">{["gentle_strength", "bomb_strength", "gentle_sweat", "bomb_sweat", ...(preseason ? [] : ["nolto_team"])].map((type) => {
+      <h3>{season01 ? "이번 주 클래스별 훈련 방향" : "이번 블록의 수업별 훈련 기준"}</h3>
+      <p className="g-cycle-note">주간 훈련 방향을 안내해요. 실제 WOD와 세부 중량·페이스는 승인된 수업 프로그램에서 확인해 주세요.</p>
+      <div className="g-cycle-class-grid">{["gentle_strength", "bomb_strength", "gentle_sweat", "bomb_sweat", ...(hyrox ? ["nolto_team"] : [])].map((type) => {
         const direction = classDirection(position, type);
+        if (!direction) return null;
         return <article className="g-cycle-class-card" key={type}>
           <h4>{direction.name}</h4><strong>{direction.goal}</strong>
-          <p className="g-cycle-prescription">{direction.prescription}</p><p>{direction.focus}</p><TrainingDemand direction={direction} />
+          <p className="g-cycle-prescription">{direction.prescription}</p><p>{direction.focus}</p>{season01 && direction.assessment && <small className="g-cycle-test-target">{direction.isAssessment ? "이번 주 평가" : "로테이션 평가 목표"} · {direction.assessment}</small>}<TrainingDemand direction={direction} />
         </article>;
       })}</div>
     </div>}
     {!!phaseGroups.length && <div className="g-cycle-flow">
-      <h3>{block?.stages ? "하이록스까지 12주 흐름" : upcoming ? "다음 블록의 흐름" : "이번 블록의 흐름"}</h3>
+      <h3>{hyrox ? "하이록스까지 12주 흐름" : upcoming ? "다음 블록의 흐름" : "이번 블록의 흐름"}</h3>
       <div className="g-cycle-phase-list">{phaseGroups.map((group) => {
         const current = position.state === "active" && position.week >= group.start && position.week <= group.end;
         return <div key={`${group.phase}-${group.start}`} data-phase={group.phase} className={current ? "is-current" : ""}><span className="g-cycle-phase-dot" aria-hidden="true" /><div><strong>{group.title || PHASES[group.phase].name}{current && <em>현재</em>}</strong><p>{group.description || PHASES[group.phase].description}</p></div><span>{group.start === group.end ? group.start : `${group.start}–${group.end}`}주</span></div>;
       })}</div>
-      {!block?.stages && <p className="g-cycle-note">마지막 두 주는 SWEAT → STRENGTH 순서로 평가해요. 종목과 기준은 각 수업에서 안내해요.</p>}
+      {season01 ? <p className="g-cycle-note">6주차 첫 리프팅 평가 → 11주차 SWEAT 평가 → 12주차 두 번째 리프팅 평가.</p> : !block?.stages && <p className="g-cycle-note">마지막 두 주는 SWEAT → STRENGTH 순서로 평가해요. 종목과 기준은 각 수업에서 안내해요.</p>}
     </div>}
     {position.weekPlan && <>
       <details className="g-cycle-details"><summary>전체 {weeks.length}주 계획 보기</summary>
@@ -119,13 +125,14 @@ export default function TrainingJourney({ date }) {
           <p>{week.plan.load}</p>{week.plan.saturday && <p>토요일 · {week.plan.saturday}</p>}{week.plan.note && <p>{week.plan.note}</p>}
         </li>)}</ol>
       </details>
-      {!preseason && <details className="g-cycle-details"><summary>훈련 강도와 회복 기준</summary><ul>{HYROX_RULES.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+      {hyrox && <details className="g-cycle-details"><summary>훈련 강도와 회복 기준</summary><ul>{HYROX_RULES.map((rule) => <li key={rule}>{rule}</li>)}</ul>
         <p className="g-cycle-note">주간 부하는 최근 3~4주 개인 기록과 함께 살펴봐요. 한 가지 비율만으로 위험 여부를 판단하지 않아요.</p>
       </details>}
     </>}
     {(position.block?.id === "2026-hyrox" || preseason || position.nextBlock?.id === PRESEASON_CYCLE.id) && <PreseasonOverview /> }
+    {preseason && <details className="g-cycle-details"><summary>다음 시즌 미리 보기 · 1.4 시작</summary><Season01Rotations position={{}} weeks={trainingWeeks(SEASON01_CYCLE)} /><p className="g-cycle-note">SEASON 01 · 1.4–3.28 · 12주. 6주차 첫 리프팅 평가, 11주차 SWEAT 평가, 12주차 두 번째 리프팅 평가.</p></details>}
     <div className="g-cycle-year-section">
-      <h3>2027년, 네 번의 블록</h3>
+      <h3>2027년 훈련 일정</h3>
       <div className="g-cycle-year" aria-label="2027년 블록 일정">{TRAINING_BLOCKS.filter((b) => b.year === 2027).map((b) => <div key={b.id} className={position.block?.id === b.id ? "is-current" : ""}><strong>{b.quarter}분기 · {b.name}</strong><span>{shortTrainingDate(b.start)}–{shortTrainingDate(b.end)}</span></div>)}</div>
       <p className="g-cycle-note">정규 블록은 각 12주예요. 블록 사이와 추석 조정 주간은 별도로 운영해요.</p>
     </div>
@@ -133,6 +140,20 @@ export default function TrainingJourney({ date }) {
   </section>;
 }
 
+
+function Season01Rotations({ position, weeks }) {
+  return <section className="g-cycle-rotations" aria-label="시즌 01 메인 리프팅 로테이션">
+    <h3>메인 리프팅 · 6주 로테이션</h3>
+    <div className="g-cycle-rotation-grid">{SEASON01_CYCLE.rotations.map((rotation) => {
+      const current = position.rotation?.number === rotation.number;
+      return <article key={rotation.number} className={`g-cycle-rotation${current ? " is-current" : ""}`} aria-current={current ? "step" : undefined}>
+        <header><strong>{rotation.title}</strong>{current && <span>현재</span>}</header>
+        <p>{rotation.start}–{rotation.end}주차 · {shortTrainingDate(weeks[rotation.start - 1].start)}–{shortTrainingDate(weeks[rotation.end - 1].end)}</p>
+        {["gentle_strength", "bomb_strength"].map(type => <div key={type} className="g-cycle-lift"><small>{classTypeName(type)}</small><strong>{rotation.lifts[type]}</strong><span>평가 · {rotation.tests[type]}</span></div>)}
+      </article>;
+    })}</div>
+  </section>;
+}
 
 export function TrainingDemand({ direction }) {
   if (!direction?.demand) return null;
