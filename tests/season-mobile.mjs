@@ -6,15 +6,17 @@ const weeks=Array.from({length:12},(_,i)=>({ws:new Date(Date.UTC(2027,0,4+i*7)).
 writeFileSync('mobile.html','<meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/src/mobile.jsx"></script>')
 writeFileSync('src/mobile.jsx',`import React from "react"
 import {createRoot} from "react-dom/client"
+import ProfileDialog from "./ProfileDialog.jsx"
 import "./index.css"
+import "./management/Management.css"
 import "./App.css"
 import "./groups/Groups.css"
 import {SeasonDesk,LevelSettings,FirstClassSetup} from "./groups/Season01.jsx"
 import "./Product.css"
 import "./Dark.css"
 import "./Member.css"
-createRoot(document.getElementById('root')).render(<div className="app ntac-run-app" style={{padding:0}}><div className="groups" style={{width:"calc(100vw - 32px)",margin:"auto"}}><FirstClassSetup active={!location.search}><div className="nt-personal"><LevelSettings labels={["데드"]}/></div><SeasonDesk/></FirstClassSetup></div></div>)`)
-const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={rpc:async (n,{settings}={})=>{if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks})+'}}}'}}]})
+createRoot(document.getElementById('root')).render(location.search==="?profile"?<ProfileDialog targetId="demo" showGroupSettings onClose={()=>{}}/>:<div className="app ntac-run-app" style={{padding:0}}><div className="groups" style={{width:"calc(100vw - 32px)",margin:"auto"}}><FirstClassSetup active={!location.search}><div className="nt-personal"><LevelSettings labels={["데드"]}/></div><SeasonDesk/></FirstClassSetup></div></div>)`)
+const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={from:()=>({select(){return this},eq(){return this},single:async()=>({data:{id:"demo",full_name:"Test",role:"member"}})}),rpc:async (n,{settings}={})=>{if(n==="group_bootstrap")return {data:{member:{user_id:"demo"}}};if(n==="group_my_sweat_paces")return {data:[]};if(n==="nolto_my_benchmarks")return {data:window.empty?{best:{},maxes:{},paces:[]}:{running:255,best:{back_squat:{weight:100,reps:5,lift_date:"2026-12-30"}},maxes:{deadlift:{weight:135,basis:"estimated",lift_date:"2026-12-30"}},paces:[{machine:"RowErg",source:"tt",seconds:120},{machine:"BikeErg",source:"questionnaire",seconds:131}]}};if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks})+'}}}'}}]})
 await server.listen()
 const browser=await webkit.launch()
 try{
@@ -33,7 +35,7 @@ try{
  for(const el of document.querySelectorAll('.ns-scroll')){
  if(el.scrollWidth>el.clientWidth+1)issues.push('horizontal TV scroll')
  }
- for(const e of document.querySelectorAll('.ns,.ns *')){
+ for(const e of document.querySelectorAll('.ns,.ns *,.bm,.bm *,.bm-tabs button')){
  if(!e.getClientRects().length)continue
  const s=getComputedStyle(e),id=e.className||e.tagName+' '+e.textContent.slice(0,9)
  let b=e
@@ -97,6 +99,17 @@ try{
  await p.evaluate(()=>localStorage.removeItem('level'))
  await p.goto(server.resolvedUrls.local[0]+'mobile.html?inactive')
  await p.waitForSelector('.aw')
+ await p.goto(server.resolvedUrls.local[0]+'mobile.html?profile')
+ await p.waitForSelector('.bm')
+ const records=await p.locator('.bm').innerText()
+ for(const v of ['100 kg × 5회','추정 1RM','4:15 /km','2:00 /500m','8:00','설문 추정'])if(!records.includes(v))throw Error('missing '+v)
+ await inspect('profile')
+ await p.locator('.bm button').click()
+ await p.waitForSelector('.profile-settings[open] input')
+ await p.evaluate(()=>window.empty=true)
+ await p.getByRole('button',{name:'운동 기록',exact:true}).click()
+ await p.waitForSelector('.bm p')
+ await inspect('empty')
  console.log('QA results',JSON.stringify([...problems]))
  if(problems.size)process.exitCode=1
 }finally{await browser.close();await server.close()}
