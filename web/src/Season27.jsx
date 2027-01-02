@@ -2,7 +2,6 @@ import {useState,useEffect,useRef} from 'react'
 import {supabase} from './lib/supabase.js'
 import {shift} from './runMetrics.mjs'
 import {ttMeters,withProfileTT,tier,names,fmt,title27,index27,sessions27,start27,end27} from './season27.mjs'
-import SeasonMembers27 from './SeasonMembers27.jsx'
 import './Season27.css'
 
 const savedLabel=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
@@ -186,13 +185,13 @@ export function SeasonDesk({onWeeks}){
  {all.length>0&&<div ref={tabs} className="deskTabs27" role="tablist" aria-label="승인 구분" onKeyDown={e=>{
    if(busy||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
    e.preventDefault()
-   const keys=['people','members','weeks']
-   const next=e.key==='Home'?keys[0]:e.key==='End'?keys.at(-1):keys[(keys.indexOf(tab)+(e.key==='ArrowLeft'?2:1))%keys.length]
+   const keys=['people','weeks']
+   const next=e.key==='Home'?keys[0]:e.key==='End'?keys.at(-1):keys[(keys.indexOf(tab)+(e.key==='ArrowLeft'?keys.length-1:1))%keys.length]
    choose(next);tabs.current.querySelector('#desk-tab-'+next)?.focus()
  }}>
- {['people','members','weeks'].map(key=><button key={key} type="button" role="tab" id={'desk-tab-'+key} aria-controls={'desk-panel-'+key} aria-selected={tab===key} tabIndex={tab===key?0:-1} aria-disabled={busy} onClick={()=>choose(key)}>
- {key==='people'?'참여 승인':key==='members'?'회원별 훈련':'프로그램 승인'}
- <small>{key==='people'?'대기 '+queue.length+'명':key==='members'?'설정 · 과제':'대기 '+pendingWeeks+'주'}</small>
+ {['people','weeks'].map(key=><button key={key} type="button" role="tab" id={'desk-tab-'+key} aria-controls={'desk-panel-'+key} aria-selected={tab===key} tabIndex={tab===key?0:-1} aria-disabled={busy} onClick={()=>choose(key)}>
+ {key==='people'?'참여 승인':'프로그램 승인'}
+ <small>{key==='people'?'대기 '+queue.length+'명':'대기 '+pendingWeeks+'주'}</small>
  </button>)}
  </div>}
  {msg&&<p role="status">{msg}</p>}
@@ -206,9 +205,6 @@ export function SeasonDesk({onWeeks}){
  <button type="button" onClick={()=>window.confirm(x.name+' 님의 신청을 반려할까요?')&&load({...x,action:'reject'})}>반려</button>
  </div>)}
  </fieldset>}
- </div>
- <div role="tabpanel" id="desk-panel-members" aria-labelledby="desk-tab-members" hidden={tab!=='members'}>
- {tab==='members'&&<SeasonMembers27/>}
  </div>
  <div role="tabpanel" id="desk-panel-weeks" aria-labelledby="desk-tab-weeks" hidden={tab!=='weeks'}>
  {tab==='weeks'&&rule&&<fieldset disabled={busy}>

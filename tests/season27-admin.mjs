@@ -18,6 +18,16 @@ const member=assigned27({season27:[initial],weeks27:[week],entries,results27:[]}
 assert.equal(projected.person.initial.selected,'Lv.3 중급')
 assert.equal(projected.person.initial.recommended,'Lv.4 B 상급')
 assert.deepEqual(projected.sessions.map(s=>[s.date,s.target,s.sections]),member.map(s=>[s.date,s.target,s.sections.map(({title,items})=>({title,items}))]))
+// Moving the detail UI must not change the weekly prescription across levels/frequencies.
+for (const freq of [2,3,4]) for (const selected_level of [0,1,2,3,4]) {
+  const settings={...initial,freq,selected_level}
+  const input={...raw,person:{...person,initial:settings,latest:settings},season27:[settings]}
+  const adminPlan=projectAdminData(input,monday)
+  const memberPlan=assigned27({season27:[settings],weeks27:[week],entries,results27:[]},[])
+  assert.deepEqual(adminPlan.sessions.map(s=>[s.date,s.target,s.sections]),memberPlan.map(s=>[s.date,s.target,s.sections.map(({title,items})=>({title,items}))]))
+  assert.equal(adminPlan.sessions.filter(s=>!s.optional).length,freq)
+  assert.equal(new Set(adminPlan.sessions.map(s=>s.date)).size,adminPlan.sessions.length)
+}
 assert.ok(!JSON.stringify(projected).includes('private-id'))
 assert.ok(!('entries' in projected)&&!('results27' in projected))
 assert.equal(projectAdminData({...raw,rule:null},monday).sessions.length,0)
