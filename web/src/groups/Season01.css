@@ -93,7 +93,7 @@
 }
 .groups .ns.ns-desk button:disabled:not([aria-pressed=true]) {
   background: #1a2124 !important;
-  color: #aab9b5 !important;
+  color: #d6e1dc !important;
   border-color: #35433e !important;
   cursor: default;
 }
