@@ -1,0 +1,162 @@
+/* Club Green. The wall displays have their own colour and contrast rules. */
+:root[data-theme=dark]:not(:has(.group-display)) {
+  --ntac-bg:#061712;
+  --ntac-surface:#102720;
+  --ntac-raised:#19372e;
+  --ntac-line:#2a493e;
+  --ntac-ink:#f4fbf7;
+  --ntac-muted:#adc4ba;
+  --ntac-green:#07513d;
+  --ntac-green-text:#80e6b9;
+  --club:#80e6b9;
+  --club-ink:#04251b;
+  --lanes-accent:var(--club);
+  --club-hero:linear-gradient(115deg,#004a35,#033828);
+  --track:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 280'%3E%3Cg fill='none' stroke='%2380e6b9' stroke-width='17'%3E%3Cpath d='M12 299 44 127Q64 17 179 17H252'/%3E%3Cpath d='M46 299 77 134Q92 51 180 51H252'/%3E%3Cpath d='M80 299 110 141Q120 85 181 85H252'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-theme=dark] .member-shell .app {
+  --member-text:var(--ntac-ink);
+  --member-secondary:var(--ntac-muted);
+}
+:root[data-theme=dark] :is(.member-shell,.auth-page,.profile-dialog,.member-dialog) {
+  accent-color:var(--club);
+  font-variant-numeric:tabular-nums;
+}
+:root[data-theme=dark] :is(.member-shell,.auth-page) :focus-visible {
+  outline:2px solid var(--club);outline-offset:3px;
+}
+:root[data-theme=dark] .member-shell .account-header {gap:12px;padding-block:16px}
+.member-shell .account-header .brand-word {flex:0 1 140px;min-width:96px}
+.member-shell .account-header .account-actions {min-width:0;flex-wrap:wrap;justify-content:flex-end}
+:root[data-theme=dark] .member-shell .account-actions button {color:var(--ntac-muted);font-size:13px;padding-inline:5px}
+:root[data-theme=dark] .member-shell .service-switch {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,76px),1fr));
+  padding:4px;gap:4px;border:1px solid var(--ntac-line);background:#0d231c;border-radius:15px;
+  margin-bottom:18px;
+}
+:root[data-theme=dark] .member-shell .service-switch button {
+  padding:8px 2px;min-width:0;min-height:42px;border:0;border-radius:11px;
+  font-size:clamp(12px,3.5vw,15px);white-space:normal;word-break:keep-all;background:none;color:var(--ntac-muted);
+}
+:root[data-theme=dark] .member-shell :is(.service-switch,.workspace-tabs,.sub-tabs,.g-tabs,.deskTabs27,.weekMode27,.tabs27) button:is(.selected,[aria-pressed=true]) {
+  color:var(--club);background:#144735;border-color:#367a60;font-weight:750;
+}
+:root[data-theme=dark] .member-shell :is(.bottom-nav,.pt-bottom-nav,.app .bottom-nav.arcadeNav) {
+  background:#071b15fa;border-color:var(--ntac-line);box-shadow:none;
+}
+:root[data-theme=dark] .member-shell .app.ntac-run-app .bottom-nav.arcadeNav button,
+:root[data-theme=dark] .member-shell .pt-member-app .pt-bottom-nav button {
+  color:var(--ntac-muted);font-size:12px;letter-spacing:-.025em;
+}
+:root[data-theme=dark] .member-shell .app.ntac-run-app .bottom-nav.arcadeNav button.active,
+:root[data-theme=dark] .member-shell .pt-member-app .pt-bottom-nav button:is(.active,.selected,[aria-current=page]) {
+  color:var(--club);background:transparent;font-weight:750;
+}
+:root[data-theme=dark] :is(.manage,.member-shell,.pt,.auth-card,.profile-dialog,.member-dialog)
+  :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea) {
+  min-width:0;max-width:100%;box-sizing:border-box;background-color:#081c16;
+  border-color:#355649;color:var(--ntac-ink);
+}
+:root[data-theme=dark] .member-shell input[type=date] {min-inline-size:0;width:100%;-webkit-appearance:none}
+:root[data-theme=dark] :is(.member-shell,.auth-page,.profile-dialog,.member-dialog)
+  :is(button.primary,button.pt-primary,button.g-primary,button.join27,button.reviewer-primary-button),
+:root[data-theme=dark] .member-shell .app .nr.nr button.nrPrimary,
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar .runActions button.nrPrimary,
+:root[data-theme=dark] .run-trainer button.trainer-save-button {
+  background:var(--club);color:var(--club-ink);border-color:transparent;border-radius:12px;
+  font-weight:750;box-shadow:none;
+}
+:root[data-theme=dark] .member-shell .app .nr.nr button.nrPrimary :is(small,span) {color:inherit}
+:root[data-theme=dark] :is(.manage,.member-shell,.auth-page) button:is(.primary,.nrPrimary,.g-primary,.pt-primary):enabled:hover {filter:brightness(1.06)}
+:root[data-theme=dark] .manage.auth-page .auth-card {
+  background:linear-gradient(145deg,#064333,#0b211b 62%);border:1px solid var(--ntac-line);
+  border-radius:24px;padding:clamp(20px,6vw,38px);
+}
+:root[data-theme=dark] .auth-card .eyebrow {color:var(--club);font-size:11px;letter-spacing:.09em}
+:root[data-theme=dark] .auth-card h1 {letter-spacing:-.055em;line-height:1.2}
+:root[data-theme=dark] .member-shell .nr.nr-home {max-width:980px}
+.member-shell .nr.nr-home .clubTitle {font-size:clamp(24px,5.5vw,32px);letter-spacing:-.055em;margin:0 0 14px}
+.member-shell .nr.nr-home .runOverview {gap:0 24px}
+.member-shell .nr.nr-home .runOverview section {min-width:0;border:none;box-shadow:none}
+:root[data-theme=dark] :is(.auth-card,.clubHero,.pt-member-app .home-training-card,.arc27 .cab27,.reviewer-heading) {
+  position:relative;isolation:isolate;
+}
+:root[data-theme=dark] :is(.auth-card,.clubHero,.pt-member-app .home-training-card,.arc27 .cab27,.reviewer-heading)::before {
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+  background:var(--track) right -26px top 12px / min(48%,230px) auto no-repeat;opacity:.14;
+}
+:root[data-theme=dark] .member-shell .nr.nr-home .homeNext,
+:root[data-theme=dark] .member-shell :is(.pt-member-app .home-training-card,.arc27 .cab27,.reviewer-heading) {
+  background:var(--club-hero);border-radius:18px;border-color:#205c48;color:var(--ntac-ink);
+}
+.member-shell .nr.nr-home .homeNext {display:flex;flex-direction:column;align-items:stretch;padding:22px}
+.member-shell .nr.nr-home .homeNext h3 {display:flex;align-items:center;gap:12px;font-size:16px}
+.member-shell .nr.nr-home .homeNext h3 small {margin:0;color:#c4eadd}
+.member-shell .nr.nr-home .homeNext h2 {font-size:clamp(30px,8vw,46px);font-weight:850;letter-spacing:-.045em;line-height:1.12;margin:10px 0 4px;text-transform:uppercase}
+.member-shell .nr.nr-home .homeNext p {color:#e3f7ee;font-weight:550}
+.member-shell .nr.nr-home .homeNext button.nrPrimary {width:100%}
+.member-shell .nr.nr-home .homeNext button span {margin-left:8px}
+:root[data-theme=dark] .member-shell .nr.nr-home :is(.homeWeek,.homeRace) {
+  background:transparent;border-radius:0;border-bottom:1px solid var(--ntac-line);padding:20px 6px;
+}
+.member-shell .nr.nr-home .homeWeek h3 {font-size:19px}
+.member-shell .nr.nr-home .homeWeek .clubTotals {justify-content:flex-start;flex-wrap:wrap;gap:8px 18px;font-size:19px;margin-top:12px}
+.member-shell .nr.nr-home .homeWeek .clubTotals button {margin-left:auto}
+.member-shell .nr.nr-home .homeWeek .clubTotals small {font-size:14px}
+.clubSegments {display:flex;gap:5px;margin:14px 0}
+.clubSegments i {flex:1;height:8px;background:#315046;border-radius:8px}
+.clubSegments i.filled {background:var(--club)}
+.member-shell .nr.nr-home .homeWeek progress {width:100%;height:9px;margin:12px 0 0;accent-color:var(--club)}
+.member-shell .nr.nr-home .homeRace strong {color:var(--club);font-size:clamp(22px,5vw,32px)}
+@media(min-width:800px){
+  .nr.nr-home .runOverview {grid-template-columns:1.1fr 1fr;align-items:start}
+  .nr.nr-home .runOverview .homeNext {grid-row:1/3}
+  .nr.nr-home .runOverview .homeRace {grid-column:2}
+}
+@media(max-width:370px){
+  .member-shell .nr.nr-home .homeNext {padding:16px}
+  .member-shell .nr.nr-home .raceTop {flex-wrap:wrap}
+}
+/* Group, coach and member workspaces share surfaces, not workout intensity colours. */
+:root[data-theme=dark] .member-shell .groups {
+  --g-bg:var(--ntac-bg);--g-panel:var(--ntac-surface);--g-text:var(--ntac-ink);
+  --g-border:var(--ntac-line);--g-muted:var(--ntac-muted);--g-accent:var(--club);
+}
+:root[data-theme=dark] .member-shell .ntac-run-app .arc27 {
+  --mint:var(--club);--dim:var(--ntac-muted);color:var(--ntac-ink);
+}
+:root[data-theme=dark] .member-shell :is(.arc27 .panel27:not(.cab27),.g-panel,.reviewer-section,.reviewer-admin-card,.reviewer-enroll-form,.reviewer-overview>div,.nr details,.pt-card,.surface,.member-dialog,.profile-dialog,.pt-calendar,.nr .runCalendar .runSlot) {
+  background:var(--ntac-surface);border-color:var(--ntac-line);border-radius:16px;box-shadow:none;
+}
+:root[data-theme=dark] .member-shell :is(.reviewer-week-card,.reviewer-post-card,.g-recommendation,.pt-card .compact-stats>div) {
+  background-color:var(--ntac-raised);border-color:var(--ntac-line);
+}
+:root[data-theme=dark] .member-shell .reviewer-heading {padding:20px}
+:root[data-theme=dark] .member-shell :is(.reviewer-eyebrow,.reviewer-overview strong,.raceLink,.pt-member-app .eyebrow) {color:var(--club)}
+:root[data-theme=dark] .member-shell .nr .nrHero {background:var(--club-hero);border-radius:16px}
+:root[data-theme=dark] .member-shell .nr .nrRing {background:conic-gradient(var(--club) var(--fill),var(--ntac-raised) 0)}
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar button.selected.selected {background:var(--club);color:var(--club-ink)}
+:root[data-theme=dark] .member-shell .nr .runCalendar .runActions button:not(.nrPrimary) {border-color:#457662;color:var(--club)}
+:root[data-theme=dark] .run-trainer:is(.briefing,.loading) {background:var(--club-hero)}
+:root[data-theme=dark] .run-trainer .trainer-brand {color:var(--club)}
+:root[data-theme=dark] .run-trainer .trainer-progress-fill {background-color:var(--club)}
+:root[data-theme=dark] .app-update-notice {background:#12382c;border:1px solid #355649}
+:root[data-theme=dark] .app-update-notice button {color:var(--club-ink);background:var(--club)}
+:root[data-theme=dark] .member-shell .app .nr.nr-home .homeNext button.nrPrimary {
+  margin:22px 0 0;min-height:52px;font-size:17px;
+}
+:root[data-theme=dark] .member-shell .nr.nr-home .clubTotals button {margin-inline-start:auto}
+.member-shell .nr progress::-webkit-progress-value {background:var(--club)}
+.member-shell .nr progress::-moz-progress-bar {background:var(--club)}
+.member-shell .nr .nrChart i {background:#58bc98}
+.member-shell .nr .nrChart button[aria-pressed=true] i {background:var(--club)}
+:root[data-theme=dark] .member-shell .app .arc27 button:not(.join27,[aria-pressed=true]) {
+  background:var(--ntac-raised);border-color:var(--ntac-line);color:var(--ntac-ink);
+}
+:root[data-theme=dark] .member-shell .app .arc27 .bar27 {background:var(--ntac-raised)}
+:root[data-theme=dark] .run-trainer .trainer-ready-actions button:last-child {background:var(--club);color:var(--club-ink)}
+:root[data-theme=dark] .member-shell .app .nr.nr .runCalendar button.has-event:not(.selected,.completed) {background:var(--ntac-raised)}
+:root[data-theme=dark] .member-shell .groups :is(button.g-back,.g-tabs button:not(.selected),.g-actions button:not(.g-primary,.g-text-button,.danger)) {background-color:var(--ntac-raised);color:var(--ntac-ink);border-color:var(--ntac-line)}
+:root[data-theme=dark] .member-shell .groups .g-tabs .selected {border-color:var(--club)}
+:root[data-theme=dark] .member-shell .nr .homeWeek progress {display:block}
+:root[data-theme=dark] .member-shell .nr .runOverview .homeNext h2 {word-break:normal;overflow-wrap:anywhere}

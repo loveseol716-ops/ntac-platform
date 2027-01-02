@@ -7,6 +7,7 @@ import AppUpdates from "./AppUpdates.jsx";
 import "./Product.css";
 import "./Dark.css";
 import "./Member.css";
+import "./ClubGreen.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
