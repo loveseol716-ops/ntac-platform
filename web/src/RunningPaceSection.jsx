@@ -70,7 +70,7 @@ function RunningPaceSection({
           data,
           error,
         } = await supabase
-          .rpc('nolto_my_benchmarks')
+          .rpc('nolto_my_benchmarks',{})
 
         if (!isMounted) {
           return
@@ -174,24 +174,7 @@ function RunningPaceSection({
     const {
       error,
     } = await supabase
-      .from('running_profiles')
-      .upsert(
-        {
-          user_id: memberId,
-
-          average_pace_seconds:
-            averagePaceSeconds,
-
-          test_type:
-            '30_min_tt',
-
-          tested_at:
-            testedAt,
-        },
-        {
-          onConflict: 'user_id',
-        },
-      )
+      .rpc('nolto_save_tt',{records:[{machine:'트레드밀',seconds:averagePaceSeconds}],measured:testedAt})
 
     if (error) {
       console.error(

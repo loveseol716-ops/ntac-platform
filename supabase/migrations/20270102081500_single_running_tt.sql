@@ -40,7 +40,7 @@ select jsonb_build_object(
  'best',coalesce((select jsonb_object_agg(lift,to_jsonb(best)-'lift') from best where lift is not null),'{}'),
  'maxes',coalesce((select jsonb_object_agg(lift,to_jsonb(maxes)-'lift') from maxes),'{}'),
  'paces',public.group_my_sweat_paces(),
- 'running',private.nolto_run_seconds(me.id)
+ 'running',private.nolto_run_seconds(me.id),'tested_at',(select tested_at from public.running_profiles where user_id=me.id and average_pace_seconds=private.nolto_run_seconds(me.id))
 ) from me where me.id is not null;
 $function$
 ;

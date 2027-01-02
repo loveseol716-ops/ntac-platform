@@ -37,6 +37,7 @@ jobs:
           const state={today:'2026-12-30',week:'2026-12-28',staff:true,visible:true,people:[{id:'other',name:'테스트',shared:true}],goal:{meters:10000,runs:2},entries:[]}
           const release={monday:'2027-01-04',prepared:true,active:false,volume:100,effort:0,cue:'리듬 적응'}
           export const supabase={rpc:async(_, {payload:p})=>{
+            if(_==='nolto_my_benchmarks')return {data:{running:null}}
             if(_==='ntac_runs' && location.hash==='#reset')return {data:{
               today:'2026-12-31',week:p.day||'2026-12-28',seasonEligible:true,consent:false,
               staff:true,visible:true,tt27:null,season27:null,entries:null,goal:null,trainer:null,
