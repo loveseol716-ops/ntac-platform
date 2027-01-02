@@ -1,5 +1,5 @@
 import {scaleLabel,scaleValue} from "./seasonEnglish.js";
-import {mmss,setGroups} from "./tvCue.js";
+import {setGroups} from "./tvCue.js";
 
 const lime="#d8f589", mint="#a2dec6", pale="#f4f8f6", dim="#b8cbc5";
 function Word({x,y,size,width,color=pale,right=false,children}) {
@@ -15,55 +15,43 @@ function Work({cue}){
   const lines=cue.lines.filter(l=>!/^Score\s*•/.test(l));
   const score=cue.lines.find(l=>/^Score\s*•/.test(l));
   const format=lines.length>1?lines.shift():"";
-  const items=cue.sprint?["15초 전력","105초 회복","최고 · 평균 와트 기록"]:lines.length===1 && /^\d+ .+ \+ \d+ .+ \+ \d+ /.test(lines[0])?lines[0].split(" + "):lines;
-  const rows=items.length===1&&cue.title==="WARM-UP"?items[0].split(" • "):items.length?items:["코치 안내를 확인하세요"];
-  const h=490/rows.length;
+  const items=lines.length===1 && /^\d+ .+ \+ \d+ .+ \+ \d+ /.test(lines[0])?lines[0].split(" + "):lines;
+  const rows=items.length===1 && cue.title==="WARM-UP"?items[0].split(" • "):items.length?items:["코치 안내를 확인하세요"];
+  const numbered=rows.every(line=>/^(\d+(?:[–-]\d+)?)\s+[A-Za-z]/.test(line));
+  const h=600/rows.length;
   return <g>
-    <Tile x={40} y={116} w={480} h={674} fill="#0d4236"/>
-    <Word x={78} y={210} size={56} width={405} color={mint}>{cue.label}</Word>
-    <Word x={70} y={377} size={139} width={424} color={lime}>{cue.time}</Word>
-    <Word x={78} y={485} size={52} width={405}>{cue.sprint?"기구 순서  ·  반복":score?"SCORE":cue.running?"구간 남은 시간":"진행 기준"}</Word>
-    <Word x={78} y={568} size={52} width={405} color={mint}>{cue.sprint||score?.replace(/^Score\s*•\s*/,"")||(cue.running?mmss(cue.total-cue.elapsed):cue.title)}</Word>
-    {cue.running&&<rect x={78} y={704} width={400} height={15} fill="#326457" rx={7}/>}
-    {cue.running&&<rect x={78} y={704} width={400*cue.elapsed/cue.total} height={15} fill={lime} rx={7}/>}
-    <Word x={563} y={206} width={975} size={68} color={mint}>{format||"준비 동작"}</Word>
+    <Word x={44} y={175} width={score?1020:1504} size={65} color={mint}>{format||"준비 동작"}</Word>
+    {score&&<Word x={1555} y={174} right width={455} size={43} color={lime}>{score}</Word>}
     {rows.map((line,i)=>{
-      const m=line.match(/^(\d+(?:[–-]\d+)?)\s+([A-Za-z].*)$/);
-      const y=267+i*h;
+      const m=numbered&&line.match(/^(\d+(?:[–-]\d+)?)\s+([A-Za-z].*)$/);
+      const y=207+i*h;
       return <g key={i}>
-        <Tile x={550} y={y} w={1010} h={h-12}/>
-        <Word x={581} y={y+h*.61} width={166} size={Math.min(88,h*.56)} color={lime}>{m?m[1]:String(i+1).padStart(2,"0")}</Word>
-        <Word x={779} y={y+h*.60} width={755} size={Math.min(72,h*.49)}>{m?m[2]:line}</Word>
-      </g>
+        <Tile x={40} y={y} w={1520} h={h-17} fill={i%2?"#17292b":"#12352e"}/>
+        {m&&<Word x={83} y={y+h*.61} width={250} size={Math.min(126,h*.55)} color={lime}>{m[1]}</Word>}
+        <Word x={m?355:83} y={y+h*.60} width={m?1162:1430} size={Math.min(97,h*.5)}>{m?m[2]:line}</Word>
+      </g>;
     })}
   </g>;
 }
-function Rotation({cue}){
-  const names=["Row","Ski","Bike"];
-  const final=cue.elapsed>=525;
+function PaceGuide(){
   return <g>
-    <Tile x={40} y={112} w={1520} h={266} fill={cue.switching?"#61431b":"#104637"}/>
-    <Word x={75} y={215} width={610} size={72} color={lime}>{cue.running?"ROUND  "+cue.round+" / 3":"Perfect Pace"}</Word>
-    <Word x={75} y={324} width={800} size={53}>{cue.running?(final?"마지막 기록 확인":cue.switching?"다음 기구로 이동":cue.round===1?"기구별 칼로리 기억하기":"첫 라운드 칼로리 맞추기"):"45초 운동  ·  15초 교대"}</Word>
-    <Word x={980} y={268} right width={200} size={58}>{cue.label}</Word>
-    <Word x={1525} y={306} right width={499} size={173} color={lime}>{cue.time}</Word>
-    {names.map((name,i)=><Word key={name} x={49+510*i} y={449} width={479} size={46} color={mint}>
-      {cue.running&&!final?name+" 출발 → "+names[(i+cue.station+(cue.switching?1:0))%3]:name}
-    </Word>)}
+    <Tile x={40} y={112} w={1520} h={322} fill="#104637"/>
+    <Word x={80} y={242} width={1420} size={108} color={lime}>Row → Ski → Bike</Word>
+    <Word x={80} y={366} width={1420} size={68}>3라운드 · 45초 운동 · 15초 교대</Word>
   </g>;
 }
 export function TvBoard({plan,stage,cue,members,work=false,load=false,page=0,reminder}){
   const pace=cue?.pace&&!work&&members.every(r=>r.skills.filter(s=>s.block==="C").length===1&&r.skills.some(s=>s.block==="C"&&s.label==="페이스"));
   const block=stage==="WARM-UP"?"A":stage;
   const heading=load?load:pace?"Perfect Pace":plan.name;
-  const sub=work?"TRAINING CLOCK":load?"MAIN LOAD · kg":pace?"ROW → SKI → BIKE":"PERSONAL GUIDE";
+  const sub=work?"MOVEMENT GUIDE":load?"MAIN LOAD · kg":pace?"PERSONAL RPE":"PERSONAL GUIDE";
   return <main style={{height:"100vh",background:"#0a1315",overflow:"hidden"}}>
     <svg width="100%" height="100%" viewBox="0 0 1600 900" style={{fontFamily:"system-ui, sans-serif"}} aria-label={heading}>
       <rect width={1600} height={900} fill="#0a1315"/>
       <Word x={43} y={75} width={975} size={56}>{stage+"   /   "+heading}</Word>
       <Word x={1557} y={71} right width={520} size={37} color={mint}>{plan.pin&&plan.pin!=="auto"?"MANUAL  ·  "+stage:sub}</Word>
       {work?<Work cue={cue}/>:<g>
-        {pace&&<Rotation cue={cue}/>}
+        {pace&&<PaceGuide/>}
         {!members.length&&<Word x={48} y={617} size={62} width={1450}>참여 회원 대기 중</Word>}
         {members.slice(0,6).map((r,i)=>{
           const x=40+(i%2)*770,y=(pace?480:116)+Math.floor(i/2)*(pace?116:232);
