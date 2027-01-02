@@ -62,6 +62,9 @@ test('RPE feedback also requires three distinct days with repeated directional s
  assert.ok(pace(planned,'THRESHOLD')>pace([],'THRESHOLD'))
  const outlier=[planned[0],{...planned[1],rpe:6},{...planned[2],rpe:6}]
  assert.equal(pace(outlier,'THRESHOLD'),pace([],'THRESHOLD'))
+ const opposed=[{...planned[0],rpe:7},{...planned[1],rpe:7},{...planned[2],rpe:1}]
+ assert.ok(pace(opposed,'THRESHOLD')>=pace([],'THRESHOLD'))
+
  assert.equal(pace(planned,'FARTLEK'),pace([],'FARTLEK'))
  assert.equal(pace(planned,'ZONE 2'),pace([],'ZONE 2'))
 })
