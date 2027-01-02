@@ -9,7 +9,7 @@ function Interval({row:r}){
  </div>
 }
 const weekdays=['월','화','수','목','금','토','일']
-export default function TrainingPage({day,today,entries,plans,select,start,setIntensity,limit,children,logActivity}){
+export default function TrainingPage({day,today,entries,plans,select,start,limit,children,logActivity}){
   const {start:first,end:last}=period(day,day,'월')
   const offset=(new Date(first).getUTCDay()+6)%7
   const next=shift(last,1),previous=shift(first,-1)
@@ -55,8 +55,6 @@ export default function TrainingPage({day,today,entries,plans,select,start,setIn
      {selected.map(x=><article className="calendar-program-card runSlot" key={x.eventId}>
         {!x.season&&<small>{x.sessionType||'RUN'}</small>}<h3>{x.title}</h3>
         {x.season?<><p>{x.level<0?'적응':names[x.level]} · {x.summary}</p>
-         {x.adjustable&&<div className="effortChoice" aria-label="오늘의 훈련 강도">
-         {[-1,0,...(x.canPush?[1]:[])].map(v=><button key={v} type="button" aria-pressed={v===x.intensity} onClick={()=>setIntensity(day,v)}>{['가볍게','기본','강하게'][v+1]}</button>)}</div>}
          <aside className="point27"><b>KEY POINT</b><span>{x.keyPoint}</span></aside>
          </>:<p>{x.description||x.subtitle} {x.target}</p>}
         {(x.sections||[]).map((s,i)=><div className="runPhase" key={i}><b>{s.title}</b>{s.label&&<span className="roundCount27">{s.label}</span>}

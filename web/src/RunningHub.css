@@ -118,3 +118,18 @@
   gap:8px;
 }
 .member-shell .ntac-run-app .simple-my .sub-tabs button {width:100%;min-width:0}
+
+.member-shell .nr.nr-settings{max-width:640px;padding:8px 0 24px}
+.nr.nr-settings fieldset{gap:10px}
+.member-shell .nr.nr-settings fieldset>details{padding:0 16px;border-radius:14px}
+.member-shell .nr.nr-settings fieldset>details[open]{padding-bottom:16px}
+.member-shell .nr.nr-settings fieldset>details>summary{display:flex;align-items:center;gap:8px;min-height:60px;list-style:none;font-size:15px;font-weight:650;color:var(--ntac-ink);padding:10px 0}
+.nr-settings summary::-webkit-details-marker{display:none}
+.nr.nr-settings summary small{margin-left:auto;color:var(--ntac-muted);letter-spacing:0;font-weight:500;text-align:right}
+.nr-settings fieldset>details>summary:after{content:'';width:7px;height:7px;flex:none;margin:0 3px 3px auto;border:solid var(--ntac-muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.nr-settings fieldset>details>summary:has(small):after{margin-left:4px}
+.nr-settings fieldset>details[open]>summary:after{transform:rotate(225deg);margin-top:6px}
+.member-shell .nr.nr-settings details>section{padding:0;border:0}
+.nr-settings .myEffort{display:flex;gap:6px;margin-top:12px}
+.member-shell .nr.nr-settings .myEffort button{flex:1;margin:0;padding:8px 4px}
+.member-shell .nr.nr-settings .myEffort button[aria-pressed=true]{background:#0b4033;color:#e1fff2;border-color:#387360}

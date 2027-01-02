@@ -1,3 +1,4 @@
+import RunningPaceSection from './RunningPaceSection.jsx'
 import GarminLink from './GarminLink.jsx'
 import {Join27} from './Season27.jsx'
 import {completion27,assigned27,memberAt,tier,title27,index27,start27,end27,fmt,names} from './season27.mjs'
@@ -108,8 +109,9 @@ const short=d=>d.slice(5).replace('-','.')
 const number=(f,key)=>Number(f.get(key)||0)
 const meters=f=>Math.round(number(f,'km')*1000)
 
-export default function RunningHub({profile,mode,navigate,start:launch,sample,initialDay}){
- const [intensity,setIntensity]=useState({})
+export default function RunningHub({profile,mode,navigate,start:launch,sample,initialDay,intensity={},setIntensity}){
+ const [selectedRun,pickRun]=useState('')
+ const [garminOpen]=useState(()=>mode==='settings'&&new URLSearchParams(location.search).has('garmin'))
  const [data,set]=useState(null),[who,target]=useState(sample?.member.id||profile.id),[day,date]=useState(initialDay||'')
  const [unit,periodTab]=useState(sample&&mode==='stats'?'월':'주'),[tab,go]=useState('기록')
  const [busy,wait]=useState(false),[error,warn]=useState(''),[msg,say]=useState('')
@@ -145,6 +147,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    }
    set(r);target(id);date(body.day||when||r.today)
    if(body.action==='complete27')rate(false)
+   if(body.action==='season27'||body.action==='withdraw')setIntensity?.({})
    if(body.action==='season27'&&home&&r.season27?.length){navigate('training',r.today<start27?start27:r.today);return}
    if(body.action){
     say(({complete27:'운동 완료 · 기록을 저장했습니다.',season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
@@ -198,6 +201,8 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    </fieldset></div>
  }
  if(home)return <RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
+ const choices=mode==='settings'?plans.filter(x=>x.season&&x.adjustable&&x.date>=today&&!list.some(e=>(e.scheduled27||e.day)===x.date&&(e.source27||e.session27)&&e.rpe)).sort((a,b)=>a.date.localeCompare(b.date)):[]
+ const run=choices.find(x=>x.date===selectedRun)||choices[0]
  const done=list.find(e=>(e.scheduled27||e.day)===day&&(e.source27||e.session27)&&e.rpe)
  const watch=list.find(e=>(e.scheduled27||e.day)===day&&e.source27==='watch')
  const finishTrainer=async(rpe,started,base)=>{
@@ -215,9 +220,26 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  }
  return <div className={`nr nr-${mode}`}>
  <fieldset disabled={busy}>
-<div className="nrRow"><h2>{({training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',settings:'러닝 설정'})[mode]}</h2>
+<div className="nrRow"><h2>{({training:'러닝 트레이닝',stats:'러닝 통계',coach:'러닝 통계',settings:'마이'})[mode]}</h2>
 {!home&&!training&&mode!=='settings'&&<button className="nrToday" onClick={()=>change(who,'')}>오늘로</button>}</div>
- {mode==="settings"&&mine&&!sample&&<GarminLink consent={consent}/>}
+ {mode==='settings'&&mine&&!sample&&<>
+   <Join27 compact key={version} data={data} request={request}/>
+   <details name="run-options">
+     <summary><span>날짜별 훈련 강도</span>{run&&<small>{short(run.date)} · {['가볍게','기본','강하게'][run.intensity+1]}</small>}</summary>
+     {run?<>
+       <select aria-label="훈련 선택" value={run.date} onChange={e=>pickRun(e.target.value)}>
+         {choices.map(x=><option key={x.date} value={x.date}>{short(x.date)} · {x.title}</option>)}
+       </select>
+       <div className="myEffort" role="group" aria-label="훈련 강도">
+         {[-1,0,...(run.canPush?[1]:[])].map(v=><button key={v} type="button" aria-pressed={v===run.intensity} onClick={()=>setIntensity(cur=>({...cur,[run.date]:v}))}>{['가볍게','기본','강하게'][v+1]}</button>)}
+       </div>
+       <p aria-live="polite">{run.target}</p>
+       <p>선택한 훈련에만 적용되며 새로고침하면 초기화됩니다.</p>
+     </>:<p>현재 강도를 조절할 수 있는 훈련이 없습니다.</p>}
+   </details>
+   <details name="run-options"><summary>30분 TT 페이스</summary><RunningPaceSection memberId={profile.id}/></details>
+   <details name="run-options" open={garminOpen}><summary>Garmin 연결</summary><GarminLink consent={consent}/></details>
+ </>}
  {staff&&coach&&<label>회원 선택
  <select value={who} onChange={e=>change(e.target.value,day)}>
  {!sample&&<option value={profile.id}>내 계정</option>}
@@ -230,7 +252,6 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <button aria-label="이전 주" disabled={week<'2020-01-08'} onClick={()=>change(who,shift(week,-7))}>‹</button>
  <label className="nrDate">{week.slice(0,4)} · {short(week)} – {short(shift(week,6))}<input aria-label="조회할 날짜" type="date" value={day} min="2020-01-01" max={maxDay} onChange={e=>{if(e.target.value&&e.target.validity.valid)change(who,e.target.value)}}/></label>
  <button aria-label="다음 주" disabled={shift(week,7)>maxDay} onClick={()=>change(who,shift(week,7))}>›</button></div>}
-{training&&<Join27 key={version} data={data} request={request}/>}
  {coach&&active&&inSeason&&<section><h3>인천 시즌 · {tier(active).l<0?'적응':names[tier(active).l]} · 주 {active.freq}회</h3>
  <p>{active.rpe_only?'RPE 기반':'기록 기반 페이스'} · 최근 주 평균 {active.mins}분 · 최장 {active.longest}분</p>
  {tier(active).rank===4&&!mine&&<button onClick={()=>request({action:'season27_c',approve:!active.c_ok})}>{active.c_ok?'B로 변경':'C 확장 승인'}</button>}
@@ -241,7 +262,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  {current[0]?.assignmentReason&&<p className="logHint">{current[0].assignmentReason}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
-{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} setIntensity={(d,v)=>setIntensity(cur=>({...cur,[d]:v}))} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&today>=firstDay?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
+{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&today>=firstDay?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
  {mine&&workout&&today<firstDay&&<p className="logHint">1월 4일 시즌 시작 후 완료할 수 있어요.</p>}
  {mine&&((workout&&today>=firstDay)||(day<=today&&!current.length&&(assigned||plans.some(x=>x.date===day))))&&(
  !consent?<button ref={activity} className="nrPrimary" onClick={()=>{go('설정');window.scrollTo(0,0)}}>활동 기록 동의하기</button>:
@@ -301,7 +322,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  {cur.runs>0&&<Activities key={who+unit+start+version} rows={cur.rows} {...{mine,coach,open,request}}/>}
  </>}
 </>}
- {(tab==='설정'||mode==='settings')&&<section key={version}><h3>기록과 공개 범위</h3>
+ {(tab==='설정'||mode==='settings')&&<details name="run-options" key={'privacy'+version} open={tab==='설정'}><summary>기록 동의 · 코치 공유<small>{!consent?'동의 필요':data.share?'공유 중':'비공개'}</small></summary>
  <p>시즌 훈련은 운동 완료 후 RPE를 선택하면 통계에 반영됩니다. 워치 실측값이 없으면 프로그램 예상 거리와 시간이 포함됩니다.</p>
  <form onSubmit={submit(f=>({action:'settings',consent:f.has('consent'),share:f.has('share'),alias:''}))}>
  <p>개인 통계와 과제 달성률 계산을 위해 날짜, 장소 구분, 거리, 시간, 선택 입력한 운동 강도 및 연결한 트레이너 세션을 보관합니다. 거부해도 다른 NTAC 기능을 사용할 수 있습니다.</p>
@@ -309,7 +330,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <label><input type="checkbox" name="share" defaultChecked={!!data.share}/> [선택] 담당 코치에게 기록과 달성률을 공유하고 피드백을 받습니다. 담당자 미배정 시 운영 관리자가 열람합니다.</label>
  <p>공유는 체크 해제 후 저장하면 중단됩니다. 기록은 동의 철회 또는 탈퇴 시 삭제합니다. <a href={import.meta.env.BASE_URL+'privacy.html'} target="_blank" rel="noreferrer">개인정보처리방침</a></p>
  <button className="nrPrimary">설정 저장</button></form>
- {consent&&<button onClick={()=>{if(window.confirm('전체 러닝 기록·과제·피드백을 삭제하고 동의를 철회할까요? 기존 러닝 트레이너 원본은 유지됩니다.'))request({action:'withdraw'})}}>러닝 동의 철회 및 기록 삭제</button>}</section>}
+ {consent&&<button onClick={()=>{if(window.confirm('전체 러닝 기록·과제·피드백을 삭제하고 동의를 철회할까요? 기존 러닝 트레이너 원본은 유지됩니다.'))request({action:'withdraw'})}}>러닝 동의 철회 및 기록 삭제</button>}</details>}
  {busy&&<p role="status">처리 중…</p>}
  </fieldset></div>
 }

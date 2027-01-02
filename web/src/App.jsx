@@ -3,9 +3,6 @@ import RunningHub from './RunningHub.jsx'
 import './App.css'
 
 import RunTrainerPage from './runTrainer/RunTrainerPage.jsx'
-import RunningPaceSection from './RunningPaceSection.jsx'
-import ProfileEditSection from './ProfileEditSection.jsx'
-import PasswordChangeSection from './PasswordChangeSection.jsx'
 function createCurrentMember(profile) {
   const name =
     profile?.full_name?.trim() ||
@@ -30,17 +27,8 @@ function createCurrentMember(profile) {
   }
 }
 
-function MyPage({ member, profile }) {
-  const [section, setSection] = useState('sharing')
-  return <section className="sub-page simple-my">
-    <div className="page-heading"><h2>마이</h2><span>{member.name}님</span></div>
-    <nav className="sub-tabs" aria-label="마이 메뉴">{[['sharing','러닝 설정'],['settings','계정 설정']].map(([id,label])=><button key={id} className={section===id?'selected':''} onClick={()=>setSection(id)}>{label}</button>)}</nav>
-    {section==='sharing'&&<RunningHub profile={profile} mode="settings"/>}
-    {section==='settings'&&<div className="my-card-stack"><RunningPaceSection memberId={member.id}/><ProfileEditSection/><PasswordChangeSection/></div>}
-  </section>
-}
-
 function App({profile}) {
+  const [intensity,setIntensity]=useState({})
   const [activeTab,setActiveTab]=useState(()=>new URLSearchParams(location.search).has('garmin')?'my':'home')
   const [session,select]=useState(null)
   const member=createCurrentMember(profile)
@@ -50,10 +38,9 @@ function App({profile}) {
     calendarEventId={session.eventId} workoutDate={session.date} onClose={()=>select(null)}/>
   return <div className="app ntac-run-app">
     <header className="header"><div><p className="brand-caption">NOLTO TRAINING</p><h1>NTAC</h1></div>
-      <button className="profile-button" aria-label="내 프로필" onClick={()=>navigate('my')}>{member.initials}</button></header>
+      <button className="profile-button" aria-label="마이" onClick={()=>navigate('my')}>{member.initials}</button></header>
     <main className="member-view" key={activeTab}>
-      {activeTab==='my'?<MyPage member={member} profile={profile}/>:
-       <RunningHub profile={profile} mode={activeTab} initialDay={initialDay} navigate={navigate} start={x=>{setDay(x.date);select(x);window.scrollTo(0,0)}}/>}
+      <RunningHub profile={profile} intensity={intensity} setIntensity={setIntensity} mode={activeTab==='my'?'settings':activeTab} initialDay={initialDay} navigate={navigate} start={x=>{setDay(x.date);select(x);window.scrollTo(0,0)}}/>
     </main>
     <nav className="bottom-nav" aria-label="회원 메뉴">
       {[

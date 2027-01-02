@@ -23,7 +23,7 @@ function surveyHistory(data){
  if(days<8||blocks.size<3||mins<1||mins>2000||longest>1000||longest*days+2<4*mins)return null
  return {days,mins,longest}
 }
-export function Join27({data,request}){
+export function Join27({data,request,compact=false}){
  const p=withProfileTT(data.season27?.at(-1),data.tt27)
  const history=surveyHistory(data)
  const [auto,setAuto]=useState(!!history&&!data.manualSurvey)
@@ -74,8 +74,8 @@ export function Join27({data,request}){
     request({...input,action:'season27',day:data.today<start27?start27:data.today,consent:true})
   }
  }
- return <details className="season27 survey27" open={!p&&(!data.applying||data.firstVisit)}>
- <summary>{p?'인천 시즌 · 주 '+p.freq+'회 · '+(prev.l<0?'적응':names[prev.l])+(p.rpe_only?' · RPE':p.tt?' · TT '+savedLabel(saved)+'/km':'')+'　변경':data.applying?'인천 HYROX · 러닝 설정 및 신청':'나의 러닝 설정'}</summary>
+ return <details name={compact?"run-options":undefined} className="season27 survey27" open={!compact&&!p&&(!data.applying||data.firstVisit)}>
+ <summary>{compact?<><span>러닝 레벨 · 주간 횟수</span><small>{p?(prev.l<0?'적응':names[prev.l])+' · 주 '+p.freq+'회':'설정하기'}</small></>:p?'인천 시즌 · 주 '+p.freq+'회 · '+(prev.l<0?'적응':names[prev.l])+(p.rpe_only?' · RPE':p.tt?' · TT '+savedLabel(saved)+'/km':'')+'　변경':data.applying?'인천 HYROX · 러닝 설정 및 신청':'나의 러닝 설정'}</summary>
  {prev?.rank===4&&!p.c_ok&&<p>C 확장은 코치 승인 전까지 B로 진행합니다. 승인 요청 시 러닝 설정에서 코치 공유를 켜 주세요.</p>}
  <form onSubmit={send}>
  <div className="surveyTop"><small>{step==='review'?'추천 결과':step==='freq'?'주간 목표':fast?'30분 TT':'러닝 경험'}</small>
