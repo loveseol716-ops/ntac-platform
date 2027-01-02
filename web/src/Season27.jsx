@@ -44,7 +44,7 @@ export function Join27({data,request,compact=false}){
   }
  },[step])
  if(!data.seasonEligible||data.today>end27)return null
- if(data.today<start27&&!data.setup27)return <p>{data.weeks27?.[0]?.active?'1주차 미리보기 · B 레벨 주 4회 · 1월 4일 신청 시작':'1월 4일 인천 시즌 시작'}</p>
+ if(data.today<start27&&!data.setup27&&!data.applying)return <p>1월 4일 인천 시즌 시작</p>
  const useLogs=auto&&!!history
  const rpe=!fast&&a.continuous<30
  const route=fast?['freq','pace','review']:['freq',...(useLogs?[]:['days']),'continuous',...(useLogs||a.days===0?[]:['time']),'review']
@@ -133,7 +133,7 @@ export function SeasonApply({firstVisit=false}){
  }
  useEffect(()=>{run()},[])
  if(!data)return msg?<p>{msg}</p>:null
- if(!data.pending&&(!data.seasonEligible||data.today<start27||data.today>end27))return null
+ if(!data.pending&&(!data.seasonEligible||data.today<'2027-01-02'||data.today>end27))return null
  return <div className="nr"><fieldset disabled={busy}>
  {msg&&<p role="alert">{msg}</p>}
  {data.pending?<section>인천 HYROX · 참여 승인 대기 중
@@ -167,7 +167,7 @@ export function SeasonDesk({onWeeks}){
  const items=rule?sessions27(i,{freq:n,preview:l,mins:300,longest:105,days:16,c_ok:true,experienced:true}, {...rule,active:true},null):[]
  return <details ref={panel} className="season27 desk27">
  <summary>인천 HYROX · 신청 및 주차 승인{all.some(w=>w.active)&&<small className="release27">공개 {all.filter(w=>w.active).length}주{queue.length?' · 신청 '+queue.length+'명':''}</small>}</summary>
- <p>2027.01.04 – 05.16 · 참여 회원에게는 수동 편성보다 이 시즌 일정이 우선합니다. 1월 4일부터 신청 가능합니다.</p>
+ <p>2027.01.04 – 05.16 · 참여 회원에게는 수동 편성보다 이 시즌 일정이 우선합니다. 1월 2일부터 신청과 승인이 가능합니다. 첫 훈련 주차는 1월 4일부터입니다.</p>
  {msg&&<p role="status">{msg}</p>}
  {!rule?<button disabled={busy} onClick={()=>load()}>다시 불러오기</button>:
  <fieldset disabled={busy}>
