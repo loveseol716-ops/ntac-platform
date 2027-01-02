@@ -143,38 +143,71 @@ export function SeasonApply({firstVisit=false}){
  </fieldset></div>
 }
 export function SeasonDesk({onWeeks}){
- const panel=useRef(null)
+ const [tab,selectTab]=useState('people')
  const [queue,requests]=useState([])
  const [all,set]=useState([]),[i,week]=useState(0),[l,level]=useState(3),[n,freq]=useState(4)
- const [msg,say]=useState(''),[busy,wait]=useState(false),[draft,edit]=useState(null)
+ const [msg,say]=useState(''),[busy,wait]=useState(true),[draft,edit]=useState(null)
+ const tabs=useRef(null)
+ const serial=useRef(0)
  async function load(payload={action:'desk'}){
+   const id=++serial.current
    wait(true);say('')
    try{
      const {data,error}=await supabase.rpc('season27_gate',{payload})
+     if(id!==serial.current)return
      if(error||!data.weeks27?.length)throw error
      const released=data.weeks27.filter(w=>w.active)
-     const focus=payload.action==='publish'?payload.monday:payload.action==='desk'&&data.today<start27?released[0]?.monday:null
-     onWeeks?.(data.weeks27,focus)
-     if(payload.action==='publish'&&panel.current)panel.current.open=false
-     set(data.weeks27);requests(data.queue||[]);edit(null)
-     if(payload.action!=='desk')say(payload.action==='publish'?'승인 완료 · 회원 캘린더에 공개했습니다.':'저장했습니다.')
-     else week(data.weeks27.findIndex(r=>r.prepared&&!r.active)>=0?data.weeks27.findIndex(r=>r.prepared&&!r.active):Math.min(18,Math.max(0,index27(data.today))))
-   }catch{say('시즌을 불러오거나 저장하지 못했습니다. 다시 시도해 주세요.')}
-   finally{wait(false)}
+     const initial=payload.action==='desk'&&!all.length
+     const focus=payload.action==='publish'?payload.monday:initial&&data.today<start27?released[0]?.monday:null
+     if(initial||payload.action==='publish'||payload.action==='draft')onWeeks?.(data.weeks27,focus)
+     set(data.weeks27);requests(data.queue||[])
+     if(payload.action==='publish'||payload.action==='draft')edit(null)
+     if(initial){
+       const pending=data.weeks27.findIndex(r=>r.prepared&&!r.active)
+       week(pending>=0?pending:Math.min(18,Math.max(0,index27(data.today))))
+     }
+     const messages={approve:payload.name+' 님의 참여를 승인했습니다.',reject:payload.name+' 님의 신청을 반려했습니다.',draft:'프로그램 초안을 저장했습니다.',publish:payload.monday+' 주차를 회원 캘린더에 공개했습니다.'}
+     say(messages[payload.action]||'')
+   }catch(e){if(id===serial.current)say(e?.code==='P0001'?e.message:'처리하지 못했습니다. 다시 시도해 주세요.')}
+   finally{if(id===serial.current)wait(false)}
  }
- useEffect(()=>{load()},[])
+ useEffect(()=>{load();return ()=>{serial.current++}},[])
  const rule=draft||all[i]
- const items=rule?sessions27(i,{freq:n,preview:l,mins:300,longest:105,days:16,c_ok:true,experienced:true}, {...rule,active:true},null):[]
- return <details ref={panel} className="season27 desk27">
- <summary>인천 HYROX · 신청 및 주차 승인{all.some(w=>w.active)&&<small className="release27">공개 {all.filter(w=>w.active).length}주{queue.length?' · 신청 '+queue.length+'명':''}</small>}</summary>
- <p>2027.01.04 – 05.16 · 참여 회원에게는 수동 편성보다 이 시즌 일정이 우선합니다. 1월 2일부터 신청과 승인이 가능합니다. 첫 훈련 주차는 1월 4일부터입니다.</p>
+ const items=tab==='weeks'&&rule?.prepared?sessions27(i,{freq:n,preview:l,mins:300,longest:105,days:16,c_ok:true,experienced:true}, {...rule,active:true},null):[]
+ const pendingWeeks=all.filter(r=>r.prepared&&!r.active).length
+ function choose(next){
+   if(tab===next||busy)return
+   selectTab(next);say('')
+ }
+ return <section className="season27 desk27" aria-label="인천 HYROX 승인 관리" aria-busy={busy}>
+ <div className="deskHead27"><strong>인천 HYROX</strong>
+ <button type="button" disabled={busy} onClick={()=>load()}>{busy?'처리 중…':'새로고침'}</button></div>
+ {all.length>0&&<div ref={tabs} className="deskTabs27" role="tablist" aria-label="승인 구분" onKeyDown={e=>{
+   if(busy||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+   e.preventDefault()
+   const next=e.key==='Home'?'people':e.key==='End'?'weeks':tab==='people'?'weeks':'people'
+   choose(next);tabs.current.querySelector('#desk-tab-'+next)?.focus()
+ }}>
+ {['people','weeks'].map(key=><button key={key} type="button" role="tab" id={'desk-tab-'+key} aria-controls={'desk-panel-'+key} aria-selected={tab===key} tabIndex={tab===key?0:-1} aria-disabled={busy} onClick={()=>choose(key)}>
+ {key==='people'?'참여 승인':'프로그램 승인'}
+ <small>{key==='people'?'대기 '+queue.length+'명':'대기 '+pendingWeeks+'주'}</small>
+ </button>)}
+ </div>}
  {msg&&<p role="status">{msg}</p>}
- {!rule?<button disabled={busy} onClick={()=>load()}>다시 불러오기</button>:
- <fieldset disabled={busy}>
- <h3>참여 신청 · {queue.length}명</h3>
- {queue.map(x=><div key={x.uid} className="deskLine"><b>{x.name} · 주 {x.freq}회</b>
- <button onClick={()=>load({...x,action:'approve'})}>참여 승인</button>
- <button onClick={()=>window.confirm('이 신청을 반려할까요?')&&load({...x,action:'reject'})}>반려</button></div>)}
+ {all.length>0&&<>
+ <div role="tabpanel" id="desk-panel-people" aria-labelledby="desk-tab-people" hidden={tab!=='people'}>
+ {tab==='people'&&<fieldset disabled={busy}>
+ {queue.length?<p>승인하면 해당 회원의 개인 훈련이 열립니다.</p>:<p>승인을 기다리는 회원이 없습니다.</p>}
+ {queue.map(x=><div key={x.uid} className="applicant27">
+ <b>{x.name} · 주 {x.freq}회</b>
+ <button type="button" className="pt-primary" onClick={()=>load({...x,action:'approve'})}>참여 승인</button>
+ <button type="button" onClick={()=>window.confirm(x.name+' 님의 신청을 반려할까요?')&&load({...x,action:'reject'})}>반려</button>
+ </div>)}
+ </fieldset>}
+ </div>
+ <div role="tabpanel" id="desk-panel-weeks" aria-labelledby="desk-tab-weeks" hidden={tab!=='weeks'}>
+ {tab==='weeks'&&rule&&<fieldset disabled={busy}>
+ <p>공개 {all.filter(w=>w.active).length}주 / 전체 {all.length}주 · 승인하면 참여 회원 모두에게 해당 주차가 공개됩니다.</p>
  <div className="deskLine">
  <label>시즌 주차<select value={i} onChange={e=>{if(!draft||window.confirm('저장하지 않은 변경을 닫을까요?')){week(+e.target.value);edit(null);say('')}}}>{all.map((r,j)=><option value={j} key={j}>{r.monday.slice(5)} · {title27(j)}{r.active?' · 공개':r.prepared?' · 승인 대기':' · 편성 예정'}</option>)}</select></label>
  <label>미리보기 레벨<select value={l} onChange={e=>level(+e.target.value)}>{names.map((s,j)=><option key={j} value={j}>{s}</option>)}</select></label>
@@ -188,9 +221,11 @@ export function SeasonDesk({onWeeks}){
  <label>목표 강도<select disabled={rule.active} value={rule.effort} onChange={e=>edit({...rule,effort:+e.target.value})}>{[0,-1,-2].map(v=><option key={v} value={v}>{v?'RPE '+v:'기본'}</option>)}</select></label>
  </div>
  <label>공통 안내<input disabled={rule.active} value={rule.cue} maxLength={180} onChange={e=>edit({...rule,cue:e.target.value})}/></label>
- {!rule.active&&<div className="deskLine"><button disabled={!draft} onClick={()=>load({...rule,action:'draft'})}>초안 저장</button>
- <button className="pt-primary" onClick={()=>window.confirm(rule.monday+' 주차를 모든 레벨에 일괄 공개할까요?')&&load({...rule,action:'publish'})}>승인하고 한 주 공개</button></div>}
+ {!rule.active&&<div className="deskLine"><button type="button" disabled={!draft} onClick={()=>load({...rule,action:'draft'})}>초안 저장</button>
+ <button type="button" className="pt-primary" onClick={()=>window.confirm(rule.monday+' 주차를 모든 레벨에 일괄 공개할까요?')&&load({...rule,action:'publish'})}>프로그램 승인 및 공개</button></div>}
  </>}
  </fieldset>}
- </details>
+ </div>
+ </>}
+ </section>
 }
