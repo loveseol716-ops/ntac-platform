@@ -1,5 +1,5 @@
 import { FirstClassSetup } from "./groups/Season01.jsx";
-import {SeasonApply} from './Season27.jsx'
+import NtacLobby from './NtacLobby.jsx'
 import { lazy, Suspense, useEffect, useState } from "react";
 import ProfileDialog from "./ProfileDialog.jsx";
 import NTACLogo from "./NTACLogo.jsx";
@@ -8,7 +8,7 @@ import RequiredMemberName from "./RequiredMemberName.jsx";
 import { needsMemberName, normalizeMemberName } from "./management/memberIdentity.js";
 import PTMember from "./pt/PTMember.jsx";
 import { supabase } from "./lib/supabase.js";
-import { loadWeeklyProgramsFromSupabase } from "./data/weeklyPrograms.js";
+
 import "./management/Management.css";
 const GroupMember = lazy(() => import("./groups/GroupMember.jsx"));
 const ReviewerMember = lazy(() => import("./ReviewerMember.jsx"));
@@ -23,6 +23,7 @@ function availableViews(profile, ptMember, groupContext, reviewerEnrollment) {
   if (ptMember?.active) views.push("pt");
   if (groupContext?.member?.active || groupContext?.has_history)
     views.push("group");
+  if (!views.includes('ntac') && (ptMember?.active || groupContext?.member?.active)) views.push('ntac');
   return views;
 }
 export default function EntryGate() {
@@ -102,8 +103,7 @@ export default function EntryGate() {
         .eq("active", true)
         .maybeSingle();
       if (re) throw re;
-      if (p.ntac_enabled === true)
-        await loadWeeklyProgramsFromSupabase();
+
       if (live) {
         setProfile(p);
         setPTMember(m);
@@ -227,7 +227,7 @@ export default function EntryGate() {
         management: ["owner", "admin"].includes(profile.role)
           ? "관리"
           : "담당 회원",
-        ntac: "나의 NTAC",
+        ntac: profile.ntac_enabled ? "나의 NTAC" : "NTAC 챌린지",
         reviewer: "활동 현황판",
         pt: "나의 PT",
         group: "그룹수업",
@@ -283,7 +283,6 @@ export default function EntryGate() {
             ))}
           </nav>
         )}
-        {profile.role!=='owner' && mode!=='management' && (ptMember?.active||groupContext?.member?.active||profile.ntac_enabled)&&<SeasonApply firstVisit={mode==='ntac'} key={profile.id}/>}
         {groupError && (
           <p role="alert" className="error-banner">
             {groupError}{" "}
@@ -310,7 +309,7 @@ export default function EntryGate() {
                 onServicesChanged={() => setRefresh((v) => v + 1)}
               />
             )}
-            {mode === "ntac" && views.includes("ntac") && <App key={profile.id} profile={profile} />}
+            {mode === "ntac" && views.includes("ntac") && <NtacLobby key={profile.id}><App profile={profile} /></NtacLobby>}
             {mode === "reviewer" && <ReviewerMember profile={profile} enrollment={reviewerEnrollment} />}
             {mode === "pt" && <PTMember profile={profile} embedded />}
             {mode === "group" && <GroupMember profile={profile} />}
