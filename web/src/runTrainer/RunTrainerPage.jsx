@@ -1,3 +1,4 @@
+import RunSource from '../RunSource27.jsx'
 import {
   useCallback,
   useEffect,
@@ -181,6 +182,7 @@ function RunTrainerPage({
   onComplete,
   demo=false,
 }) {
+  const sourceRef = useRef(null)
   const program = useMemo(
     () =>
       getRunTrainerProgram(
@@ -721,9 +723,11 @@ function RunTrainerPage({
     }
 
     if(session?.finish27){
+      const src=sourceRef.current?.read()
+      if(!src)return
       setSaving(true)
       try{
-        await session.finish27(Number(selectedRpe),startedAt,basePaceSeconds)
+        await session.finish27(Number(selectedRpe),startedAt,basePaceSeconds,src)
         setScreen('finish')
       }catch(e){setSaveError(e.message||'저장에 실패했습니다. 다시 시도해 주세요.')}
       finally{setSaving(false)}
@@ -964,8 +968,8 @@ function RunTrainerPage({
 
   if (screen === 'rpe') {
     return (
-      <div className="run-trainer briefing">
-        <main className="trainer-screen">
+      <div className="run-trainer briefing" style={{alignItems:'flex-start'}}>
+        <main className="trainer-screen" style={{minWidth:0,paddingBlock:20}}>
           <p className="trainer-brand">
             NOLTO RUN TRAINER
           </p>
@@ -984,6 +988,7 @@ function RunTrainerPage({
             {sessionTargetRpe}
           </div>
 
+          {session?.finish27&&<RunSource ref={sourceRef} day={session.actualDate27||session.date} sample={session.sample27}/>}
           <div className="trainer-rpe-buttons">
             {[
               1,
