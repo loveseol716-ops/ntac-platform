@@ -72,19 +72,20 @@ AS $function$
   ) base
 $function$
 ;
-create or replace function public.nolto_save_tt(records jsonb)
+create or replace function public.nolto_save_tt(records jsonb, measured date default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); r record; today date:=(now() at time zone 'Asia/Seoul')::date;
 begin
- if u is null or not exists(select from public.group_members where user_id=u and active) then raise exception '그룹수업 멤버만 입력할 수 있어요.';end if;
+ if u is null or (not exists(select from public.group_members where user_id=u and active) and not (jsonb_array_length(records)=1 and records#>>'{0,machine}'='트레드밀' and exists(select from public.profiles where id=u and ntac_enabled))) then raise exception '그룹수업 멤버만 입력할 수 있어요.';end if;
  if jsonb_typeof(records) is distinct from 'array' or jsonb_array_length(records) not between 1 and 4 then raise exception '변경할 기록을 입력하세요.';end if;
  perform 1 from public.profiles where id=u for update;
  for r in select * from jsonb_to_recordset(records) as x(machine text,seconds numeric) loop
  if r.seconds is null or r.seconds not between 30 and 1200 or r.machine is null or r.machine not in ('RowErg','SkiErg','BikeErg','트레드밀') then raise exception '종목과 기록을 확인하세요.';end if;
  if r.machine='트레드밀' then
+  if measured>today then raise exception '측정일을 확인해 주세요.';end if;
   if r.seconds<>round(r.seconds) or r.seconds not between 139 and 900 then raise exception '러닝 페이스는 2:19~15:00/km로 입력하세요.';end if;
-  insert into public.running_profiles(user_id,average_pace_seconds,test_type,tested_at) values(u,r.seconds,'30_min_tt',today)
-  on conflict(user_id) do update set average_pace_seconds=excluded.average_pace_seconds,tested_at=today;
+  insert into public.running_profiles(user_id,average_pace_seconds,test_type,tested_at) values(u,r.seconds,'30_min_tt',coalesce(measured,today))
+  on conflict(user_id) do update set average_pace_seconds=excluded.average_pace_seconds,tested_at=excluded.tested_at;
   update private.incheon27 set tt=round(1800000.0/r.seconds)::int,rpe_only=false
   where uid=u and effective=(select max(effective) from private.incheon27 where uid=u);
   update private.season27_pending set tt=round(1800000.0/r.seconds)::int,rpe_only=false where uid=u;
@@ -94,5 +95,5 @@ begin
  end loop;
  return public.nolto_my_benchmarks();
 end $$;
-revoke all on function public.nolto_save_tt(jsonb) from public,anon;
-grant execute on function public.nolto_save_tt(jsonb) to authenticated;
+revoke all on function public.nolto_save_tt(jsonb,date) from public,anon;
+grant execute on function public.nolto_save_tt(jsonb,date) to authenticated;

@@ -70,15 +70,7 @@ function RunningPaceSection({
           data,
           error,
         } = await supabase
-          .from('running_profiles')
-          .select(
-            `
-              average_pace_seconds,
-              tested_at
-            `,
-          )
-          .eq('user_id', memberId)
-          .maybeSingle()
+          .rpc('nolto_my_benchmarks')
 
         if (!isMounted) {
           return
@@ -99,10 +91,10 @@ function RunningPaceSection({
           return
         }
 
-        if (data) {
+        if (data?.running) {
           const paceSeconds =
             Number(
-              data.average_pace_seconds,
+              data.running,
             )
 
           setMinutes(
@@ -216,6 +208,7 @@ function RunningPaceSection({
       return
     }
 
+    window.dispatchEvent(new Event('ntac-benchmarks-saved'))
     setSuccessMessage(
       '30분 TT 평균 페이스가 저장되었습니다.',
     )
