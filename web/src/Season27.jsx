@@ -66,7 +66,7 @@ export function Join27({data,request,compact=false}){
  const prev=p&&tier(p)
  const {rank,l}=tier(input)
  const i=Math.max(0,index27(data.today))
- const list=step==='review'?sessions27(i,input,{...data.weeks27?.[i],results:data.results27},data.race27,data.entries):[]
+ const list=step==='review'&&!data.applying?sessions27(i,input,{...data.weeks27?.[i],results:data.results27},data.race27,data.entries):[]
  const send=e=>{
   e.preventDefault()
   if(step==='pace'&&input.tt){move('review');return}
@@ -81,7 +81,7 @@ export function Join27({data,request,compact=false}){
  <div className="surveyTop"><small>{step==='review'?'추천 결과':step==='freq'?'주간 목표':fast?'30분 TT':'러닝 경험'}</small>
  {pos>0&&<button type="button" onClick={()=>{if(step==='pace'){shortcut(false);setLevel('')}move(route[pos-1])}}>이전</button>}</div>
  <progress aria-label="설문 진행률" max={route.length-1} value={Math.min(pos+1,route.length-1)}/>
- <h3 ref={head} tabIndex={-1} aria-live="polite">{questions[step][0]}</h3>
+ <h3 ref={head} tabIndex={-1} aria-live="polite">{data.applying&&step==='review'?'신청 내용 확인':questions[step][0]}</h3>
  {step==='freq'&&<>
  <button type="button" className="nrPrimary" onClick={()=>{shortcut(true);setLevel('');answer({freq:a.freq||2});move('pace')}}>30분 TT 평균 페이스로 설문 건너뛰기</button>
  <p>TT를 모르면 아래에서 주간 횟수를 선택하세요. 러닝 경험에 맞는 레벨을 추천해 드려요.</p>
@@ -90,7 +90,7 @@ export function Join27({data,request,compact=false}){
  <label>주간 횟수<select value={a.freq} onChange={e=>answer({freq:+e.target.value})}>{[2,3,4].map(n=><option key={n} value={n}>주 {n}회</option>)}</select></label>
  <label>평균 페이스 (분:초/km)<input value={pace} onChange={e=>{setPace(e.target.value.trim());setLevel('')}} placeholder="5:30" required/></label>
  <p>예시 5:30은 1km당 5분 30초예요. 2:19~15:00 사이로 입력해 주세요.</p>
- <button key="paceNext" disabled={!input.tt} className="nrPrimary">추천 훈련 보기</button></>}
+ <button key="paceNext" disabled={!input.tt} className="nrPrimary">추천 레벨 확인</button></>}
  {step==='freq'&&useLogs&&<p>최근 4주에 {history.days}일 달렸어요. 기록이 있는 질문은 건너뜁니다.</p>}
  {step==='continuous'&&<p>30분 미만이면 걷기와 조깅부터 시작해요.</p>}
  {step==='time'&&<p>최근 한 달을 떠올려 주세요. 걷거나 쉬는 시간은 빼고 골라 주세요.</p>}
@@ -105,11 +105,12 @@ export function Join27({data,request,compact=false}){
  {names.slice(0,4).map((name,j)=><option key={j} value={j}>{name}</option>)}
  </select></label>}
  {!rpe&&<label><input type="checkbox" checked={experienced} onChange={e=>setExp(e.target.checked)}/> 최근 역치주나 변속주를 꾸준히 했어요</label>}
- <div className="surveyPlan"><small>{l<0?'걷기·조깅 적응':names[l]} · 주 {a.freq}회 · {title27(i)}</small>
+ {data.applying?<p>주 {a.freq}회 · {l<0?'걷기·조깅 적응':names[l]}<br/>승인되면 개인 훈련 일정과 목표 페이스가 열립니다.</p>:<><div className="surveyPlan"><small>{l<0?'걷기·조깅 적응':names[l]} · 주 {a.freq}회 · {title27(i)}</small>
  {list.length?list.map(x=><div key={x.date}><b>{x.date.slice(5).replace('-','.')} · {x.title}</b><span>{x.target}</span></div>):<p>이번 주 훈련은 승인 후 공개됩니다.</p>}</div>
  {list[0]?.assignmentReason&&<p>{list[0].assignmentReason}</p>}
+ </>}
  {rank===4&&<p>C 확장은 코치 승인 후 적용됩니다.</p>}
- <p>역치주·Fartlek 완료 후 체감 강도(RPE)를 남기면 다음 훈련에 반영해요. Zone 2는 통계용 기록으로 유지됩니다.</p>
+ {!data.applying&&<p>역치주·Fartlek 완료 후 체감 강도(RPE)를 남기면 다음 훈련에 반영해요. Zone 2는 통계용 기록으로 유지됩니다.</p>}
  {p?.c_ok&&<p>변경 후 C 확장은 다시 승인이 필요합니다.</p>}
  <p>러닝 동의 철회 시 개인 배정에 사용하는 러닝 이력은 삭제됩니다. 코치 공유는 기존 설정을 따릅니다.</p>
  {!data.consent&&<label><input name="accept" type="checkbox" required checked={consent} onChange={e=>accept(e.target.checked)}/> 개인 훈련 배정과 활동 통계를 위한 러닝 기록 및 관련 건강정보 처리에 동의합니다. <a href={import.meta.env.BASE_URL+'privacy.html'}>개인정보처리방침</a></label>}
