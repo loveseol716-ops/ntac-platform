@@ -1,9 +1,16 @@
 /* NTAC member navigation */
 :root .member-shell .app.ntac-run-app .bottom-nav.arcadeNav,
 :root[data-theme] .member-shell .app.ntac-run-app .bottom-nav.arcadeNav{
- display:grid;grid-template-columns:.65fr 1.46fr 1.1fr 1fr .65fr;gap:1px;padding-inline:5px
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding-inline:0;box-sizing:border-box
 }
-:root[data-theme] .member-shell .app.ntac-run-app .bottom-nav.arcadeNav button{min-width:0;padding-inline:0;font-size:clamp(10px,2.84vw,12px);letter-spacing:-.055em;line-height:1.35;word-break:keep-all}
+:root .member-shell .app.ntac-run-app .bottom-nav.arcadeNav>button{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:24px auto;align-content:center;
+ justify-items:center;align-items:center;gap:6px;width:100%;min-width:0;min-height:56px;
+ margin:0;padding:5px 0;box-sizing:border-box;font-size:clamp(10px,2.85vw,12px);
+ line-height:1.35;letter-spacing:-.045em;white-space:nowrap;text-align:center
+}
+:root .member-shell .app.ntac-run-app .bottom-nav.arcadeNav>button .member-nav-icon{display:block;width:24px;height:24px;margin:0}
+:root .member-shell .app.ntac-run-app .bottom-nav.arcadeNav>button span{font-size:inherit;line-height:inherit;letter-spacing:inherit;white-space:nowrap;margin:0}
 .member-shell .ntac-run-app .arc27{--mint:#78f5bf;--gold:#ffda75;--dim:#b1bbca;color:#eff5f7;max-width:740px;margin:0 auto 28px;text-align:left;font-size:14px;line-height:1.55;word-break:keep-all}
 .arc27 *{box-sizing:border-box}
 .member-shell .arc27 .panel27{background:#171d24;border:1px solid #323e49;border-radius:18px;margin:12px 0;padding:16px;overflow-wrap:anywhere}
