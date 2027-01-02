@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase.js";
 import { checked } from "./pt/api.js";
 import { today } from "./pt/model.js";
 import ProfileDialog from "./ProfileDialog.jsx";
+import SeasonMembers27, { loadMemberData } from "./SeasonMembers27.jsx";
 import MemberDirectory from "./management/MemberDirectory.jsx";
 import DeleteMemberDialog from "./management/DeleteMemberDialog.jsx";
 import {
@@ -48,13 +49,13 @@ function getPTStats(member, packages, sessions) {
     packs: packs.length,
   };
 }
-function Modal({ title, onClose, children }) {
+function Modal({ title, onClose, children, className = "" }) {
   const ref = useRef(null);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
   return (
-    <dialog className="manage member-dialog" ref={ref} onCancel={onClose}>
+    <dialog className={`manage member-dialog ${className}`} aria-label={title} ref={ref} onCancel={onClose}>
       <div className="section-heading">
         <h2>{title}</h2>
         <button onClick={onClose} aria-label="닫기">
@@ -81,6 +82,9 @@ export default function CoachAdminPage({
     [packages, setPackages] = useState([]),
     [sessions, setSessions] = useState([]);
   const [deleting, setDeleting] = useState(null);
+  const [seasonRoster, setSeasonRoster] = useState(null),
+    [seasonError, setSeasonError] = useState(""),
+    [trainingMember, setTrainingMember] = useState(null);
   const [query, setQuery] = useState(""),
     [coachFilter, setCoachFilter] = useState("all"),
     [registering, setRegistering] = useState(false),
@@ -169,6 +173,22 @@ export default function CoachAdminPage({
       window.removeEventListener("focus", refresh);
     };
   }, []);
+  const ownerMemberView = profile?.role === "owner" && tab === "ntac" && ntacTab === "members";
+  useEffect(() => {
+    if (!ownerMemberView) {
+      setSeasonRoster(null);
+      setTrainingMember(null);
+      setSeasonError("");
+      return;
+    }
+    let live = true;
+    setSeasonError("");
+    loadMemberData()
+      .then(data => { if (live) setSeasonRoster(data); })
+      .catch(() => { if (live) setSeasonError("시즌 참여 현황을 불러오지 못했습니다. 새로고침해 주세요."); });
+    return () => { live = false; };
+  }, [ownerMemberView, profile?.id, version]);
+  const seasonPeople = useMemo(() => new Map((seasonRoster?.roster || []).map(p => [p.uid, p])), [seasonRoster]);
   const coaches = profiles.filter(isStaff);
   const rows = useMemo(
     () =>
@@ -190,7 +210,7 @@ export default function CoachAdminPage({
   );
   const filtered = rows.filter(({ p, m }) => {
     if (tab === "pt" && !m?.active) return false;
-    if (tab === "ntac" && !p.ntac_enabled) return false;
+    if (tab === "ntac" && !p.ntac_enabled && !(ownerMemberView && seasonPeople.get(p.id)?.status === "pending")) return false;
     if (
       query &&
       !`${p.full_name} ${p.email} ${p.phone || ""}`
@@ -310,7 +330,7 @@ export default function CoachAdminPage({
               : tab === "pt"
                 ? "개인 수업 일정과 회원별 횟수권을 관리하세요."
                 : tab === "ntac"
-                  ? "러닝 훈련을 편성하고 회원별 목표와 러닝 통계를 확인하세요."
+                  ? "러닝 훈련을 편성하고 회원별 훈련 현황과 러닝 통계를 확인하세요."
                   : tab === "group"
                     ? "수업 참여와 추천 중량을 확인하고, 수업 후 기록을 남기세요."
                     : tab === "reviewers"
@@ -470,6 +490,7 @@ export default function CoachAdminPage({
               </label>
             )}
           </div>
+          {ownerMemberView && seasonError && <p className="error-banner" role="alert">{seasonError}</p>}
           <div className="roster-head">
             <span>회원</span>
             {tab==="pt"&&<span>담당 코치</span>}
@@ -492,6 +513,9 @@ export default function CoachAdminPage({
                       ? ` · ${{ owner: "대표", admin: "관리자", coach: "코치" }[p.role]}`
                       : ""}
                   </span>
+                  {ownerMemberView && seasonRoster && seasonPeople.has(p.id) && (
+                    <small className="muted">{seasonPeople.get(p.id).status === "pending" ? "인천 HYROX · 승인 대기" : `인천 HYROX · ${seasonPeople.get(p.id).latest?.applied || "설정 없음"} · 주 ${seasonPeople.get(p.id).latest?.freq || "–"}회`}</small>
+                  )}
                 </div>
                 {tab==="pt"&&<div data-label="담당 코치">{coaches.find(c=>c.id===m?.coach_id)?.full_name || "미배정"}</div>}
                 {tab === "pt" && (
@@ -526,6 +550,11 @@ export default function CoachAdminPage({
                       수업 관리
                     </button>
                   )}
+                  {ownerMemberView && (
+                    <button className="primary" disabled={!seasonRoster} onClick={() => setTrainingMember(p.id)}>
+                      개인 훈련 현황
+                    </button>
+                  )}
                   {admin && (
                     <>
                       <button onClick={() => setProfileEditing(p.id)}>
@@ -542,6 +571,11 @@ export default function CoachAdminPage({
             <p className="empty-inline">조건에 맞는 회원이 없습니다.</p>
           )}
         </section>
+      )}
+      {ownerMemberView && trainingMember && seasonRoster && (
+        <Modal title="개인 훈련 현황" className="season-member-dialog" onClose={() => setTrainingMember(null)}>
+          <SeasonMembers27 key={trainingMember} uid={trainingMember} snapshot={seasonRoster} />
+        </Modal>
       )}
       {tab === "ntac" && profile && (!admin || ntacTab==="running") && (
         <Suspense fallback={<p>불러오는 중...</p>}><RunningHub profile={profile} mode="coach"/></Suspense>
