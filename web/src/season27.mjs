@@ -54,26 +54,37 @@ const show=x=>Math.floor(x/60)+'′'+String(x%60).padStart(2,'0')+'″'
 const base=(l,n,i=0)=>{let s=plan(i,l,n);return [s.total/60,Math.max(...s.ids.map(k=>s.sessions[k]))/60]}
 export function level(n,v,m,c){let l=-1;for(let j=0;j<5;j++){let [a,b]=base(j,n);if(v>=a&&m>=b)l=j}return c<4*n&&l>0?l-1:l}
 const isQuality27=type=>type==='THRESHOLD'||type==='FARTLEK'
+const MIN_PACE_SAMPLES27=3
+const clamp27=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
+// One completed training day is one observation, even if the activity was imported twice.
+function uniqueTrainingDays27(rows){
+ const days=new Set(),sessions=new Set()
+ return [...rows].sort((a,b)=>b.day.localeCompare(a.day)).filter(row=>{
+   const session=row.session||row.day
+   if(days.has(row.day)||sessions.has(session))return false
+   days.add(row.day);sessions.add(session)
+   return true
+ })
+}
 // Only measured work intervals inform automatic pace corrections.
 export function estimate27(entries,type,date,effort){
  if(!isQuality27(type))return null
  const from=shift(date,-84)
- const rows=(entries||[]).filter(e=>e.source27!=='plan'&&e.session27===type&&e.day>=from&&e.day<date&&
+ const rows=uniqueTrainingDays27((entries||[]).filter(e=>e.source27!=='plan'&&e.session27===type&&e.day>=from&&e.day<date&&(!e.scheduled27||e.scheduled27<date)&&
    e.seconds>=300&&e.meters>0&&e.rpe>=1&&e.rpe<=10)
-   .map(e=>({day:e.day,rpe:e.rpe,pace:e.work_pace27}))
-   .filter(e=>e.pace>=120&&e.pace<=900)
-   .sort((a,b)=>a.day.localeCompare(b.day)).slice(-12)
+   .map(e=>({day:e.day,session:e.scheduled27||e.trainer,rpe:e.rpe,pace:e.work_pace27}))
+   .filter(e=>e.pace>=120&&e.pace<=900)).slice(0,12).reverse()
  const n=rows.length
- if(!n)return null
+ if(n<MIN_PACE_SAMPLES27)return null
  const clip=(v,r)=>Math.max(-r,Math.min(v,r))
  const values=rows.map(e=>e.pace*(1+.015*clip(e.rpe-effort,3)))
  const sorted=[...values].sort((a,b)=>a-b)
  const mid=(sorted[Math.floor(n/2)]+sorted[Math.floor((n-1)/2)])/2
  let avg=mid
- for(const v of values)avg+=.35*clip(v-avg,.08*mid)
+ for(const v of values)avg+=.15*clip(v-avg,.08*mid)
  const width=Math.max(10,avg*(n<4?.06:n<8?.04:.03),sorted[Math.floor(.75*n)]-sorted[Math.floor(.25*n)])
  if(width>avg*.2)return null
- return {n,avg,label:(n<4?'임시 ':n<8?'추천 ':'최근 기록 기반 ')+show(sec(avg-width))+'–'+show(sec(avg+width))+' /km'}
+ return {n,avg,values,label:(n<8?'추천 ':'최근 기록 기반 ')+show(sec(avg-width))+'–'+show(sec(avg+width))+' /km'}
 }
 
 export function ttMeters(value){
@@ -131,26 +142,53 @@ export function completion27(x,rpe){
  return {action:'complete27',day:x.date,kind:'unknown',source27:'plan',meters,seconds:x.duration,rpe,low27,high27,title:x.title,
    session27:['ZONE 2','THRESHOLD','FARTLEK'].includes(x.sessionType)?x.sessionType:null}
 }
-function response27(entries,type,date,trainer){
- if(!isQuality27(type))return 0
+function responseSamples27(entries,type,date,trainer=[]){
+ if(!isQuality27(type))return []
  const from=shift(date,-84)
  entries=entries||[]
  const linked=new Set(entries.map(e=>e.trainer).filter(Boolean))
- const prior=entries.filter(e=>e.session27===type&&e.rpe>0&&e.day>=from&&e.day<date)
+ const prior=entries.filter(e=>e.session27===type&&e.rpe>=1&&e.rpe<=10&&e.day>=from&&e.day<date&&(!e.scheduled27||e.scheduled27<date))
  const scores=prior.map(e=>{
    const saved=trainer.find(t=>t.id===e.trainer)
    const goal=e.low27??saved?.target_rpe_min??6
-   return {day:e.day,delta:e.rpe-Math.max(goal,Math.min(e.rpe,e.high27??saved?.target_rpe_max??goal))}
+   return {day:e.day,session:e.scheduled27||saved?.program_id?.slice(5)||e.trainer,delta:e.rpe-Math.max(goal,Math.min(e.rpe,e.high27??saved?.target_rpe_max??goal))}
  })
  for(const t of trainer){
-   if(linked.has(t.id)||!t.target_rpe_min||!t.actual_rpe)continue
-   const day=t.program_id.slice(5)
-   const kind=t.program_name.startsWith('Threshold')?'THRESHOLD':t.program_name==='Fartlek'?'FARTLEK':t.program_name.endsWith('Zone 2')?'ZONE 2':null
-   if(kind!==type||day<from||day>=date)continue
-   scores.push({day,delta:t.actual_rpe-Math.max(t.target_rpe_min,Math.min(t.actual_rpe,t.target_rpe_max??t.target_rpe_min))})
+   if(linked.has(t.id)||!t.program_id?.startsWith('ic27-')||!t.target_rpe_min||!(t.actual_rpe>=1&&t.actual_rpe<=10))continue
+   const scheduled=t.program_id.slice(5),time=Date.parse(t.completed_at)
+   const day=Number.isFinite(time)?new Date(time+9*3600000).toISOString().slice(0,10):scheduled
+   const name=t.program_name||''
+   const kind=name.startsWith('Threshold')?'THRESHOLD':name==='Fartlek'?'FARTLEK':null
+   if(kind!==type||day<from||day>=date||scheduled>=date)continue
+   scores.push({day,session:scheduled,delta:t.actual_rpe-Math.max(t.target_rpe_min,Math.min(t.actual_rpe,t.target_rpe_max??t.target_rpe_min))})
  }
- const last=scores.sort((a,b)=>b.day.localeCompare(a.day)).slice(0,4)
- return last.length?Math.max(-.02,Math.min(.03,.01*sum(last.map(t=>t.delta))/last.length)):0
+ return uniqueTrainingDays27(scores)
+}
+function response27(samples){
+ const last=samples.slice(0,4)
+ if(last.length<MIN_PACE_SAMPLES27)return 0
+ // Require a repeated directional signal rather than one unusually easy/hard day.
+ const positive=last.filter(t=>t.delta>0).length,negative=last.filter(t=>t.delta<0).length
+ if(Math.max(positive,negative)<=last.length/2)return 0
+ return clamp27(.01*sum(last.map(t=>t.delta))/last.length,-.02,.03)
+}
+function measuredCorrection27(tt,est,type){
+ if(!tt||!est)return 0
+ const neutral=type==='FARTLEK'?.96:1.04
+ const deviations=est.values.map(p=>p/tt-neutral)
+ const positives=deviations.filter(v=>v>.005).length,negatives=deviations.filter(v=>v<-.005).length
+ const raw=est.avg/tt-neutral
+ if((raw>0?positives:negatives)<=deviations.length/2)return 0
+ return clamp27(raw*Math.min(.6,est.n/10),-.04,.04)
+}
+// Zone 2 never learns from easy-run data or RPE-only estimates. Both quality types
+// need independent measured evidence and must agree before a modest TT-based shift.
+export function zone2Correction27(entries,tt,date){
+ if(!tt)return 0
+ const types=['THRESHOLD','FARTLEK']
+ const corrections=types.map(type=>measuredCorrection27(tt,estimate27(entries,type,date,6),type))
+ if(!corrections.every(x=>x>0)&&!corrections.every(x=>x<0))return 0
+ return clamp27(.5*sum(corrections)/2,-.02,.02)
 }
 // Select only from the approved week's four slots. The training history
 // window ends before Monday, including when a session was done off schedule.
@@ -181,10 +219,11 @@ function chooseWeek(i,p,l,ids,entries,results){
  }
  const logs=[...history.values()]
  const over=logs.filter(x=>x.day>=recent&&x.delta>0)
- const ease=over.length>=2||over.some(x=>x.delta>=2)
+ // A single tough day must not change the following week's prescribed pace.
+ const ease=uniqueTrainingDays27(logs).length>=MIN_PACE_SAMPLES27&&uniqueTrainingDays27(over).length>=2
  const base=l<2||p.rpe_only
  const freq=p.freq
- const quality=logs.sort((a,b)=>b.day.localeCompare(a.day))
+ const quality=uniqueTrainingDays27(logs)
  let target=ids.includes(2)?2:1
  let reason=''
  if(freq===2&&(base||ease)){
@@ -206,7 +245,7 @@ function chooseWeek(i,p,l,ids,entries,results){
  }
  if(l<0||p.rpe_only)reason='걷기와 조깅을 번갈아 하며 연속으로 달리는 시간을 늘려요.'
  const reduce=ease&&ids.some(j=>j===1||j===2)&&l>=0&&!p.rpe_only
- if(reduce)reason='지난주 역치주·변속주 RPE가 높아 이번 주 빠른 구간의 목표 강도를 낮췄어요.'
+ if(reduce)reason='최근 역치주·변속주 RPE가 반복해서 높았어요. 충분한 기록이 있는 유형의 강도를 낮춰요.'
  return {ids,reduce,reason}
 }
 export function sessions27(i,p,config={},race,entries=[]){
@@ -222,35 +261,38 @@ export function sessions27(i,p,config={},race,entries=[]){
  const build=(date,type,title,total,work=[],optional=false)=>{
    const easy=work.length===0
    const change=config.intensity?.[date]||0
-   const reduced=!easy&&selection?.reduce
+   const observations=isQuality27(type)?responseSamples27(entries,type,date,config.results||[]):[]
+   const reduced=!easy&&selection?.reduce&&observations.length>=MIN_PACE_SAMPLES27
    const canPush=!reduced&&!novice&&!easy&&!light(i)&&i<17&&!config.effort&&k>=2
    const offset=(reduced?Math.min(-1,(config.effort||0)-1):(config.effort||0))+Math.min(canPush?1:0,Math.max(-1,change))
    const steps=[]
+   const indirect=tt&&l>=0&&i!==18?zone2Correction27(entries,tt,date):0
+   const measured=isQuality27(type)&&!p.rpe_only&&l>=0&&i!==18?estimate27(entries,type,date,6):null
    const add=(section,phase,time,rpe,round='',rest=0)=>{
      const main=section==='Main'&&phase!=='Recovery'
      const effort=main?Math.max(2,Math.min(8,rpe+offset)):2
-     const key=main?type:'ZONE 2'
      const quality=main&&!easy
      const fast=quality&&type==='FARTLEK'
      const top=fast&&!novice&&k>=2?Math.min(9,effort+1):effort
-     const est=quality&&!p.rpe_only&&l>=0&&i!==18&&estimate27(entries,key,date,6)
-     const ref=tt&&l>=0&&i!==18?tt*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]:null
+     const est=quality?measured:null
+     const ref=tt&&l>=0&&i!==18?tt*(1+(quality?0:indirect))*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]:null
      let pace=est?Math.round(est.avg):ref?Math.round(ref):null
-     const feedback=quality?response27(entries,key,date,config.results||[]):0
-     // Never feed planned kilometres back as observations.
-     const provisional=quality&&!pace&&!p.rpe_only&&l>=0&&i!==18&&entries.some(e=>e.source27==='plan'&&e.session27===key&&e.day<date&&e.day>=shift(date,-84))
+     const feedback=quality?response27(observations):0
+     // Never feed planned kilometres back as measured observations. Without TT,
+     // establish a provisional RPE-based pace only after three distinct sessions.
+     const provisional=quality&&!pace&&!p.rpe_only&&l>=0&&i!==18&&observations.length>=MIN_PACE_SAMPLES27
      if(provisional)pace=baseline27(l,effort)
      if(quality&&pace){
        const factor=workFactor(type,time,rest)
        const neutral=fast?.96:1.04
        // Prior work averages anchor the baseline, never a mixed-session total.
        const base=tt||(est?est.avg/neutral:baseline27(l,8))
-       const correction=tt&&est?Math.max(-.04,Math.min(.04,(est.avg/tt-neutral)*Math.min(.6,est.n/10))):0
+       const correction=measuredCorrection27(tt,est,type)
        const cycle=novice?.12:k===1?.06:light(i)||i===17?.05:i<4?0:-.01
        const calculated=sec(base*(factor+cycle+correction+feedback))-offset*sec(base*.03)
        pace=Math.max(120,calculated,novice||k===1||light(i)||i===17?sec(base*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]):0)
      }
-     const source=provisional?'임시':est?(est.n<4?'임시':'추천'):ref?'TT 참고':''
+     const source=provisional?'임시':est?'추천':ref?(!quality&&indirect?'TT 간접 보정':quality&&(feedback||measuredCorrection27(tt,est,type))?'추천':'TT 참고'):''
      steps.push({section,phase,time,effort,top,round,pace,band:band27(pace,effort),source,target:'RPE '+effort+(top===effort?'':'–'+top),
        message:effort<=2?'Walk or jog easily':effort<=4?'Keep a conversational pace':'Stay smooth and controlled'})
    }
