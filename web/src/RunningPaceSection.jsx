@@ -258,17 +258,19 @@ function RunningPaceSection({
         <label style={styles.label}>
           테스트 날짜
 
-          <input
-            type="date"
-            value={testedAt}
-            onChange={(event) =>
-              setTestedAt(
-                event.target.value,
-              )
-            }
-            required
-            style={styles.input}
-          />
+          <span style={styles.dateRow}>
+            <input
+              type="date"
+              value={testedAt}
+              onChange={(event) =>
+                setTestedAt(
+                  event.target.value,
+                )
+              }
+              required
+              style={styles.input}
+            />
+          </span>
         </label>
 
         <div>
@@ -374,6 +376,8 @@ function RunningPaceSection({
 const styles = {
   card: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    minWidth: 0,
     gap: '20px',
     marginTop: '20px',
     padding: '22px 18px',
@@ -407,11 +411,15 @@ const styles = {
 
   form: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    minWidth: 0,
     gap: '16px',
   },
 
   label: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    minWidth: 0,
     gap: '8px',
     color: '#263b33',
     fontSize: '14px',
@@ -425,9 +433,21 @@ const styles = {
     fontWeight: '800',
   },
 
+  dateRow: {
+    display: 'flex',
+    minWidth: 0,
+  },
+
   input: {
-    width: '100%',
-    padding: '14px',
+    // Keep the native iOS date editor from sizing the grid track.
+    flex: '1 1 0%',
+    width: 0,
+    minWidth: 0,
+    maxWidth: '100%',
+    WebkitAppearance: 'none',
+    appearance: 'none',
+    minHeight: '48px',
+    padding: '12px 10px',
     border:
       '1px solid #d6dedb',
     borderRadius: '12px',
