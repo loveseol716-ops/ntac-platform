@@ -2,6 +2,21 @@ import {names} from '../season27.mjs'
 import {shift,km,pace,period} from '../runMetrics.mjs'
 import {getRunTrainerProgram} from '../runTrainer/runTrainerPrograms.js'
 
+function RunActions({plan,start,onRecord}){
+ const timer=getRunTrainerProgram(plan.runTrainerKey,plan)
+ if(!timer&&!onRecord)return null
+ return <footer className="runActions" aria-label="훈련 메뉴">
+  {timer&&<button className="nrPrimary" type="button" onClick={()=>start({...plan,id:plan.sessionId})}>
+   <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M5 3a1 1 0 0 1 1.5-.87l11 7a1 1 0 0 1 0 1.74l-11 7A1 1 0 0 1 5 17Z"/></svg>훈련 시작</span>
+   <small>구간 타이머 · 페이스 안내</small>
+  </button>}
+  {onRecord&&<button type="button" onClick={onRecord}>
+   <span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="10" r="8.5"/><path d="m6 10 3 3 5-6"/></svg>운동 완료</span>
+   <small>이미 달린 기록 입력</small>
+  </button>}
+ </footer>
+}
+
 function Interval({row:r}){
  return <div className={'interval27'+(r.phase==='Recovery'?' rest27':'')}>
    <div><strong>{r.phase}</strong><span>{r.interval}</span><small>{r.target}</small></div>
@@ -9,7 +24,7 @@ function Interval({row:r}){
  </div>
 }
 const weekdays=['월','화','수','목','금','토','일']
-export default function TrainingPage({day,today,entries,plans,select,start,limit,children,logActivity}){
+export default function TrainingPage({day,today,entries,plans,select,start,limit,children,logActivity,workout,onRecord,recording}){
   const {start:first,end:last}=period(day,day,'월')
   const offset=(new Date(first).getUTCDay()+6)%7
   const next=shift(last,1),previous=shift(first,-1)
@@ -63,7 +78,7 @@ export default function TrainingPage({day,today,entries,plans,select,start,limit
             {g.rows.map(r=><Interval key={r.phase} row={r}/>)}
           </div>)}{s.note&&<div className="roundNote27">{s.note}</div>}</>:s.rows?s.rows.map((r,j)=><Interval row={r} key={j}/>):(s.items||[]).map((line,j)=><p key={j}>{typeof line==='string'?line:line?.text}</p>)}</div>)}
         {x.season&&x.trainer.steps[1].source&&<small className="source27">{x.trainer.steps[1].source} · 컨디션에 맞춰 범위 안에서 조절하세요.</small>}
-        {getRunTrainerProgram(x.runTrainerKey,x)&&<button className="nrPrimary" type="button" onClick={()=>start({...x,id:x.sessionId})}>런트레이너 시작</button>}
+        {!(x===workout&&recording)&&<RunActions plan={x} start={start} onRecord={x===workout?onRecord:null}/>}
      </article>)}
      {!children&&!selected.length&&!records.length&&<p>등록된 러닝 일정이 없습니다.</p>}
      {records.map(e=><div className="nrLine" key={e.id}><span>{e.source27==='plan'?'예상 거리':e.source27==='watch'?'워치 실측':e.kind==='out'?'야외':e.kind==='in'?'트레드밀':'러닝'}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></div>)}
