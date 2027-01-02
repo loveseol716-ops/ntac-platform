@@ -416,7 +416,7 @@ export default function GroupMember({ profile }) {
               </>}
               <Program c={c} exercises={exercises} />
 
-              {!c.description?.startsWith("ATHLETE  /  W") && c.class_type_id === "gentle_sweat" && <MySweatPaces classId={c.id} description={c.description} />}
+              {c.class_type_id === "gentle_sweat" && <MySweatPaces classId={c.id} description={c.description} />}
               {editing && p && (quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && !mandatoryRecord && setEditing(null)} onSave={async (entries) => {
                 if (await act(() => rpc("group_save_last_sets", {pid:editing.id,expected_revision:editing.revision,entries}), "마지막 세트 기록을 저장했어요.")) setEditing(null);
               }} /> : <RecordEditor

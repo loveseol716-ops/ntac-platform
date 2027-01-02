@@ -9,20 +9,57 @@ function parseTime(value, machine) {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
+export function PaceStart({available,onSaved}){
+ const [busy,lock]=useState(false),[msg,tell]=useState("");
+ if(!available.length&&!msg)return null;
+ async function start(device,tier){
+  lock(true);tell("");
+  try{
+   const rows=await rpc("nolto_pace_check",{device,tier});
+   onSaved(rows);
+   tell(device+" 임시 페이스를 설정했어요.");
+   window.dispatchEvent(new Event("ntac-benchmarks-saved"));
+  }catch(e){tell(e.message)}finally{lock(false)}
+ }
+ return <div className="pace-start">{available.length>0&&<>
+ <b>TT를 모른다면</b><p>각 종목을 쉬지 않고 얼마나 이어갈 수 있나요? 답을 고르면 임시 페이스가 저장돼요.</p>
+ {available.map(device=><div key={device}><strong>{device}</strong><div className="pace-options">{["10분 미만","10~29분","30분 이상"].map((v,i)=><button type="button" key={v} disabled={busy} onClick={()=>start(device,i+1)}>{v}</button>)}</div></div>)}
+ <small>젠틀 스웻에서 종목별로 3~5회 보정해요. 실제 TT를 입력하면 보정은 끝나요.</small>
+ </>}{msg&&<p role="status">{msg}</p>}</div>
+}
+
+function PaceCheck({rows,classId,onSaved}){
+ const choices=rows.map((r,i)=>({...r,i})).filter(r=>r.check);
+ const [slot,pick]=useState(""),[value,write]=useState(""),[busy,lock]=useState(false),[msg,tell]=useState("");
+ const selected=choices.find(r=>String(r.i)===slot)||choices[0];
+ if(!selected&&!msg)return null;
+ async function record(feel){
+  lock(true);
+  try{
+   const split_seconds=parseTime(value,selected.machine);
+   const saved=await rpc("nolto_pace_check",{device:selected.machine,session_id:classId,split_seconds,feel,slot:selected.i});
+   const r=saved.find(s=>s.machine===selected.machine);
+   tell(selected.machine+" "+r.count+"회 기록 완료 · "+(r.done?"자동 질문 종료":"다음 추천에 반영했어요."));
+   write("");pick("");onSaved();
+  }catch(e){tell(e.message)}finally{lock(false)}
+ }
+ return <div className="pace-start">{selected&&<>
+ <b>오늘 페이스 보정 · {selected.count+1}회차</b>
+ <p>실제로 운동한 구간만 기록하세요. 한 종목당 한 수업에 한 번, 최대 5회예요.</p>
+ <label>운동 구간<select value={selected.i} disabled={busy} onChange={e=>{pick(e.target.value);write("");tell("")}}>{choices.map(r=><option key={r.i} value={r.i}>{r.machine} · {r.label} · {formatPace(r.seconds)}</option>)}</select></label>
+ <label>실제 평균 페이스 {machines.find(m=>m[0]===selected.machine)?.[1]}<input disabled={busy} placeholder="분:초" value={value} onChange={e=>write(e.target.value)}/></label>
+ <small>체감 강도를 누르면 저장돼요.</small>
+ <div className="pace-options">{["쉬웠어요","적당했어요","힘들었어요"].map((v,i)=><button key={v} type="button" disabled={busy||!value.trim()} onClick={()=>record(i-1)}>{v}</button>)}</div>
+ </>}{msg&&<p role="status">{msg}</p>}</div>
+}
+
 export function SweatPaceSettings({initial,onSaved}={}) {
-  const [records, setRecords] = useState(()=>initial?Object.fromEntries(initial.map(r=>[r.machine,r])):null);
+  const records=Object.fromEntries((initial||[]).map(r=>[r.machine,r]));
   const [drafts, setDrafts] = useState({});
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if(initial)return;
-    let live = true;
-    rpc("group_my_sweat_paces").then((data) => {
-      if (live) setRecords(Object.fromEntries(data.map((record) => [record.machine, record])));
-    }).catch((e) => { if (live) setFeedback(e.message); });
-    return () => { live = false; };
-  }, [initial]);
+
 
   function change(machine, patch) {
     setDrafts((current) => ({ ...current, [machine]: { ...current[machine], ...patch } }));
@@ -40,21 +77,12 @@ export function SweatPaceSettings({initial,onSaved}={}) {
         const draft = drafts[machine] || {};
         if (draft.tt?.trim()) {
           rows.push({ machine, seconds: parseTime(draft.tt, machine) / factor, source: "tt" });
-        } else if (draft.open && (draft.distance || draft.time || draft.effort)) {
-          if (!draft.distance || !draft.time?.trim() || !draft.effort)
-            throw new Error(machine + " 질문 두 개에 답해 주세요.");
-          if (draft.effort === "max")
-            throw new Error(machine + "에서 여유를 남기고 탄 기록을 입력해 주세요.");
-          const splitDistance = machine === "BikeErg" ? 1000 : 500;
-          const pace = parseTime(draft.time, machine) * splitDistance / Number(draft.distance);
-          const seconds = Math.round(pace * (draft.effort === "hard" ? 1.07 : 1));
-          rows.push({ machine, seconds, source: "questionnaire" });
         } else if (records[machine] && draft.tt === undefined) {
           rows.push(records[machine]);
         }
       }
       await rpc("group_save_sweat_paces", { records: rows });
-      setRecords(Object.fromEntries(rows.map((record) => [record.machine, record])));
+
       onSaved?.(rows);
       window.dispatchEvent(new Event("ntac-benchmarks-saved"));
       setDrafts({});
@@ -85,34 +113,9 @@ export function SweatPaceSettings({initial,onSaved}={}) {
                 onChange={(e) => change(machine, { tt: e.target.value })} />
             </label>
             {estimate && <small className="muted" style={{ display: "block" }}>
-              {saved.source === "questionnaire" ? "임시 출발 페이스" : thresholdSource ? "역치 추정" : "기존 페이스"} {estimate} {unit}
+              {saved.done?"훈련 보정":saved.source === "questionnaire" ? "임시 출발 페이스" : thresholdSource ? "역치 추정" : "기존 페이스"} {estimate} {unit}
             </small>}
-            {factor === 4 && !tt.trim() && <>
-              <button type="button" aria-expanded={Boolean(draft.open)}
-                style={{ border: 0, padding: "0.25rem 0", background: "transparent", color: "inherit", fontSize: "0.8rem", textDecoration: "underline" }}
-                onClick={() => change(machine, { open: !draft.open })}>
-                {draft.open ? "질문 닫기" : "실측 기록이 없어요"}
-              </button>
-              {draft.open && <div style={{ marginTop: "0.5rem" }}>
-                <label>1. 최근 500m 또는 1,000m를 몇 분에 탔나요?</label>
-                <div className="g-fields">
-                  <select aria-label={machine + " 거리"} value={draft.distance || ""} onChange={(e) => change(machine, { distance: e.target.value })}>
-                    <option value="">거리 선택</option>
-                    <option value="500">500m</option>
-                    <option value="1000">1,000m</option>
-                  </select>
-                  <input aria-label={machine + " 완주 시간"} value={draft.time || ""} placeholder="분:초" onChange={(e) => change(machine, { time: e.target.value })} />
-                </div>
-                <label>2. 그때 얼마나 힘들었나요?
-                  <select value={draft.effort || ""} onChange={(e) => change(machine, { effort: e.target.value })}>
-                    <option value="">체감 강도 선택</option>
-                    <option value="easy">여유 있게 계속 탈 수 있었어요</option>
-                    <option value="hard">힘들었지만 조금 더 탈 수 있었어요</option>
-                    <option value="max">거의 전력으로 탔어요</option>
-                  </select>
-                </label>
-              </div>}
-            </>}
+
           </section>;
         })}
         <button className="primary full">TT 기록 저장</button>
@@ -208,6 +211,7 @@ export function PaceTargets({ targets, tv = false }) {
             <span>{machineLabels[machine] || machine}</span>
             <strong>{seconds ? `${formatPace(seconds)}${range ? `–${formatPace(high)}` : ""}` : "대화 가능한 강도"}</strong>
             {seconds && <small>{unit}{machine === "트레드밀" ? ` · ${(3600 / (high || seconds)).toFixed(1)}${high > seconds ? `–${(3600 / seconds).toFixed(1)}` : ""} km/h` : ""}</small>}
+            {source === "calibrated" && <small>훈련 보정</small>}
             {source === "steady" && <small>임시 페이스</small>}
             {source === "estimated" && <small>추산 TT 기준</small>}
             {source === "questionnaire" && <small>임시 출발 페이스</small>}
@@ -239,6 +243,12 @@ export function ParticipantSweatPaces({ participantId, description }) {
 
 export function MySweatPaces({ classId, description }) {
   const [result, setResult] = useState(null);
+  const [v,refresh]=useState(0);
+  useEffect(()=>{
+   const reload=()=>refresh(n=>n+1);
+   window.addEventListener("ntac-benchmarks-saved",reload);
+   return ()=>window.removeEventListener("ntac-benchmarks-saved",reload);
+  },[]);
   useEffect(() => {
     let live = true;
     rpc("group_my_sweat_targets", { cid: classId }).then((rows) => {
@@ -247,11 +257,13 @@ export function MySweatPaces({ classId, description }) {
       if (live) setResult({ classId, description, error: true });
     });
     return () => { live = false; };
-  }, [classId, description]);
+  }, [classId, description,v]);
   if (result?.classId !== classId || result?.description !== description) return null;
   if (result.error) return <p role="alert">목표 페이스를 불러오지 못했어요.</p>;
   return result.rows?.length ? <section className="g-panel">
     <h3>내 목표 페이스</h3>
     <PaceTargets targets={result.rows} />
+    <PaceStart available={[...new Set(result.rows.filter(r=>!r.seconds).map(r=>r.machine))]} onSaved={()=>refresh(n=>n+1)}/>
+    <PaceCheck key={classId} rows={result.rows} classId={classId} onSaved={()=>refresh(n=>n+1)}/>
   </section> : null;
 }

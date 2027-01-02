@@ -16,7 +16,7 @@ import "./Product.css"
 import "./Dark.css"
 import "./Member.css"
 createRoot(document.getElementById('root')).render(location.search==="?profile"?<ProfileDialog targetId="demo" showGroupSettings onClose={()=>{}}/>:<div className="app ntac-run-app" style={{padding:0}}><div className="groups" style={{width:"calc(100vw - 32px)",margin:"auto"}}><FirstClassSetup active={!location.search}><div className="nt-personal"><LevelSettings labels={["데드"]}/></div><SeasonDesk/></FirstClassSetup></div></div>)`)
-const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={from:()=>({select(){return this},eq(){return this},single:async()=>({data:{id:"demo",full_name:"Test",role:"member"}})}),rpc:async (n,{settings,lift_id,kg,records}={})=>{if(n==="nolto_save_my_max"){if(lift_id!=="back_squat"||kg!==112.5)throw new Error("wrong max");return {data:{updated:1}}}if(n==="group_save_sweat_paces"){if(records.find(r=>r.machine==="RowErg")?.seconds!==115||records.find(r=>r.machine==="BikeErg")?.seconds!==131)throw new Error("TT mismatch");return {data:null}}if(n==="group_bootstrap")return {data:{member:{user_id:"demo"}}};if(n==="group_my_sweat_paces")return {data:[]};if(n==="nolto_my_benchmarks")return {data:window.empty?{best:{},maxes:{},paces:[]}:{running:255,best:{back_squat:{weight:100,reps:5,lift_date:"2026-12-30"}},maxes:{deadlift:{weight:135,basis:"estimated",lift_date:"2026-12-30"}},paces:[{machine:"RowErg",source:"tt",seconds:120},{machine:"BikeErg",source:"questionnaire",seconds:131}]}};if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks})+'}}}'}}]})
+const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={from:()=>({select(){return this},eq(){return this},single:async()=>({data:{id:"demo",full_name:"Test",role:"member"}})}),rpc:async (n,{settings,lift_id,kg,records}={})=>{if(n==="nolto_pace_check")return {data:[{machine:"SkiErg",source:"steady",seconds:155,count:0}]};if(n==="nolto_save_my_max"){if(lift_id!=="back_squat"||kg!==112.5)throw new Error("wrong max");return {data:{updated:1}}}if(n==="group_save_sweat_paces"){if(records.find(r=>r.machine==="RowErg")?.seconds!==115||records.find(r=>r.machine==="BikeErg")?.seconds!==131)throw new Error("TT mismatch");return {data:null}}if(n==="group_bootstrap")return {data:{member:{user_id:"demo"}}};if(n==="group_my_sweat_paces")return {data:[]};if(n==="nolto_my_benchmarks")return {data:window.empty?{best:{},maxes:{},paces:[]}:{running:255,best:{back_squat:{estimate:116.7,lift_date:"2026-12-30"}},maxes:{deadlift:{weight:135,basis:"estimated",lift_date:"2026-12-30"}},paces:[{machine:"RowErg",source:"tt",seconds:120},{machine:"BikeErg",source:"questionnaire",seconds:131}]}};if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks})+'}}}'}}]})
 await server.listen()
 const browser=await webkit.launch()
 try{
@@ -102,7 +102,7 @@ try{
  await p.goto(server.resolvedUrls.local[0]+'mobile.html?profile')
  await p.waitForSelector('.bm')
  const records=await p.locator('.bm').innerText()
- for(const v of ['100 kg × 5회','추정 1RM','4:15 /km','2:00 /500m','8:00','설문 추정'])if(!records.includes(v))throw Error('missing '+v)
+ for(const v of ['116.7 kg','추정 1RM','4:15 /km','2:00 /500m','8:00','설문 추정'])if(!records.includes(v))throw Error('missing '+v)
  await inspect('profile')
  await p.getByText('1RM 입력·수정',{exact:true}).click()
  await p.locator('.bm-edit select').first().selectOption('back_squat')
@@ -120,6 +120,9 @@ try{
  await p.getByRole('button',{name:'운동 기록',exact:true}).click()
  await p.waitForSelector('.bm p')
  await inspect('empty')
+ await p.locator('.pace-options button').nth(4).click()
+ await p.getByText('2:35 /500m',{exact:true}).waitFor()
+ await inspect('seed')
  console.log('QA results',JSON.stringify([...problems]))
  if(problems.size)process.exitCode=1
 }finally{await browser.close();await server.close()}
