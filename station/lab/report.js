@@ -2,35 +2,39 @@ const dash=x=>x??'—'
 function stats(arr){return `<div class=stats>${arr.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`}
 function plot(data,max){
  let lines=''
- for(let t=600;t<2880;t+=6){
-   let v=data[t]
-   if(!valid(v))continue
-   lines+=`<rect x="${(t-600)/3}" y="${(201-v)*1.4}" width="2.2" height="${(v-75)*1.4}" fill="${colors[zone(v,max)??0]}"/>`
+ for(let t=0;t<3000;t+=10){
+  const v=data[t]
+  if(!valid(v))continue
+  const y=(210-v)*1.42
+  lines+=`<rect x="${t/5}" y="${y}" width="2.1" height="${202-y}" fill="${colors[zone(v,max)??0]}"/>`
  }
- return `<svg class=chart viewBox="0 0 760 185" aria-label="시간순 심박수">${lines}</svg>`
+ return `<svg class=chart viewBox="0 0 600 205" role=img aria-label="수업 50분간 심박 변화">${lines}</svg><div class="spread mut axis">${[0,10,20,30,40,50].map(n=>`<span>${n}분</span>`).join('')}</div>`
 }
 function report(){
  const data=demo[b][idx],max=noMax?null:maxima[idx],s=summary(b,data,max)
- const key='ntac-lab:v1:'+b+':'+idx
+ const key='ntac-lab:v2:'+b+':'+idx
  let saved=false
  try{saved=!!localStorage.getItem(key)}catch{}
- return `<article><div class=eyebrow>W01　/　${names[idx]}　/　예시 기록</div><h1>${plans[b].name}</h1>
- <section><div class=spread><h2>${b?'운동 후 60초간 평균 심박 감소':'기본 페이스 구간의 Z3 유지율'}</h2><span class=lime>블록 A</span></div>
- <div class=big>${b?(s.recovered==null?'측정 부족':s.recovered+' BPM'):s.target==null?'산출 보류':s.target+'%'}</div>
- <p>${b?'측정 가능한 '+s.recovery.filter(Number.isFinite).length+'회 기준 · 종료 직전과 60초 뒤 비교':!max?'개인 최대심박이 없어 영역 분석을 보류합니다.':timeFmt(s.base)+' 수신 중 '+timeFmt(s.hit)+' 목표 영역 유지 · 가볍게 운동한 시간 제외'}</p>
- ${b?`<div class=line>${s.recovery.map((d,i)=>`<div class=spread><span>${i+1}회</span><span>${d==null?'누락':data[614+i*120]+' → '+data[675+i*120]}</span><b>${d==null?'—':-d+' BPM'}</b></div>`).join('')}</div>`:''}</section>
- <section><div class=spread><h2>심박 흐름</h2><span class=mut>수신율 ${s.coverage}%</span></div>
- ${stats([['평균 BPM',dash(s.avg)],['최고 BPM',dash(s.peak)],['수신 시간',timeFmt(s.n)]])}
- ${plot(data,max)}<div class="spread mut"><span>A</span><span>B</span><span>C</span></div>
- <p class=help>준비와 전환 시간을 제외한 ${s.total/60}분 기준 · 회색은 영역 미분류, 빈 구간은 전환 또는 신호 누락</p>
- ${s.blocks.map((x,i)=>`<div class="spread line"><b>Block ${'ABC'[i]}</b><span class=mut>${timeFmt(x.seconds)} / ${timeFmt(x.duration)}</span><strong>${dash(x.avg)} BPM</strong></div>`).join('')}</section>
- ${!max?'':`<section><h2>영역별 시간</h2><p>최대심박 ${max} BPM 기준</p>${[5,4,3,2,1,0].map(z=>`<div class=bar style="--z:${colors[z]}"><span style="color:var(--z)">${z?'Z'+z:'< Z1'}</span><div><i style="width:${100*s.zones[z]/s.n}%"></i></div><b>${timeFmt(s.zones[z])}</b></div>`).join('')}</section>`}
+ const prior=summary(b,example(b,idx,true),max),delta=compare(s,prior)
+ const top=s.zones.indexOf(Math.max(...s.zones))
+ return `<article class=review><div class=eyebrow>${names[idx]}　/　W01　/　가상 기록</div><h1>${plans[b].name}</h1>
+ <section><div class=spread><h2>수업 전체 심박</h2><span class="mut help">수신율 ${s.coverage}%</span></div>
+ ${stats([['평균 BPM',dash(s.avg)],['최고 BPM',dash(s.peak)],['Z4 + Z5',s.high===null?'—':timeFmt(s.high)]])}
+ ${plot(data,max)}
+ <p class=help>수업 50분 중 ${timeFmt(s.n)} 수신 · 준비와 이동 시간 포함${s.n!==s.total?' · 빈 부분은 신호 누락':''}</p></section>
+ ${!max?'<section>최대심박을 입력하면 영역별 시간과 이전 수업 비교를 볼 수 있어요.</section>':`<section><div class=spread><h2>영역별 시간</h2><span class="mut help">최대심박 ${max} BPM</span></div>
+ ${[5,4,3,2,1,0].map(z=>`<div class=bar style="--z:${colors[z]}"><span style="color:var(--z)">${z?'Z'+z:'&lt; Z1'}</span><div><i style="width:${100*s.zones[z]/s.n}%"></i></div><b>${timeFmt(s.zones[z])}</b></div>`).join('')}
+ <p class=help>가장 오래 머문 영역은 ${top?'Z'+top:'Z1 미만'} · 수신 시간의 ${Math.round(100*s.zones[top]/s.n)}%</p></section>
+ <section><h2>지난 수업과 비교</h2>
+ ${delta===null?'<p>수신율이 90% 미만이라 비교를 보류했어요.</p>':`<p class=help>같은 유형의 50분 수업 · 고강도 구간(Z4 + Z5)</p>
+ <div class="spread line"><div><small>지난 수업</small><h2>${timeFmt(prior.high)}</h2></div><div><small>이번 수업</small><h2>${timeFmt(s.high)}</h2></div><b class=lime>${delta===0?'동일':timeFmt(Math.abs(delta))+(delta>0?' 증가':' 감소')}</b></div>
+ <p class=compare><span>평균 ${prior.avg} → ${s.avg} BPM</span><span>최고 ${prior.peak} → ${s.peak} BPM</span></p>`}</section>`}
  <section><h2>기록 저장 테스트</h2><p>이 브라우저에 가상 회원 요약만 저장합니다. 원본 심박과 실제 회원 계정에는 접근하지 않습니다.</p>
  <label><input id=consent type=checkbox ${saved?'checked':''} onchange="saveReport(this.checked)">수업 요약 저장 동의 · 해제 시 삭제</label>
  <p id=result role=status>${saved?'저장 완료':'저장 안 함'}</p></section></article>`
 }
 function saveReport(on){
- try{retain(localStorage,'ntac-lab:v1:'+b+':'+idx,summary(b,demo[b][idx],noMax?null:maxima[idx]),on);$('result').textContent=on?'저장 완료':'삭제 완료'}
+ try{retain(localStorage,'ntac-lab:v2:'+b+':'+idx,summary(b,demo[b][idx],noMax?null:maxima[idx]),on);$('result').textContent=on?'저장 완료':'삭제 완료'}
  catch{$('result').textContent='이 브라우저에서 저장할 수 없습니다.';$('consent').checked=false}
 }
 const decisions={}
@@ -60,8 +64,9 @@ function render(){
  $('tv').hidden=page>1
  $('main').innerHTML=page===2?report():page===3?coach():''
  if(page<2)draw()
- $('help').innerHTML=page<2?'가상 신호로 1주차 수업을 재생합니다. 구간 버튼으로 이동하거나 전체 화면을 사용하세요. 휴대폰은 가로 보기를 권장합니다.':''
+ $('help').innerHTML=page===0?'재생을 누르면 가상 심박이 변합니다. 휴대폰에서는 가로로 돌려 보세요.':''
 }
 $('kind').onchange=e=>{b=e.target.selectedIndex;reset()}
-setInterval(()=>{if(play&&page<2){if(++t>=plans[b].windows[2][1])reset();else{draw();if(phase(b,t-1).label!==phase(b,t).label)controls()}}},1000)
+setInterval(()=>{if(play&&page<2){if(++t>=3000)reset();else{draw();if(page===1&&phase(b,t-1).label!==phase(b,t).label)controls()}}},1000)
 render()
+

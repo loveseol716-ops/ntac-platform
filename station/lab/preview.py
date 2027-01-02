@@ -16,8 +16,10 @@ with sync_playwright() as p:
   for t in [240,651,720,753,815,865,1800,2400]:
    a.evaluate(f'jump({t})')
    assert a.locator('.card').count()==6
+   assert not any(x in a.inner_text('#screen') for x in ['회복','목표','전력','초 후','반복','Block'])
+   assert a.locator('.zone').count()==6
    assert a.evaluate('[...document.querySelectorAll(".card")].every(n=>n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1)')
-  a.evaluate('missing=true;render()')
+  a.evaluate('jump(820);missing=true;render()')
   assert '신호 대기' in a.locator('.card').nth(2).inner_text()
   a.evaluate('missing=false;render()')
  for w in [375,390,430]:
@@ -26,7 +28,10 @@ with sync_playwright() as p:
    a.select_option('#kind',index=j)
    a.evaluate('switchPage(2)')
    assert a.evaluate('document.documentElement.scrollWidth<=innerWidth')
-   if w==390:a.screenshot(path=f'NTAC-Report-{j}.png',full_page=True)
+   if w==390:
+    a.locator('article section:last-child').evaluate("node=>node.style.display='none'")
+    a.locator("article").screenshot(path=f'NTAC-Report-{j}.png')
+    a.locator('article section:last-child').evaluate("node=>node.style.display=''")
    a.check('#consent')
    assert a.inner_text('#result')=='저장 완료'
    a.uncheck('#consent')
