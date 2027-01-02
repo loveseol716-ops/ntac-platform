@@ -2,13 +2,14 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
-  base: '/ntac-platform/',
+export default defineConfig(({ mode }) => ({
+  base: mode === 'native' ? '/' : '/ntac-platform/',
+  build: { outDir: mode === 'native' ? 'dist-native' : 'dist' },
 
   plugins: [
     react(),
 
-    VitePWA({
+    mode !== 'native' && VitePWA({
       registerType: 'prompt',
 
       injectRegister: false,
@@ -52,4 +53,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))

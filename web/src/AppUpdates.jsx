@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export default function AppUpdates() {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
-    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+    if (import.meta.env.MODE === "native" || !import.meta.env.PROD || !('serviceWorker' in navigator)) return;
     let registration, disposed = false;
     let hadController = Boolean(navigator.serviceWorker.controller);
     const changed = () => { if (hadController && !disposed) setAvailable(true); hadController = true; };

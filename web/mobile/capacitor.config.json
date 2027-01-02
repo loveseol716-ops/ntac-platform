@@ -1,0 +1,6 @@
+{
+  "appId": "kr.budcompany.ntac.preview",
+  "appName": "NTAC Preview",
+  "webDir": "../dist-native",
+  "backgroundColor": "#101214"
+}
