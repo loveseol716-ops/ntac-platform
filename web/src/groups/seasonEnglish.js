@@ -1,5 +1,6 @@
 // Keep stored labels stable. Member level overrides use the original label as the key.
-const tvLabels={"데드":"Deadlift",
+const tvLabels={"이동 방식":"Step or Jump",
+  "데드":"Deadlift",
   "기록 없을 때 첫 봉":"Warm-Up Bar (No Record)",
   "당기기":"Pull",
   "밀기":"Push",
