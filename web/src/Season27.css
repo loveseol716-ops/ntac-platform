@@ -118,3 +118,32 @@
 .season27.desk27 .deskTabs27 button[aria-selected=true]{background:#0b4939;color:white;border-color:#419d7a}
 .season27.desk27 .deskTabs27 button small{font-size:12px;color:inherit;font-weight:500}
 .season27.desk27 [role=tabpanel][hidden]{display:none}
+
+.season27.desk27 .deskTabs27{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seasonMembers27{display:grid;gap:12px;min-width:0}
+.seasonMembers27 .seasonMemberOverview27{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.seasonMemberOverview27 span{display:grid;gap:3px;color:var(--ntac-muted);font-size:12px}
+.seasonMemberOverview27 b{color:var(--ntac-green-text);font-size:19px}
+.seasonMemberOverview27 button{margin-left:auto;width:auto}
+.seasonMembers27 p.seasonMemberHelp27{font-size:12px;color:var(--ntac-muted);line-height:1.5;margin:0}
+.seasonMemberControls27{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.seasonMemberLayout27{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:14px;align-items:start;min-width:0}
+.seasonMemberList27{display:grid;gap:6px;max-height:560px;overflow:auto;min-width:0}
+.seasonMembers27 .seasonMemberRow27{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-width:0;width:100%;margin:0;padding:10px;border:1px solid var(--ntac-line);border-radius:10px;background:var(--ntac-surface);color:inherit}
+.seasonMembers27 .seasonMemberRow27[aria-pressed=true]{border-color:#55ad89;background:var(--ntac-raised)}
+.seasonMemberRow27>span{display:grid;gap:4px;min-width:0}
+.seasonMemberRow27 span:last-child{text-align:right}
+.seasonMemberRow27 :is(b,strong){font-size:13px;overflow-wrap:anywhere}
+.seasonMemberRow27 small{font-size:11px;color:var(--ntac-muted)}
+.seasonMemberDetail27{padding:14px;border:1px solid var(--ntac-line);border-radius:12px;min-width:0;display:grid;gap:10px}
+.seasonMemberDetail27 :is(h3,h4,p){margin:0}
+.seasonMemberTitle27{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.seasonMemberTitle27 span{font-size:12px;color:var(--ntac-green-text)}
+.seasonMemberValues27{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.seasonMemberValues27 div{display:grid;gap:4px;min-width:0}
+.seasonMemberValues27 dt,.seasonMemberDetail27 small{font-size:12px;color:var(--ntac-muted)}
+.seasonMemberValues27 dd{font-weight:600;font-size:14px;margin:0;overflow-wrap:anywhere}
+.seasonMemberSession27 summary{display:grid;gap:4px}
+.seasonMemberSession27 div{margin-top:9px}
+.seasonMemberSession27 div p{font-size:13px!important;line-height:1.55;margin:4px 0}
+@media(max-width:650px){.seasonMemberLayout27{grid-template-columns:minmax(0,1fr)}.seasonMemberList27{max-height:260px}.season27.desk27 .deskTabs27 button[role=tab]{font-size:13px}.seasonMemberControls27{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}

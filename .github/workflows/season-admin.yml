@@ -1,0 +1,18 @@
+name: Season member assignment checks
+on:
+  push:
+    branches: [main]
+    paths: ['web/src/season27.mjs','web/src/runMetrics.mjs','web/src/SeasonMembers27.jsx','supabase/functions/ntac-season27-admin/**','tests/season27-admin.mjs','.github/workflows/season-admin.yml']
+  pull_request:
+    paths: ['web/src/season27.mjs','web/src/runMetrics.mjs','web/src/SeasonMembers27.jsx','supabase/functions/ntac-season27-admin/**','tests/season27-admin.mjs','.github/workflows/season-admin.yml']
+permissions:
+  contents: read
+jobs:
+  assignment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/season27-admin.mjs
