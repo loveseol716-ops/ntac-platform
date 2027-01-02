@@ -24,7 +24,37 @@ const client = createClient(
   },
 );
 import {scaleLabel, scaleValue} from "./seasonEnglish.js";
+function campaignOpen(data, now, error) {
+  return !!data?.break_until27 && !error && data.breakDeadline > now &&
+    (!data.class && data.kind === 'results' ? !data.heart_rates?.length : true) &&
+    data.record_reminder?.phase !== 'closing' && !data.reminderError;
+}
+
+function BreakScreen({ src, heart, pending, onFail }) {
+  return <main style={{position:"fixed",inset:0,background:"#061616",display:"flex",flexDirection:"column",height:"100vh",width:"100%",overflow:"hidden"}}>
+    <img src={src} onError={onFail} alt={heart?"몸도 예뻐지고 싶고, 운동도 잘하고 싶다면? 놀토 수업에 러닝을 더해요.":"주 2회 목표를 모두 채우면 수행률 공동 1위! 앱에서 NTAC 챌린지 무료 참여 신청하기"}
+      style={{width:"100%",height:pending>0?"90%":"100%",objectFit:"contain",display:"block"}}/>
+    {pending>0&&<div role="alert" style={{height:"10%",display:"grid",placeItems:"center",background:"#ffdf75",color:"#10251c",fontSize:"4vh",fontWeight:800}}>
+      운동 기록 미입력 {pending}명 · 다음 수업 시작 전까지 입력해 주세요
+    </div>}
+  </main>
+}
 export default function GroupDisplay({ token }) {
+  const [poster,setPoster]=useState(null)
+  useEffect(()=>{
+    let live=true, retry
+    const controller=new AbortController()
+    const fetchPoster=async()=>{
+      try{
+        const {data,error}=await client.rpc("ntac_tv_art27",{display_token:token}).abortSignal(controller.signal)
+        if(!live||(!data&&!error))return
+        if(error||!data?.startsWith("data:image/webp;base64,"))throw new Error()
+        setPoster({token,src:data})
+      }catch{if(live)retry=setTimeout(fetchPoster,60000)}
+    }
+    fetchPoster()
+    return ()=>{live=false;clearTimeout(retry);controller.abort()}
+  },[token])
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [updated, setUpdated] = useState(null),
@@ -36,6 +66,7 @@ export default function GroupDisplay({ token }) {
       request,
       lastSuccess = 0;
     const poll = async () => {
+      const sentAt=Date.now();
       const controller = new AbortController();
       request = controller;
       const timeout = setTimeout(() => controller.abort(), 8000);
@@ -44,12 +75,13 @@ export default function GroupDisplay({ token }) {
           .rpc("nolto_display", { display_token: token })
           .abortSignal(controller.signal);
         if (error) throw error;
-        const { data: recordReminder } = await client.rpc(
+        const { data: recordReminder, error: reminderError } = await client.rpc(
           "group_record_reminder",
           { display_token: token },
-        );
+        ).abortSignal(controller.signal);
         if (live) {
-          setData({ ...data, record_reminder: recordReminder });
+          const gapMs=Date.parse(data.break_until27)-Date.parse(data.updated_at)
+          setData({ ...data, record_reminder: recordReminder, reminderError, breakDeadline: sentAt+gapMs });
           const received = Date.now();
           lastSuccess = received;
           setUpdated(received);
@@ -100,6 +132,9 @@ export default function GroupDisplay({ token }) {
     visibleRows = rows.slice((page % pages) * pageSize, (page % pages + 1) * pageSize),
     index = page % pages,
     stale = updated && now - updated > 20000;
+  if (poster?.token===token && poster && !stale && campaignOpen(data, now, error)) {
+    return <BreakScreen src={poster.src} heart={heartScreen} pending={data.record_reminder?.pending_count} onFail={()=>setPoster(null)}/>
+  }
   if (data?.s1 && (!c?.has_pace_targets || Math.floor(now/10000)%2===1) && c && !error && !stale && !(data.record_reminder?.pending_count > 0)) {
     const {pin,anchor,rows:members,at,name,type}=data.s1;
     const sweat=type?.endsWith("_sweat");
