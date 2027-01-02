@@ -33,20 +33,20 @@ export default defineConfig({
 
         icons: [
           {
-            src: '/ntac-platform/pwa-192x192.png',
+            src: '/ntac-platform/lanes-192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: '/ntac-platform/pwa-512x512.png',
+            src: '/ntac-platform/lanes-512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: '/ntac-platform/pwa-512x512.png',
+            src: '/ntac-platform/lanes-maskable.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'maskable',
           },
         ],
       },

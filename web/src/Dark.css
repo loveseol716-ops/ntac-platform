@@ -602,3 +602,7 @@
     font-size: 22px;
   }
 }
+
+:root:not([data-theme="dark"]) .ntac-logo {
+  --lanes-accent: #416400;
+}
