@@ -50,7 +50,6 @@ jobs:
             }
             if(p.action==='settings') Object.assign(state,{consent:true,alias:p.alias,share:p.share})
             if(p.action==='save')state.entries=[{...p,id:'one'}]
-            if(p.action==='note')state.goal.feedback=p.feedback
             return {data:structuredClone(state)}
           }}
           const weeks=new Map()
@@ -150,10 +149,10 @@ jobs:
             await check()
             await click('코치 테스트')
             await page.locator('select').first().selectOption('other')
-            await page.getByText('주간 목표 및 피드백 작성',{exact:true}).click()
-            await field('feedback').fill('진행 확인')
-            await click('피드백 저장')
-            await page.locator('.nrNote p').getByText('진행 확인',{exact:true}).waitFor()
+            assert.equal(await page.getByText('주간 목표 및 피드백 작성',{exact:true}).count(),0)
+            assert.equal(await page.getByRole('button',{name:'과제 저장',exact:true}).count(),0)
+            assert.equal(await page.getByRole('button',{name:'피드백 저장',exact:true}).count(),0)
+            await page.getByLabel('회원 선택').waitFor()
             await check()
             await page.setViewportSize({width:412,height:960})
             await page.goto(server.resolvedUrls.local[0]+'?demo')
