@@ -14,6 +14,7 @@ export async function loadMemberData(body={}){
 function Setup({value}){
   if(!value)return <p>저장된 설정이 없습니다.</p>
   const items=[
+    ['초기 설정 확인',value.setupReviewRequired?'재확인 필요':value.setupConfirmedAt?(value.setupMethod==='tt'?'완료 · TT':'완료 · 설문'):'기존 설정 (확인 이력 없음)'],
     ['주간 훈련 횟수',value.freq+'회'],['추천 레벨',value.recommended],['선택 레벨',value.selected||'추천 자동 적용'],
     ['적용 레벨',value.applied],['30분 TT',clock(value.ttPace)+(value.ttSource==='프로필 기준 TT'?' · 프로필':'')],['훈련 기준',value.ttPace&&!value.rpeOnly?'TT 기반':'RPE 기반'],
     ['최근 4주 러닝',value.ttPace&&!value.days&&!value.mins&&!value.longest?'미입력 / 0일':value.days+'일'],['주간 러닝 시간',value.ttPace&&!value.days&&!value.mins&&!value.longest?'미입력 / 0분':value.mins+'분'],

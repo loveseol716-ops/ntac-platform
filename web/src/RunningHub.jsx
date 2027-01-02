@@ -186,6 +186,8 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const {today,week,goal:manual,visible,staff,consent}=data
  const plans=assigned27(data,(sample?sample.plans:getPublishedWorkouts()).filter(x=>x.category==='RUN'),intensity)
  const active=memberAt(data,week),inSeason=week>=start27&&week<=end27
+ const setupRecheck=mine&&!!data.season27?.at(-1)?.setup_review_required&&today<=end27
+ const recheckNotice=setupRecheck&&<section className="setupRecheck27" role="status"><strong>초기 러닝 설정 재확인</strong><p>맞춤 훈련을 위해 TT 또는 설문을 다시 작성해 주세요. 기존 승인은 유지됩니다.</p><button type="button" className="nrPrimary" onClick={()=>navigate?.('my')}>초기 설정 다시 하기</button></section>
  const current=plans.filter(x=>x.season&&x.date>=week&&x.date<=shift(week,6))
  const firstDay=data.early27?'2026-12-31':start27
  const workout=current.find(x=>x.date===day)
@@ -207,7 +209,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
      {error&&<p role="alert">{error}</p>}
    </fieldset></div>
  }
- if(home)return <RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/>
+ if(home)return <>{recheckNotice}<RunningHome day={today} {...{sample,wk,goal,pct,plans,list,navigate}}/></>
  const choices=mode==='settings'?plans.filter(x=>x.season&&x.adjustable&&x.date>=today&&!list.some(e=>(e.scheduled27||e.day)===x.date&&(e.source27||e.session27)&&e.rpe)).sort((a,b)=>a.date.localeCompare(b.date)):[]
  const run=choices.find(x=>x.date===selectedRun)||choices[0]
  const done=list.find(e=>(e.scheduled27||e.day)===day&&(e.source27||e.session27)&&e.rpe)
@@ -232,6 +234,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
   {{'주':'이번 주로 이동','월':'이번 달로 이동','년':'올해로 이동'}[unit]}
  </button>}
 {coach&&day!==today&&<button type="button" className="nrToday" onClick={()=>change(who,today)}>오늘 날짜로 이동</button>}</div>
+ {training&&recheckNotice}
  {mode==='settings'&&mine&&!sample&&<>
    <Join27 compact key={version} data={data} request={request}/>
    <details name="run-options">

@@ -10,7 +10,8 @@ function setup(p, tt27) {
     experienced:p.experienced, rpeOnly:p.rpe_only, ttPace:effective.tt&&!p.rpe_only ? Math.round(1800000/effective.tt) : null,
     ttSource:p.tt?'입력값':effective.tt?'프로필 기준 TT':null,
     selected:p.selected_level == null ? null : label(p.selected_level), recommended:label(rec.rank),
-    applied:label(current.l), cPending:current.rank===4&&!p.c_ok, submitted:p.submitted??null}
+    applied:label(current.l), cPending:current.rank===4&&!p.c_ok, submitted:p.submitted??null,
+    setupMethod:p.setup_method??null,setupConfirmedAt:p.setup_confirmed_at??null,setupReviewRequired:!!p.setup_review_required}
 }
 function row(p) {
   return {uid:p.uid, name:p.name, role:p.role, status:p.status, shared:p.shared,
@@ -25,7 +26,7 @@ export function projectAdminData(raw, monday) {
   const sessions=assigned27(data,[]).map(s=>({date:s.date,title:s.title,sessionType:s.sessionType,
     duration:s.duration,target:s.target,summary:s.summary,optional:s.optional,keyPoint:s.keyPoint,
     sections:s.sections.map(({title,items})=>({title,items}))}))
-  return {person:{...row(p),initial:setup(p.initial,null),
+  return {person:{...row(p),initial:setup(p.initial?.setup_review_original||p.initial,null),
     active:setup(active,p.tt27)},sessions,weekPublished:!!raw.rule}
 }
 

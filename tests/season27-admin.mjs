@@ -28,6 +28,16 @@ for (const freq of [2,3,4]) for (const selected_level of [0,1,2,3,4]) {
   assert.equal(adminPlan.sessions.filter(s=>!s.optional).length,freq)
   assert.equal(new Set(adminPlan.sessions.map(s=>s.date)).size,adminPlan.sessions.length)
 }
+const needsReview={...initial,setup_review_required:true,setup_method:null,setup_confirmed_at:null}
+const review=projectAdminData({...raw,person:{...person,initial:needsReview,latest:needsReview},season27:[needsReview]},monday)
+assert.equal(review.person.latest.setupReviewRequired,true)
+assert.deepEqual(review.sessions.map(s=>[s.date,s.target]),projected.sessions.map(s=>[s.date,s.target]))
+const confirmed={...initial,setup_review_required:false,setup_method:'tt',setup_confirmed_at:'2027-01-02T10:00:00Z',setup_review_original:needsReview}
+const after=projectAdminData({...raw,person:{...person,initial:confirmed,latest:confirmed},season27:[confirmed]},monday)
+assert.equal(after.person.latest.setupReviewRequired,false)
+assert.equal(after.person.latest.setupMethod,'tt')
+assert.equal(after.person.initial.setupConfirmedAt,null)
+assert.ok(!JSON.stringify(after).includes('setup_review_original'))
 assert.ok(!JSON.stringify(projected).includes('private-id'))
 assert.ok(!('entries' in projected)&&!('results27' in projected))
 assert.equal(projectAdminData({...raw,rule:null},monday).sessions.length,0)
