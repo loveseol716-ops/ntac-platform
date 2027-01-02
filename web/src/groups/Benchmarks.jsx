@@ -65,11 +65,12 @@ export default function Benchmarks(){
  return <section className="bm" aria-label="내 운동 기록">
  <h3>주요 리프팅 <small>1RM 기준</small></h3>
  {lifts.map(id=>{
- const estimate=best[id],max=maxes[id];
+ const estimate=best[id],saved=maxes[id];
+ const max=estimate?.measured&&estimate.lift_date>saved?.lift_date?null:saved;
  const current=max||estimate;
  return <div className="bm-row" key={id}><div>{names[id]}<small>{current.lift_date}</small></div>
  <div><strong>{max?.weight??estimate.estimate} kg</strong>
- <small>{max?.personal?"직접 입력":max?.basis==="measured"?"측정":"추정"} 1RM</small></div></div>
+ <small>{max?.personal?"직접 입력":max?.basis==="measured"||(!max&&estimate?.measured)?"측정":"추정"} 1RM</small></div></div>
  })}
  {!lifts.length&&<p>1RM을 직접 입력하거나 수업에서 중량을 기록하면 여기에 표시돼요.</p>}
  {empty.length>0&&<details><summary>기록 대기 중인 종목 {empty.length}개</summary><p>{empty.map(id=>names[id]).join(" · ")}</p></details>}
