@@ -109,7 +109,7 @@ export function Join27({data,request,compact=false}){
  {list.length?list.map(x=><div key={x.date}><b>{x.date.slice(5).replace('-','.')} · {x.title}</b><span>{x.target}</span></div>):<p>이번 주 훈련은 승인 후 공개됩니다.</p>}</div>
  {list[0]?.assignmentReason&&<p>{list[0].assignmentReason}</p>}
  {rank===4&&<p>C 확장은 코치 승인 후 적용됩니다.</p>}
- <p>운동 완료 후 체감 강도(RPE)를 남기면 다음 훈련에 반영해요.</p>
+ <p>역치주·Fartlek 완료 후 체감 강도(RPE)를 남기면 다음 훈련에 반영해요. Zone 2는 통계용 기록으로 유지됩니다.</p>
  {p?.c_ok&&<p>변경 후 C 확장은 다시 승인이 필요합니다.</p>}
  <p>러닝 동의 철회 시 개인 배정에 사용하는 러닝 이력은 삭제됩니다. 코치 공유는 기존 설정을 따릅니다.</p>
  {!data.consent&&<label><input name="accept" type="checkbox" required checked={consent} onChange={e=>accept(e.target.checked)}/> 개인 훈련 배정과 활동 통계를 위한 러닝 기록 및 관련 건강정보 처리에 동의합니다. <a href={import.meta.env.BASE_URL+'privacy.html'}>개인정보처리방침</a></label>}

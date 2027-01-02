@@ -12,6 +12,7 @@ import RunningHome from './RunningHome.jsx'
 import TrainingPage from './pages/TrainingPage.jsx'
 function PaceFields({type,value}){
  if(!type)return null
+ if(type==='ZONE 2')return <><input type="hidden" name="use27" value="1"/><p>Zone 2 기록은 러닝 통계에 반영하며 자동 강도·페이스 보정에는 사용하지 않습니다.</p></>
  return <details><summary>{type} · 기록 설정</summary>
  <label><input type="checkbox" name="use27" defaultChecked/>이 과제의 페이스 추천에 반영</label>
  {type!=='ZONE 2'&&<label>{type==='FARTLEK'?'빠른':'역치'} 구간 평균 페이스 (선택)
@@ -271,7 +272,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  <div className="quick27">
  <label className="performed27">운동일<input type="date" value={performed} min={firstDay} max={today} onChange={e=>setPerformed(e.target.value)}/></label>
  <strong>마지막 메인 구간은 얼마나 힘들었나요?</strong>
- <p>RPE 선택 시 바로 저장됩니다.</p>
+ <p>{workout.sessionType==='ZONE 2'?'RPE는 통계에 저장됩니다. 자동 보정에는 반영하지 않아요.':'RPE 선택 시 바로 저장됩니다.'}</p>
  <div>{Array.from({length:10},(_,i)=><button type="button" key={i} aria-label={'RPE '+(i+1)} disabled={!performed||performed<firstDay||performed>today} onClick={()=>request({...completion27(workout,i+1),actual27:performed})}>{i+1}</button>)}</div>
  <small>1 매우 쉬움 · 10 최대 노력</small>
  <p>{watch?'워치 실측':'프로그램 예상'} {km(watch?.meters||completion27(workout,1).meters)} km</p>
@@ -323,7 +324,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  </>}
 </>}
  {(tab==='설정'||mode==='settings')&&<details name="run-options" key={'privacy'+version} open={tab==='설정'}><summary>기록 동의 · 코치 공유<small>{!consent?'동의 필요':data.share?'공유 중':'비공개'}</small></summary>
- <p>시즌 훈련은 운동 완료 후 RPE를 선택하면 통계에 반영됩니다. 워치 실측값이 없으면 프로그램 예상 거리와 시간이 포함됩니다.</p>
+ <p>시즌 훈련 기록은 통계에 반영됩니다. 자동 강도·페이스 보정에는 역치주와 Fartlek의 결과만 사용합니다. 워치 실측값이 없으면 프로그램 예상 거리와 시간이 포함됩니다.</p>
  <form onSubmit={submit(f=>({action:'settings',consent:f.has('consent'),share:f.has('share'),alias:''}))}>
  <p>개인 통계와 과제 달성률 계산을 위해 날짜, 장소 구분, 거리, 시간, 선택 입력한 운동 강도 및 연결한 트레이너 세션을 보관합니다. 거부해도 다른 NTAC 기능을 사용할 수 있습니다.</p>
  <label><input type="checkbox" name="consent" required defaultChecked={consent}/> [필수] 러닝 기록 및 관련 건강정보 처리에 동의합니다.</label>

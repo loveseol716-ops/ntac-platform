@@ -53,12 +53,14 @@ const sec=x=>Math.round(x/5)*5
 const show=x=>Math.floor(x/60)+'′'+String(x%60).padStart(2,'0')+'″'
 const base=(l,n,i=0)=>{let s=plan(i,l,n);return [s.total/60,Math.max(...s.ids.map(k=>s.sessions[k]))/60]}
 export function level(n,v,m,c){let l=-1;for(let j=0;j<5;j++){let [a,b]=base(j,n);if(v>=a&&m>=b)l=j}return c<4*n&&l>0?l-1:l}
-// Estimate from the member's earlier sessions only. Rebuild after edits/deletions.
-export function estimate27(entries,type,date,effort,work=false){
+const isQuality27=type=>type==='THRESHOLD'||type==='FARTLEK'
+// Only measured work intervals inform automatic pace corrections.
+export function estimate27(entries,type,date,effort){
+ if(!isQuality27(type))return null
  const from=shift(date,-84)
  const rows=(entries||[]).filter(e=>e.source27!=='plan'&&e.session27===type&&e.day>=from&&e.day<date&&
    e.seconds>=300&&e.meters>0&&e.rpe>=1&&e.rpe<=10)
-   .map(e=>({day:e.day,rpe:e.rpe,pace:work?e.work_pace27:1000*e.seconds/e.meters}))
+   .map(e=>({day:e.day,rpe:e.rpe,pace:e.work_pace27}))
    .filter(e=>e.pace>=120&&e.pace<=900)
    .sort((a,b)=>a.day.localeCompare(b.day)).slice(-12)
  const n=rows.length
@@ -130,13 +132,14 @@ export function completion27(x,rpe){
    session27:['ZONE 2','THRESHOLD','FARTLEK'].includes(x.sessionType)?x.sessionType:null}
 }
 function response27(entries,type,date,trainer){
+ if(!isQuality27(type))return 0
  const from=shift(date,-84)
  entries=entries||[]
  const linked=new Set(entries.map(e=>e.trainer).filter(Boolean))
  const prior=entries.filter(e=>e.session27===type&&e.rpe>0&&e.day>=from&&e.day<date)
  const scores=prior.map(e=>{
    const saved=trainer.find(t=>t.id===e.trainer)
-   const goal=e.low27??saved?.target_rpe_min??(type==='ZONE 2'?3:6)
+   const goal=e.low27??saved?.target_rpe_min??6
    return {day:e.day,delta:e.rpe-Math.max(goal,Math.min(e.rpe,e.high27??saved?.target_rpe_max??goal))}
  })
  for(const t of trainer){
@@ -158,6 +161,8 @@ function chooseWeek(i,p,l,ids,entries,results){
  function record(date,day,type,rpe,high){
    if(!['ZONE 2','THRESHOLD','FARTLEK'].includes(type))return
    if(days.includes(date))locked.add(days.indexOf(date))
+   // Easy runs still lock completed calendar slots, but never drive adaptation.
+   if(!isQuality27(type))return
    if(!day||day<from||day>=start||date>=start||!rpe)return
    history.set(date,{day,type,delta:high>0?rpe-high:0})
  }
@@ -179,12 +184,12 @@ function chooseWeek(i,p,l,ids,entries,results){
  const ease=over.length>=2||over.some(x=>x.delta>=2)
  const base=l<2||p.rpe_only
  const freq=p.freq
- const quality=logs.filter(x=>x.type!=='ZONE 2').sort((a,b)=>b.day.localeCompare(a.day))
+ const quality=logs.sort((a,b)=>b.day.localeCompare(a.day))
  let target=ids.includes(2)?2:1
  let reason=''
  if(freq===2&&(base||ease)){
    ids=[0,3]
-   reason=base?'기초 지구력을 위해 편한 러닝 두 번을 배정했어요.':'지난주 RPE가 높아 이번 주는 Zone 2 두 번으로 조정했어요.'
+   reason=base?'기초 지구력을 위해 편한 러닝 두 번을 배정했어요.':'지난주 역치주·변속주 RPE가 높아 이번 주는 Zone 2 두 번으로 조정했어요.'
  }else if(freq<4){
    if(!base&&!ease&&!light(i)&&i<17&&quality.length>=2&&quality[0].type===quality[1].type){
      target=quality[0].type==='THRESHOLD'?2:1
@@ -201,7 +206,7 @@ function chooseWeek(i,p,l,ids,entries,results){
  }
  if(l<0||p.rpe_only)reason='걷기와 조깅을 번갈아 하며 연속으로 달리는 시간을 늘려요.'
  const reduce=ease&&ids.some(j=>j===1||j===2)&&l>=0&&!p.rpe_only
- if(reduce)reason='지난주 RPE가 높아 이번 주 빠른 구간의 목표 강도를 낮췄어요.'
+ if(reduce)reason='지난주 역치주·변속주 RPE가 높아 이번 주 빠른 구간의 목표 강도를 낮췄어요.'
  return {ids,reduce,reason}
 }
 export function sessions27(i,p,config={},race,entries=[]){
@@ -228,12 +233,12 @@ export function sessions27(i,p,config={},race,entries=[]){
      const quality=main&&!easy
      const fast=quality&&type==='FARTLEK'
      const top=fast&&!novice&&k>=2?Math.min(9,effort+1):effort
-     const est=!p.rpe_only&&l>=0&&i!==18&&estimate27(entries,key,date,quality?6:effort,key!=='ZONE 2')
+     const est=quality&&!p.rpe_only&&l>=0&&i!==18&&estimate27(entries,key,date,6)
      const ref=tt&&l>=0&&i!==18?tt*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]:null
      let pace=est?Math.round(est.avg):ref?Math.round(ref):null
-     const feedback=main?response27(entries,key,date,config.results||[]):0
+     const feedback=quality?response27(entries,key,date,config.results||[]):0
      // Never feed planned kilometres back as observations.
-     const provisional=!pace&&!p.rpe_only&&l>=0&&i!==18&&entries.some(e=>e.source27==='plan'&&e.session27===key&&e.day<date&&e.day>=shift(date,-84))
+     const provisional=quality&&!pace&&!p.rpe_only&&l>=0&&i!==18&&entries.some(e=>e.source27==='plan'&&e.session27===key&&e.day<date&&e.day>=shift(date,-84))
      if(provisional)pace=baseline27(l,effort)
      if(quality&&pace){
        const factor=workFactor(type,time,rest)
@@ -244,7 +249,7 @@ export function sessions27(i,p,config={},race,entries=[]){
        const cycle=novice?.12:k===1?.06:light(i)||i===17?.05:i<4?0:-.01
        const calculated=sec(base*(factor+cycle+correction+feedback))-offset*sec(base*.03)
        pace=Math.max(120,calculated,novice||k===1||light(i)||i===17?sec(base*[0,0,1.35,1.24,1.17,1.12,1.07,1.03,1][effort]):0)
-     }else if(pace&&main&&(!est||entries.some(e=>e.source27==='plan'&&e.session27===key&&e.day<date)))pace=Math.round(pace*(1+feedback))
+     }
      const source=provisional?'임시':est?(est.n<4?'임시':'추천'):ref?'TT 참고':''
      steps.push({section,phase,time,effort,top,round,pace,band:band27(pace,effort),source,target:'RPE '+effort+(top===effort?'':'–'+top),
        message:effort<=2?'Walk or jog easily':effort<=4?'Keep a conversational pace':'Stay smooth and controlled'})
