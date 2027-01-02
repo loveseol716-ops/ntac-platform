@@ -1,4 +1,4 @@
-import { SweatPaceSettings } from "./SweatPace.jsx";
+import { PaceStart, SweatPaceSettings } from "./SweatPace.jsx";
 import {useEffect,useState} from "react";
 import {rpc} from "./api.js";
 import {CORE_LIFTS} from "./coreLifts.js";
@@ -6,6 +6,11 @@ import "./Benchmarks.css";
 
 const priority=["back_squat","hang_power_clean","deadlift","bench_press","clean_jerk","snatch"];
 const erg=[["RowErg","2,000m",500],["SkiErg","2,000m",500],["BikeErg","4,000m",1000]];
+function paceLabel(r){
+ if(r.done)return "훈련 보정 · "+r.count+"회";
+ if(["steady","questionnaire"].includes(r.source))return "임시 · "+(r.count||0)+"회 보정";
+ return "추정 페이스";
+}
 function time(seconds){
  const t=Math.round(seconds);
  return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
@@ -64,25 +69,27 @@ export default function Benchmarks(){
  const treadmill=pace["트레드밀"];
  const showTread=treadmill&&(!running||Number(running)!==Number(treadmill.seconds)||treadmill.source!=="tt");
  return <section className="bm" aria-label="내 운동 기록">
- <h3>주요 리프팅 <small>수업 최고 중량 · 1RM</small></h3>
+ <h3>주요 리프팅 <small>1RM 기준</small></h3>
  {lifts.map(id=>{
- const set=best[id],max=maxes[id];
- return <div className="bm-row" key={id}><div>{names[id]}<small>{set?.lift_date||max.lift_date}</small></div>
- <div>{set&&<strong>{set.weight} kg × {set.reps}회</strong>}
- {max&&<small>{max.personal?"직접 입력":max.basis==="measured"?"측정":"추정"} 1RM · {max.weight} kg{set&&" · "+max.lift_date}</small>}</div></div>
+ const estimate=best[id],max=maxes[id];
+ const current=max||estimate;
+ return <div className="bm-row" key={id}><div>{names[id]}<small>{current.lift_date}</small></div>
+ <div><strong>{max?.weight??estimate.estimate} kg</strong>
+ <small>{max?.personal?"직접 입력":max?.basis==="measured"?"측정":"추정"} 1RM</small></div></div>
  })}
- {!lifts.length&&<p>수업을 완료하고 중량을 기록하면 여기에 표시돼요.</p>}
+ {!lifts.length&&<p>1RM을 직접 입력하거나 수업에서 중량을 기록하면 여기에 표시돼요.</p>}
  {empty.length>0&&<details><summary>기록 대기 중인 종목 {empty.length}개</summary><p>{empty.map(id=>names[id]).join(" · ")}</p></details>}
  <LiftEntry maxes={maxes} onSaved={(id,value)=>set(old=>({...old,maxes:{...old.maxes,[id]:value}}))}/>
- <h3>TT 페이스 <small>거리별 평균</small></h3>
+ <h3>기준 페이스 <small>TT · 훈련 보정</small></h3>
  {running>0&&<div className="bm-row"><div>러닝<small>30분 TT</small></div><strong>{time(running)} /km</strong></div>}
- {(!running||showTread)&&<div className="bm-row"><div>트레드밀<small>{treadmill&&treadmill.source!=="tt"?"참고 페이스":"30분 TT"}</small></div><strong>{treadmill?time(treadmill.seconds)+" /km":"미기록"}</strong></div>}
+ {(!running||showTread)&&<div className="bm-row"><div>트레드밀<small>{treadmill&&treadmill.source!=="tt"?paceLabel(treadmill):"30분 TT"}</small></div><strong>{treadmill?time(treadmill.seconds)+" /km":"미기록"}</strong></div>}
  {erg.map(([name,distance,unit])=>{
  const r=pace[name],tt=r?.source==="tt";
  return <div className="bm-row" key={name}><div>{name}<small>{distance}{tt?" · "+time(r.seconds*4):""}</small></div>
  <div><strong>{r?time(r.seconds)+" /"+unit+"m":"미기록"}</strong>
- {r&&!tt&&<small>{r.source==="questionnaire"?"설문 추정":"참고 페이스"} · TT 미측정</small>}</div></div>
+ {r&&!tt&&<small>{paceLabel(r)}</small>}</div></div>
  })}
+ <PaceStart available={[...erg.map(e=>e[0]),...(!running?["트레드밀"]:[])].filter(name=>!pace[name])} onSaved={paces=>set(old=>({...old,paces}))}/>
  <SweatPaceSettings initial={data.paces} onSaved={paces=>set(old=>({...old,paces}))}/>
  </section>
 }
