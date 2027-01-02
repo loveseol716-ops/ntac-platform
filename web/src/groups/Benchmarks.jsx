@@ -1,3 +1,4 @@
+import { SweatPaceSettings } from "./SweatPace.jsx";
 import {useEffect,useState} from "react";
 import {rpc} from "./api.js";
 import {CORE_LIFTS} from "./coreLifts.js";
@@ -9,7 +10,41 @@ function time(seconds){
  const t=Math.round(seconds);
  return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
 }
-export default function Benchmarks({onSettings}){
+function LiftEntry({maxes,onSaved}){
+ const [id,choose]=useState(""),[kg,weight]=useState(""),[date,measure]=useState(""),[msg,tell]=useState(""),[busy,lock]=useState(false);
+ const day=offset=>new Date(Date.now()+32400000-offset*86400000).toISOString().slice(0,10);
+ function change(next){
+  choose(next);weight(maxes[next]?.weight??"");measure(maxes[next]?.lift_date||day(0));tell("");
+ }
+ async function save(e){
+  e.preventDefault();
+  if(busy||!id)return;
+  if(maxes[id]&&!window.confirm("이 종목의 기존 1RM "+maxes[id].weight+"kg을 "+kg+"kg으로 변경할까요?"))return;
+  lock(true);tell("");
+  try{
+   const result=await rpc("nolto_save_my_max",{lift_id:id,kg:Number(kg),tested:date});
+   onSaved(id,{weight:Number(kg),lift_date:date,basis:"measured",personal:true});
+   window.dispatchEvent(new Event("ntac-benchmarks-saved"));
+   tell(result.updated?"저장했어요. 참여 중이거나 예정된 수업의 추천 중량을 갱신했어요.":"저장했어요. 다음 수업부터 추천 중량에 반영돼요.");
+  }catch(err){tell(err.message||"저장하지 못했어요. 다시 시도해 주세요.")}
+  finally{lock(false)}
+ }
+ return <details className="bm-edit">
+ <summary>1RM 입력·수정</summary>
+ <form onSubmit={save}><fieldset disabled={busy}>
+ <label>종목<select required value={id} onChange={e=>change(e.target.value)}>
+ <option value="">종목 선택</option>
+ {[...CORE_LIFTS].sort((a,b)=>(priority.includes(a.id)?priority.indexOf(a.id):99)-(priority.includes(b.id)?priority.indexOf(b.id):99)).map(l=><option key={l.id} value={l.id}>{l.name}</option>)}
+ </select></label>
+ <label>1RM · 바벨 포함 총중량 (kg)<input required type="number" inputMode="decimal" min="7.5" max="600" step="0.01" placeholder="예: 82.5" value={kg} onChange={e=>{weight(e.target.value);tell("")}}/></label>
+ <label>측정일<input required type="date" min={day(180)} max={day(0)} value={date} onChange={e=>{measure(e.target.value);tell("")}}/></label>
+ <small>최근 180일 이내에 한 번 성공한 중량을 입력하세요. 이후 새 수업 기록에 따라 추천 중량이 조정돼요.</small>
+ <button disabled={busy||!id} type="submit">{busy?"저장 중…":"1RM 저장"}</button>
+ </fieldset></form>
+ {msg&&<p role="status">{msg}</p>}
+ </details>
+}
+export default function Benchmarks(){
  const [data,set]=useState(null),[error,fail]=useState(false),[version,retry]=useState(0);
  useEffect(()=>{
   let live=true;
@@ -29,15 +64,16 @@ export default function Benchmarks({onSettings}){
  const treadmill=pace["트레드밀"];
  const showTread=treadmill&&(!running||Number(running)!==Number(treadmill.seconds)||treadmill.source!=="tt");
  return <section className="bm" aria-label="내 운동 기록">
- <h3>주요 리프팅 <small>수업 최고 중량</small></h3>
+ <h3>주요 리프팅 <small>수업 최고 중량 · 1RM</small></h3>
  {lifts.map(id=>{
  const set=best[id],max=maxes[id];
  return <div className="bm-row" key={id}><div>{names[id]}<small>{set?.lift_date||max.lift_date}</small></div>
  <div>{set&&<strong>{set.weight} kg × {set.reps}회</strong>}
- {max&&<small>{max.basis==="measured"?"측정":"추정"} 1RM · {max.weight} kg{set&&" · "+max.lift_date}</small>}</div></div>
+ {max&&<small>{max.personal?"직접 입력":max.basis==="measured"?"측정":"추정"} 1RM · {max.weight} kg{set&&" · "+max.lift_date}</small>}</div></div>
  })}
  {!lifts.length&&<p>수업을 완료하고 중량을 기록하면 여기에 표시돼요.</p>}
  {empty.length>0&&<details><summary>기록 대기 중인 종목 {empty.length}개</summary><p>{empty.map(id=>names[id]).join(" · ")}</p></details>}
+ <LiftEntry maxes={maxes} onSaved={(id,value)=>set(old=>({...old,maxes:{...old.maxes,[id]:value}}))}/>
  <h3>TT 페이스 <small>거리별 평균</small></h3>
  {running>0&&<div className="bm-row"><div>러닝<small>30분 TT</small></div><strong>{time(running)} /km</strong></div>}
  {(!running||showTread)&&<div className="bm-row"><div>트레드밀<small>{treadmill&&treadmill.source!=="tt"?"참고 페이스":"30분 TT"}</small></div><strong>{treadmill?time(treadmill.seconds)+" /km":"미기록"}</strong></div>}
@@ -47,6 +83,6 @@ export default function Benchmarks({onSettings}){
  <div><strong>{r?time(r.seconds)+" /"+unit+"m":"미기록"}</strong>
  {r&&!tt&&<small>{r.source==="questionnaire"?"설문 추정":"참고 페이스"} · TT 미측정</small>}</div></div>
  })}
- <button type="button" onClick={onSettings}>그룹수업 TT 기록 입력·수정 ›</button>
+ <SweatPaceSettings initial={data.paces} onSaved={paces=>set(old=>({...old,paces}))}/>
  </section>
 }
