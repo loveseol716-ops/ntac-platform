@@ -47,6 +47,18 @@ export function TvBoard({plan,stage,members,profile=false,load=false,page=0,remi
           const fields=load?r.fields:r.skills.filter(s=>block==="ALL"||s.block===block).map(s=>({
             label:(s.block!==block?s.block+" · ":"")+(s.label==="기록 없을 때 첫 봉"?"기록 없을 때":scaleLabel(s.label)),value:scaleValue(s.value)
           }));
+          const drills=fields.length===4 && fields.every(f=>/^\d+(?:회|초)\s+/.test(f.value));
+          if(drills) return <g key={i}>
+            <Tile x={x} y={y} w={750} h={218} fill={i%2?"#17292b":"#12352e"}/>
+            <Word x={x+24} y={y+48} width={690} size={46} color={lime}>{r.name}</Word>
+            {fields.map(({value},j)=>{
+              const [amount,...exercise]=value.split(/\s+/);
+              return <g key={j}>
+                <Word x={x+26} y={y+88+j*39} size={34} width={554}>{exercise.join(" ")}</Word>
+                <Word x={x+724} y={y+88+j*39} right size={36} width={130} color={mint}>{amount}</Word>
+              </g>;
+            })}
+          </g>;
           const start=(page%Math.max(1,Math.ceil(fields.length/3)))*3;
           const rows=fields.slice(start,start+3),n=rows.length;
           const h=218;
@@ -66,7 +78,7 @@ export function TvBoard({plan,stage,members,profile=false,load=false,page=0,remi
           </g>;
         })}
       </g>}
-      {!reminder?.pending_count&&<Word x={44} y={878} width={1510} size={32} color={dim}>{profile?"NOLTO TRAINING CLUB":load?"개인별 추천 중량   ·   자세를 우선하고 코치 안내에 따라 조절하세요.":block==="C"&&plan.type==="gentle_sweat"?"나의 목표 강도":block==="A"?"기록이 없을 때만 웜업 첫 봉을 참고하세요. 메인 중량은 TV1에서 확인하세요.":"× 2는 한 손 기준   ·   코치 안내에 따라 조절하세요."}</Word>}
+      {!reminder?.pending_count&&<Word x={44} y={878} width={1510} size={32} color={dim}>{profile?"NOLTO TRAINING CLUB":load?"개인별 추천 중량   ·   자세를 우선하고 코치 안내에 따라 조절하세요.":block==="B"&&plan.type==="bomb_sweat"?"내 동작 기준":block==="C"&&plan.type==="gentle_sweat"?"나의 목표 강도":block==="A"?"기록이 없을 때만 웜업 첫 봉을 참고하세요. 메인 중량은 TV1에서 확인하세요.":"× 2는 한 손 기준   ·   코치 안내에 따라 조절하세요."}</Word>}
     </svg>
   </main>;
 }

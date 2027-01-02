@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {boxPair,boxValue,stepBox,linkedScales,validate} from "../web/src/groups/weekEdit.js";
+const row={block:"B",label:"박스",kind:"s",v:Array(3).fill("코치 확인")};
+const draft={description:"ATHLETE  /  W01\n\nB  /  10:00\n12 Box Step-Overs\nLoad • Box (ask coach)",scales:[row],at:[10,25,40],ops:"test",movements:[]};
+assert.equal(validate(draft),"");
+assert.equal(stepBox(row,"Box Jump-Overs"),false);
+assert.equal(stepBox(row,"Double DB Box Step-Overs"),true);
+assert.deepEqual(boxPair(boxValue(["50","40"])),["50","40"]);
+assert.equal(boxValue(["",""]),"코치 확인");
+assert.ok(validate({...draft,scales:[{...row,v:Array(3).fill("50/cm")}]}));
+const edit={...draft,description:draft.description.replace("(ask coach)","50/40cm")};
+const scales=linkedScales(draft,edit);
+assert.deepEqual(scales[0].v,["50/40cm","50/40cm","50/40cm"]);
+assert.equal(validate({...edit,scales}),"");

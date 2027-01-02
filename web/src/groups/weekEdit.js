@@ -18,9 +18,23 @@ export function loads(body){
  return entries;
 }
 export const matches=(list,label)=>list.filter(e=>e.key===simple(scaleLabel(label)));
+export const stepBox = (row,body) => /^Box$/i.test(scaleLabel(row.label)) && /\bBox Step[- ]Overs?\b/i.test(body||"");
+export function boxPair(value){
+ const pair=/^(\d*)\/(\d*)cm$/.exec(value);
+ return pair?pair.slice(1):["",""];
+}
+export function boxValue(pair){
+ return pair.some(Boolean)?pair.join("/")+"cm":"코치 확인";
+}
 export function linkedScales(original,edit){
  const old=sections(original.description),now=sections(edit.description);
  return edit.scales.map(row=>{
+  const body=now.find(b=>b.key===row.block)?.body;
+  if(stepBox(row,body)){
+   const h=loads(body).find(v=>v.key==="box");
+   const value=h&&/^\d+\/\d+cm$/.test(h.value)?h.value:row.v[2];
+   return {...row,v:Array(3).fill(value)};
+  }
   const base=original.scales.filter(r=>r.block===row.block&&r.label===row.label);
   if(base.length!==1||base[0].v[2]!==row.v[2])return row;
   const values=parts=>matches(loads(parts.find(b=>b.key===row.block)?.body||""),row.label);
@@ -86,6 +100,12 @@ export function validate(d){
  if(!d.ops.trim()||d.ops.length>3000)return "코치 메모를 1~3,000자로 입력하세요.";
  if(/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(d.description))return "회원용 운동표는 영어로 작성하세요. 한국어는 코치 메모에 적을 수 있어요.";
  if(d.at.some((v,i)=>v===""||v<0||v>60||(i&&v<d.at[i-1])))return "TV 시작 시간을 A, B, C 순서로 확인하세요.";
+ for(const row of d.scales){
+  const body=sections(d.description).find(p=>p.key===row.block)?.body;
+  if(!stepBox(row,body))continue;
+  if(row.v[2]!=="코치 확인"&&!boxPair(row.v[2]).every(v=>/^[1-9]\d{0,2}$/.test(v)))return "박스 높이는 남녀 모두 입력하거나 두 칸을 비워 주세요.";
+  if(loads(body).some(e=>e.key==="box"&&e.value!==row.v[2]))return "박스 높이는 남/여 순서로 입력해 주세요.";
+ }
  const invalid=d.scales.find(s=>!s.label.trim()||s.v.some(v=>!v.trim()||v.length>32));
  if(invalid)return invalid.block+" 구간의 TV 항목과 L1~L3 값을 모두 입력하거나 빈 항목을 삭제하세요.";
  const m=d.movements[0];

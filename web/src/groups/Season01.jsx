@@ -1,4 +1,4 @@
-import {sections,joinSections,signature,loads,matches,linkedScales,stockRow,stockDescription,equipment,nearestLoad,editLevel,ratioValues,changes,validate} from "./weekEdit.js";
+import {stepBox,boxPair,boxValue,sections,joinSections,signature,loads,matches,linkedScales,stockRow,stockDescription,equipment,nearestLoad,editLevel,ratioValues,changes,validate} from "./weekEdit.js";
 import {scaleLabel,scaleValue,coachNotes} from "./seasonEnglish.js";
 import {AthleteBoard} from "./AthleteBoard.jsx";
 import { useState, useEffect } from "react";
@@ -13,7 +13,7 @@ async function get(name,params={}) {
 const hint="중량은 남/여 순서로 표시합니다. ×2는 한 손 기준이며 첫 봉은 웜업용입니다.";
 function Scales({rows}){
   return <><div className="ns-scroll"><table><thead><tr>{["구간 · 동작","L1","L2","L3"].map(t=><th key={t}>{t}</th>)}</tr></thead>
-    <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {scaleLabel(s.label)}<small>{s.kind==="g"?"짐네스틱":"근력"}</small></th>{s.v.map((v,j)=><td key={j} data-level={"L"+(j+1)}>{scaleValue(v)}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
+    <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {scaleLabel(s.label)}<small>{s.kind==="g"?"짐네스틱":scaleLabel(s.label)==="Box"&&s.v.every(v=>v===s.v[0])?"남/여":"근력"}</small></th>{s.v.map((v,j)=><td key={j} data-level={"L"+(j+1)}>{scaleValue(v)}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
 }
 function trainingNote(rule){
  if(!rule)return "";
@@ -209,16 +209,26 @@ function ClassEditor({x,edit,write,busy,msg,save,cancel,weeks,inventory={}}){
  const weights=gear[i];
  const shown=s.v.map((v,j)=>(j===2&&!linked)||raw._manual?.[j]?linkedRows[i].v[j]:v);
  const row=patch=>updateRow(i,patch);
+ const paired=stepBox(s,part.body);
+ const heights=boxPair(s.v[2]);
+ const setHeight=(j,v)=>{
+   if(!/^\d{0,3}$/.test(v))return;
+   const value=boxValue(replaceAt(heights,j,v));
+   const printed=value==="코치 확인"?"(ask coach)":value;
+   const body=part.body.replace(/^Load\s*•.*$/gmi,line=>line.replace(/\bBox (?:[\d/]+\s*cm|\(ask coach\))/gi,"Box "+printed));
+   patchSection({body},{scales:replaceAt(edit.scales,i,{...raw,v:Array(3).fill(value)})});
+ };
  return <div key={i} className="we-row">
  <div className="we-two"><label>TV 항목<input aria-label={key+" TV 항목 "+(i+1)} required maxLength={24} value={scaleLabel(s.label)} onChange={e=>row({label:e.target.value})}/></label>
- <label>레벨 기준<select value={s.kind} onChange={e=>row({kind:e.target.value})}><option value="s">근력</option><option value="g">짐네스틱</option></select></label></div>
+ {paired?<strong>스텝오버 · 남녀 기준</strong>:<label>레벨 기준<select value={s.kind} onChange={e=>row({kind:e.target.value})}><option value="s">근력</option><option value="g">짐네스틱</option></select></label>}</div>
+ {paired?<><div className="we-two">{["남성","여성"].map((name,j)=><label key={name}>{name} 높이 (cm)<input inputMode="numeric" placeholder="코치 확인" value={heights[j]} onChange={e=>setHeight(j,e.target.value)}/></label>)}</div><small>모든 레벨에 동일 적용 · 두 칸을 모두 비우면 코치 확인으로 표시됩니다.</small></>:<>
  <div className="we-three">{shown.map((v,j)=><label key={j}>L{j+1}<input aria-label={scaleLabel(s.label)+" L"+(j+1)} required maxLength={32} value={scaleValue(v)} onChange={e=>row(editLevel(raw,j,e.target.value))} onBlur={()=>{if(weights&&!linked&&v!==s.v[j])row(editLevel(raw,j,nearestLoad(v,weights)))}}/></label>)}</div>
  {weights&&<small>보유 중량 · {weights.join(" / ")} kg</small>}
  {weights&&shown.some((v,j)=>v!==s.v[j])&&<small className="we-auto">적용 중량 · {s.v.map((v,j)=>"L"+(j+1)+" "+scaleValue(v)).join("　")}</small>}
  {ratio&&ratio.map((value,j)=>value!==null&&!raw._manual?.[j]&&s.v[j]!==raw._basis[j]&&<small key={j} className="we-auto">L{j+1} 자동 계산 · {raw._basis[j]} → {s.v[j]} kg</small>)}
  {manual&&raw._basis&&ratioValues(raw._basis,s.v[2])&&<button type="button" onClick={()=>row({_manual:[],v:raw.v.map((v,j)=>j<2&&ratioValues(raw._basis,s.v[2])[j]!=null?raw._basis[j]:v)})}>기존 비율로 다시 계산</button>}
  {linked&&<small className="we-auto">운동표와 연동 · L3 {edit.scales[i].v[2]} → {s.v[2]}</small>}
- {match.length===1&&nearestLoad(match[0].value,weights)!==s.v[2]&&<button type="button" onClick={()=>row(editLevel(raw,2,match[0].value))}>운동표의 {match[0].value}을 L3에 적용</button>}
+ {match.length===1&&nearestLoad(match[0].value,weights)!==s.v[2]&&<button type="button" onClick={()=>row(editLevel(raw,2,match[0].value))}>운동표의 {match[0].value}을 L3에 적용</button>}</>}
  <div className="we-tools"><select className="we-block" aria-label={scaleLabel(s.label)+" 구간"} value={key} onChange={e=>row({block:e.target.value})}>{choices.filter(c=>["A","B","C"].includes(c)).map(b=><option key={b} value={b}>{b} 구간</option>)}</select><select aria-label={scaleLabel(s.label)+" 교체"} value="" onChange={e=>row({...presets[+e.target.value],block:key,_basis:presets[+e.target.value].v,_manual:[]})}><option value="" disabled>다른 동작 불러오기</option>{presets.map((r,j)=><option key={j} value={j}>{scaleLabel(r.label)} · {r.v.map(scaleValue).join(" / ")}</option>)}</select>
  <button type="button" onClick={()=>change({scales:edit.scales.filter((_,j)=>i!==j)})}>삭제</button></div>
  </div>})}
@@ -240,7 +250,7 @@ function ClassEditor({x,edit,write,busy,msg,save,cancel,weeks,inventory={}}){
 const questions=[
  ["strength","바벨 운동을 할 때 어느 정도 도움이 필요한가요?",["기본 자세부터 배우고 있어요","코치가 중량을 정해 주면 자세를 유지해요","목표 횟수와 남은 힘에 맞춰 직접 중량을 조절해요"]],
  ["gym","맨몸 운동을 반복할 때 보통 어느 정도 보조가 필요한가요?",["높이를 낮추거나 지지대가 필요해요","밴드나 부분 동작으로 반복해요","보조 없이 전체 범위로 반복해요"]],
- ["ref","TV에 어떤 중량을 표시할까요?",["남·여 모두","남성 기준","여성 기준"]]
+ ["ref","TV에 중량과 스텝오버 높이를 어떤 기준으로 표시할까요?",["남·여 모두","남성 기준","여성 기준"]]
 ];
 const refValues=["both","male","female"];
 const choiceValue=(key,index)=>key==="ref"?refValues[index]:index+1;
