@@ -29,6 +29,35 @@ export function linkedScales(original,edit){
   return {...row,v:[row.v[0],row.v[1],after[0].value]};
  });
 }
+
+// Keep the original ratios across keystrokes. Editor-only fields never reach the RPC.
+const weightParts=value=>{
+ const text=value.trim().replace(/\s*kg\b/gi,"").replace(/\s*\/\s*/g,"/");
+ if(!/^\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?$/.test(text))return null;
+ return text.split("/").map(Number);
+};
+export function ratioValues(basis,top){
+ const old=weightParts(basis[2]),next=weightParts(top);
+ if(!old||!next||old.length!==next.length||old.some(v=>v===0))return null;
+ const result=basis.slice(0,2).map(value=>{
+  const parts=weightParts(value);
+  if(!parts||parts.length!==old.length)return null;
+  return parts.map((v,i)=>next[i]===old[i]?v:Math.round((v*next[i]/old[i]+Number.EPSILON)*100)/100).join("/");
+ });
+ return result.some(v=>v!==null)?result:null;
+}
+export function levelRow(row){
+ const {_basis:base,_manual:manual=[],...clean}=row;
+ if(!base||row.kind!=="s"||row.v[2]===base[2])return clean;
+ const values=ratioValues(base,row.v[2]);
+ if(!values)return clean;
+ return {...clean,v:row.v.map((value,i)=>i<2&&!manual[i]&&values[i]!=null?values[i]:value)};
+}
+export function editLevel(row,index,value){
+ const manual=[...(row._manual||[])];
+ if(index<2)manual[index]=true;
+ return {v:row.v.map((v,i)=>index===i?value:v),_manual:manual};
+}
 export function changes(x,draft){
  const prev=sections(x.description),next=sections(draft.description);
  const diff=[];
