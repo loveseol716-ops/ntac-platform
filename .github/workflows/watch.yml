@@ -1,0 +1,41 @@
+name: NTAC Windows Watch
+on:
+  push:
+    branches: [main]
+    paths: ['station/**', '.github/workflows/watch.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: station
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install bleak==0.22.3 pywin32==310 pyinstaller==6.14.2
+      - name: Configure public client
+        shell: python
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL }}
+          KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          import os,base64,json
+          url,key=os.environ['URL'].rstrip('/'),os.environ['KEY']
+          assert url.startswith('https://') and (key.startswith('sb_publishable_') or json.loads(base64.urlsafe_b64decode(key.split('.')[1]+'==='))['role']=='anon')
+          open('station_config.py','w').write(f'URL={url!r}\nKEY={key!r}\n')
+      - run: python test_station.py
+      - run: python -m PyInstaller --noconfirm --onefile --windowed --collect-all bleak --collect-all winrt --name NTAC-Watch receiver.py
+      - run: |
+          $p = Start-Process .\dist\NTAC-Watch.exe -ArgumentList "--check" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'startup failed' }
+        timeout-minutes: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NTAC-Watch-Windows
+          path: station/dist/NTAC-Watch.exe
+          if-no-files-found: error
