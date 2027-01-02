@@ -208,6 +208,7 @@ export default function GroupMember({ profile }) {
       setEditing(p);
     }
   }, [mandatoryRecord, pendingRecord?.class_id, selected, p?.id, p?.revision, editing]);
+  const sweat = ["gentle_sweat", "bomb_sweat"].includes(trainingClass(c));
   const canEdit =
     p &&
     !p.finalized &&
@@ -306,7 +307,7 @@ export default function GroupMember({ profile }) {
                     onClick={() =>
                       act(
                         () => rpc("group_join", { cid: c.id }),
-                        "수업에 참여했어요. 추천 중량을 확인해 주세요.",
+                        sweat ? "수업에 참여했어요. 목표 페이스를 확인해 주세요." : "수업에 참여했어요. 추천 중량을 확인해 주세요.",
                       )
                     }
                   >
@@ -322,7 +323,7 @@ export default function GroupMember({ profile }) {
                       : "수업 시작 30분 전부터 종료 시간까지 참여할 수 있어요."}
                   </p>
                 )}
-              {p && c.status === "live" && canEdit && !!quickLifts(c).length && <button className="g-primary g-full" onClick={() => setEditing(p)}>운동 후 마지막 세트 기록</button>}
+              {p && c.status === "live" && canEdit && !sweat && !!quickLifts(c).length && <button className="g-primary g-full" onClick={() => setEditing(p)}>운동 후 마지막 세트 기록</button>}
               {p && c.status === "ended" && (
                 <>
                   <section className="g-panel">
@@ -335,8 +336,7 @@ export default function GroupMember({ profile }) {
                       </span>
                     </div>
                     <p className="g-muted">
-                      마지막으로 완료한 세트의 중량·반복 수·RPE를 남겨 주세요. 종료 후
-                      24시간까지 수정할 수 있어요.
+                      {sweat ? "필요한 경우 운동 결과를 남겨 주세요." : "마지막으로 완료한 세트의 중량·반복 수·RPE를 남겨 주세요."} 종료 후 24시간까지 수정할 수 있어요.
                     </p>
                     {c.movements.map((m) => (
                       <div key={m.id} className="g-recommendation">
@@ -395,12 +395,12 @@ export default function GroupMember({ profile }) {
                 ["active", "completed"].includes(p.status) &&
                 c.status !== "cancelled" && (
                   <>
-                    <Recommendations
+                    {!sweat && <Recommendations
                       participant={p}
                       c={c}
                       exercises={exercises}
-                    />
-                    {["open", "live"].includes(c.status) && (
+                    />}
+                    {!sweat && ["open", "live"].includes(c.status) && (
                       <p className="g-auto-flow">
                         추천 중량을 확인하고 운동하세요. 운동을 마치면 마지막 세트만
                         기록해 주세요.
@@ -416,8 +416,8 @@ export default function GroupMember({ profile }) {
               </>}
               <Program c={c} exercises={exercises} />
 
-              {c.class_type_id === "gentle_sweat" && <MySweatPaces classId={c.id} description={c.description} />}
-              {editing && p && (quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && !mandatoryRecord && setEditing(null)} onSave={async (entries) => {
+              {sweat && <MySweatPaces classId={c.id} description={c.description} />}
+              {editing && p && (!sweat && quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && !mandatoryRecord && setEditing(null)} onSave={async (entries) => {
                 if (await act(() => rpc("group_save_last_sets", {pid:editing.id,expected_revision:editing.revision,entries}), "마지막 세트 기록을 저장했어요.")) setEditing(null);
               }} /> : <RecordEditor
                   participant={editing}

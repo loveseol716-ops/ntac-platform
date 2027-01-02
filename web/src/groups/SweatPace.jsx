@@ -209,7 +209,7 @@ export function PaceTargets({ targets, tv = false }) {
           const range = high && Math.round(high) !== Math.round(seconds);
           return <div className="g-pace-row" key={machine}>
             <span>{machineLabels[machine] || machine}</span>
-            <strong>{seconds ? `${formatPace(seconds)}${range ? `–${formatPace(high)}` : ""}` : "대화 가능한 강도"}</strong>
+            <strong>{seconds ? `${formatPace(seconds)}${range ? `–${formatPace(high)}` : ""}` : "기준 기록 없음"}</strong>
             {seconds && <small>{unit}{machine === "트레드밀" ? ` · ${(3600 / (high || seconds)).toFixed(1)}${high > seconds ? `–${(3600 / seconds).toFixed(1)}` : ""} km/h` : ""}</small>}
             {source === "calibrated" && <small>훈련 보정</small>}
             {source === "steady" && <small>임시 페이스</small>}
@@ -223,18 +223,21 @@ export function PaceTargets({ targets, tv = false }) {
   </div>;
 }
 
-export function ParticipantSweatPaces({ participantId, description }) {
+export function ParticipantSweatPaces({ participantId, description, revision, compact = false }) {
   const [result, setResult] = useState(null);
   useEffect(() => {
     let live = true;
-    rpc("group_participant_sweat_targets", { pid: participantId })
+    const refresh = () => rpc("group_participant_sweat_targets", { pid: participantId })
       .then((rows) => { if (live) setResult({ participantId, description, rows }); })
       .catch(() => { if (live) setResult({ participantId, description, error: true }); });
-    return () => { live = false; };
-  }, [participantId, description]);
+    refresh();
+    const timer = compact ? setInterval(refresh, 10000) : null;
+    return () => { live = false; if (timer) clearInterval(timer); };
+  }, [participantId, description, revision, compact]);
   if (result?.participantId !== participantId || result?.description !== description)
     return <p role="status">목표 페이스를 불러오는 중이에요.</p>;
   if (result.error) return <p role="alert">목표 페이스를 불러오지 못했어요.</p>;
+  if (compact) return result.rows?.length ? <PaceTargets targets={result.rows} /> : <p className="g-muted">설정된 페이스 구간이 없어요.</p>;
   return <section className="g-panel">
     <h3>목표 페이스</h3>
     {result.rows?.length ? <PaceTargets targets={result.rows} /> : <p>설정된 페이스 구간이 없어요.</p>}
@@ -265,5 +268,5 @@ export function MySweatPaces({ classId, description }) {
     <PaceTargets targets={result.rows} />
     <PaceStart available={[...new Set(result.rows.filter(r=>!r.seconds).map(r=>r.machine))]} onSaved={()=>refresh(n=>n+1)}/>
     <PaceCheck key={classId} rows={result.rows} classId={classId} onSaved={()=>refresh(n=>n+1)}/>
-  </section> : null;
+  </section> : <section className="g-panel"><h3>내 목표 페이스</h3><p className="g-muted">설정된 페이스 구간이 없어요.</p></section>;
 }

@@ -4,6 +4,7 @@ import { GROUP_TV_ENABLED } from "./features.js";
 import GroupNotices from "./GroupNotices.jsx";
 import MemberTrainingHistory from "./MemberTrainingHistory.jsx";
 import ClassFloorRoster from "./ClassFloorRoster.jsx";
+import { ParticipantSweatPaces } from "./SweatPace.jsx";
 import LastSetRecord, { quickLifts } from "./LastSetRecord.jsx";
 import MemberCalendar from "./MemberCalendar.jsx";
 import ProgramArchive from "./ProgramArchive.jsx";
@@ -139,6 +140,8 @@ export default function GroupAdmin({ profile, onManageMembers }) {
     coaches = admin
       ? directory.filter((p) => ["owner", "admin", "coach"].includes(p.role))
       : [profile];
+  const sweat = ["gentle_sweat", "bomb_sweat"].includes(trainingClass(c));
+  const recommendationLabel = sweat ? "추천 페이스" : "추천 중량";
   const liveAssessment = c?.status === "live" && c.movements.some(({ id }) =>
     /^w6-(?:back-squat|hang-power-clean|ski-2000|row-2000|power-[1-3]|metcon)$/.test(id),
   );
@@ -333,7 +336,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                       </button>
                     </div>
                   ) : null}
-                  {!["draft","cancelled"].includes(c.status) && !c.archived_at && <button className="g-primary g-full g-open-floor" onClick={openFloor}>추천 중량 시스템 열기 <span>멤버 추가 · 개인별 추천 · 운동 기록</span></button>}
+                  {!["draft","cancelled"].includes(c.status) && !c.archived_at && <button className="g-primary g-full g-open-floor" onClick={openFloor}>{recommendationLabel} 시스템 열기 <span>멤버 추가 · {sweat ? "개인별 목표 페이스" : "개인별 추천 · 운동 기록"}</span></button>}
                   <div className="g-admin-columns">
                     <div>
                       <details className="g-class-context-details"><summary>이번 주 훈련 방향</summary><TrainingContext
@@ -345,7 +348,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                       {admin && <SeasonGuide admin key={c.id} cid={c.id}/> }
                       {admin && (c.key_description || c.design_exception_reason) && <details className="g-class-context-details"><summary>코칭 메모 · 관리자 전용</summary><KeyDescription value={c.key_description} exceptionReason={c.design_exception_reason} /></details>}
                     </div>
-                    {!quickLifts(c).length && <section className="g-panel g-admin-roster">
+                    {(sweat || !quickLifts(c).length) && <section className="g-panel g-admin-roster">
                       <div className="g-heading">
                         <h3>
                           참가자{" "}
@@ -367,8 +370,8 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                       </div>
                       <p className="g-muted">
                         {c.status === "ended"
-                          ? "실제로 수행한 중량과 횟수를 기록해 주세요."
-                          : "회원별 추천 중량을 확인하고 칠판이나 구두로 안내해 주세요."}
+                          ? (sweat ? "필요한 경우 수업 기록을 확인해 주세요." : "실제로 수행한 중량과 횟수를 기록해 주세요.")
+                          : `회원별 ${recommendationLabel}${sweat ? "를" : "을"} 확인하고 안내해 주세요.`}
                       </p>
                       {!detail.participants.length && (
                         <p className="g-empty">
@@ -389,7 +392,8 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                               </small>
                             </div>
                           </div>
-                          {["active", "completed"].includes(p.status) &&
+                          {sweat && !floorOpen && ["active", "completed"].includes(p.status) && c.status !== "ended" && <ParticipantSweatPaces participantId={p.id} description={c.description} revision={p.revision} compact />}
+                          {!sweat && ["active", "completed"].includes(p.status) &&
                             c.status !== "ended" &&
                             c.movements
                               .filter((m) => m.kind === "weight")
@@ -454,7 +458,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                                           cid: c.id,
                                           user_ids: [p.user_id],
                                         }),
-                                      "멤버가 입장했어요. 추천 중량을 확인해 주세요.",
+                                      `멤버가 입장했어요. ${recommendationLabel}${sweat ? "를" : "을"} 확인해 주세요.`,
                                     )
                                   }
                                 >
@@ -485,7 +489,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                             {["active", "completed"].includes(p.status) &&
                               c.status !== "cancelled" && (
                                 <>
-                                  <button
+                                  {(!sweat || c.status === "ended") && <button
                                     onClick={() => openRecord(p)}
                                   >
                                     {c.status === "ended"
@@ -493,8 +497,8 @@ export default function GroupAdmin({ profile, onManageMembers }) {
                                       : liveAssessment && quickLifts(c).length
                                         ? "테스트 기록 입력"
                                         : "추천 조정"}
-                                  </button>
-                                  {liveAssessment && !quickLifts(c).length && (
+                                  </button>}
+                                  {liveAssessment && (sweat || !quickLifts(c).length) && (
                                     <button onClick={() => openRecord(p, true)}>
                                       테스트 기록 입력
                                     </button>
@@ -726,13 +730,13 @@ export default function GroupAdmin({ profile, onManageMembers }) {
           }}
         />
       )}
-      {floorOpen && c && <Dialog fullScreen title={`${classTime(c.starts_at)} · ${c.title} · 추천 중량`} onClose={() => !busy && setFloorOpen(false)}>
+      {floorOpen && c && <Dialog fullScreen title={`${classTime(c.starts_at)} · ${c.title} · ${recommendationLabel}`} onClose={() => !busy && setFloorOpen(false)}>
         <p className="g-floor-date">{seoulDate(c.starts_at)} · {c.duration_minutes}분</p>
-        <ClassFloorRoster c={c} participants={detail.participants} exercises={exercises} directory={directory} isAdmin={admin} busy={busy} error={error} onRecord={(p) => openRecord(p)}
+        <ClassFloorRoster c={c} sweat={sweat} liveAssessment={liveAssessment} participants={detail.participants} exercises={exercises} directory={directory} isAdmin={admin} busy={busy} error={error} onRecord={(p) => openRecord(p, sweat && liveAssessment)}
           onCancel={(p) => act(() => rpc("group_cancel_participation", { pid: p.id, expected_revision: p.revision }), "멤버 참여를 취소했어요.")}
           onJoin={(id,exception) => act(() => rpc("group_join", {cid:c.id,user_ids:[id],allow_exception:exception}), "멤버를 추가했어요.")} />
       </Dialog>}
-      {record && c && (quickLifts(c).length ? <LastSetRecord participant={record} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && setRecord(null)} onSave={async (entries) => {
+      {record && c && (!sweat && quickLifts(c).length ? <LastSetRecord participant={record} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && setRecord(null)} onSave={async (entries) => {
         if (await act(() => rpc("group_save_last_sets", {pid:record.id,expected_revision:record.revision,entries}), "마지막 세트 기록을 저장했어요.")) setRecord(null);
       }} /> : <RecordEditor
           participant={record}
@@ -759,8 +763,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
       {adding && (
         <Dialog title="멤버 입장" onClose={() => !busy && setAdding(false)}>
           <p className="g-muted">
-            수업에 참여할 회원을 선택하세요. 입장하면 회원과 코치의 앱에서 추천
-            중량을 확인할 수 있어요.
+            수업에 참여할 회원을 선택하세요. 입장하면 회원과 코치의 앱에서 {recommendationLabel}{sweat ? "를" : "을"} 확인할 수 있어요.
           </p>
           <input
             aria-label="참가자 검색"
