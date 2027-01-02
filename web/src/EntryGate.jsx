@@ -1,3 +1,4 @@
+import { FirstClassSetup } from "./groups/Season01.jsx";
 import {SeasonApply} from './Season27.jsx'
 import { lazy, Suspense, useEffect, useState } from "react";
 import ProfileDialog from "./ProfileDialog.jsx";
@@ -232,6 +233,7 @@ export default function EntryGate() {
         group: "그룹수업",
       };
     return (
+      <FirstClassSetup key={profile.id} active={!!groupContext?.member?.active} onLogout={logout}>
       <div
         className={`member-shell ${mode === "management" ? "wide-shell" : mode === "group" ? "group-shell" : ["ntac", "pt"].includes(mode) ? "member-wide" : ""}`}
       >
@@ -315,6 +317,7 @@ export default function EntryGate() {
           </Suspense>
         )}
       </div>
+      </FirstClassSetup>
     );
   }
   if (view === "login")

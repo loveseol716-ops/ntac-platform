@@ -104,10 +104,74 @@ function PrescriptionEditor({edit,change}){
 }
 
 const questions=[
- ["strength","바벨 운동을 할 때 어느 정도 도움이 필요한가요?",["기본 자세부터 배우고 있어요","코치가 중량을 정해 주면 자세를 유지해요","목표 횟수와 RIR에 맞춰 직접 중량을 조절해요"]],
+ ["strength","바벨 운동을 할 때 어느 정도 도움이 필요한가요?",["기본 자세부터 배우고 있어요","코치가 중량을 정해 주면 자세를 유지해요","목표 횟수와 남은 힘에 맞춰 직접 중량을 조절해요"]],
  ["gym","맨몸 운동을 반복할 때 보통 어느 정도 보조가 필요한가요?",["높이를 낮추거나 지지대가 필요해요","밴드나 부분 동작으로 반복해요","보조 없이 전체 범위로 반복해요"]],
  ["ref","TV에 어떤 중량을 표시할까요?",["남·여 모두","남성 기준","여성 기준"]]
 ];
+const refValues=["both","male","female"];
+const choiceValue=(key,index)=>key==="ref"?refValues[index]:index+1;
+
+export function FirstClassSetup({active,children,onLogout}){
+ const [phase,phaseTo]=useState("loading");
+ const [step,go]=useState(0);
+ const [answers,setAnswers]=useState({});
+ const [busy,lock]=useState(false);
+ const [error,report]=useState("");
+ const [attempt,retry]=useState(0);
+ useEffect(()=>{
+   if(!active)return;
+   let live=true;
+   get("profile").then(p=>{
+     if(!live)return;
+     if(typeof p?.configured!=="boolean")throw new Error("설정 상태를 확인할 수 없습니다.");
+     phaseTo(p.configured?"ready":"questions");
+   }).catch(()=>{if(live)phaseTo("failed")});
+   return ()=>{live=false};
+ },[active,attempt]);
+ if(!active||phase==="ready")return children;
+ const question=questions[step];
+ async function finish(){
+   if(busy||questions.some(([key])=>answers[key]==null))return;
+   lock(true);report("");
+   try{
+     const saved=await get("profile",{settings:answers});
+     if(!saved?.configured||questions.some(([key])=>saved[key]!==answers[key]))throw new Error();
+     phaseTo("ready");
+   }catch{report("저장하지 못했어요. 선택한 답은 그대로 있으니 다시 시도해 주세요.")}
+   finally{lock(false)}
+ }
+ return <main className="groups nt-intro">
+ <section className="ns nt-level" aria-label="그룹수업 첫 설정">
+ <div className="nt-caption">NOLTO　/　PROGRAM 2.0</div>
+ {phase==="loading"?<p role="status">수업 설정을 확인하고 있어요.</p>:phase==="failed"?<>
+ <p role="alert">수업 설정을 불러오지 못했어요.</p>
+ <button type="button" onClick={()=>{phaseTo("loading");retry(v=>v+1)}}>다시 불러오기</button>
+ </>:<>
+ <div className="nt-progress" aria-hidden="true">{questions.map(([key],i)=><span key={key} className={i<=step?"filled":""}/>)}</div>
+ <div aria-live="polite" aria-atomic="true">
+ {question?<><small>{step+1} / 3　·　{["근력","짐네스틱","TV 중량 표시"][step]}</small>
+ <h1>{question[1]}</h1></>:<h1>이대로 수업을 시작할까요?</h1>}
+ </div>
+ {question?<div key={step}>
+ <p>{["평소 운동하는 모습을 골라 주세요. 수업 TV에 나에게 맞는 동작과 중량을 안내해 드려요.","무리 없이 여러 번 할 수 있는 동작을 기준으로 골라 주세요.","남녀 중량이 함께 적힌 동작에 적용돼요. 메인 바벨 중량은 개인 운동 기록으로 계산해요."][step]}</p>
+ <div className="nt-choices">{question[2].map((answer,i)=>{
+ const value=choiceValue(question[0],i);
+ return <button type="button" key={answer} aria-pressed={answers[question[0]]===value} onClick={()=>{
+ setAnswers({...answers,[question[0]]:value});go(step+1);
+ }}>{answer}<span aria-hidden="true">›</span></button>
+ })}</div></div>:<>
+ <div className="nt-review">{questions.map(([key,,choices],i)=><div key={key}><small>{["근력","짐네스틱","TV 중량"][i]}</small><b>{key==="ref"?choices[refValues.indexOf(answers.ref)]:"L"+answers[key]+" · "+["기초","표준","애슬릿"][answers[key]-1]}</b></div>)}</div>
+ <p>나중에 내 프로필에서 수업 난이도를 바꿀 수 있어요.</p>
+ {error&&<p role="alert">{error}</p>}
+ <button className="nt-save" type="button" disabled={busy} onClick={finish}>{busy?"저장 중…":"저장하고 시작하기"}</button>
+ </>}
+ {step>0&&<button className="nt-previous" type="button" disabled={busy} onClick={()=>{go(step-1);report("")}}>‹ 이전</button>}
+ </>}
+ </section>
+ <button className="nt-exit" type="button" disabled={busy} onClick={onLogout}>로그아웃</button>
+ </main>
+}
+
 export function LevelSettings({labels=[],onSave}){
  const [p,set]=useState(null),[msg,say]=useState(""),[busy,lock]=useState(false);
  useEffect(()=>{get("profile").then(set).catch(e=>say(e.message))},[]);
@@ -123,7 +187,7 @@ export function LevelSettings({labels=[],onSave}){
  return <details className="ns nt-level"><summary>내 수업 난이도 {p&&" · 근력 L"+p.strength+" / 짐네스틱 L"+p.gym}</summary>
  <small>평소 컨디션을 기준으로 골라 주세요. 메인 바벨 중량은 개인 운동 기록으로 계산합니다.</small>
  {p&&<fieldset disabled={busy}>{questions.map(([key,title,choices])=><div className="nt-q" key={key}><b>{title}</b><div>{choices.map((answer,i)=>{
- const value=key==="ref"?["both","male","female"][i]:i+1;
+ const value=choiceValue(key,i);
  return <button type="button" key={answer} aria-pressed={p[key]===value} onClick={()=>{set({...p,[key]:value});say("")}}>{key!=="ref"&&<span>L{i+1}　</span>}{answer}</button>
  })}</div></div>)}
  <small>수업에서 ‘기초’를 고르면 한 단계 낮춰요. ‘도전’을 골라도 기술 레벨은 유지해요.</small>
@@ -142,5 +206,5 @@ export function SeasonGuide({cid,admin=false,difficulty}){
  if(!g)return msg?<small>{msg}</small>:null;
  return <section className="ns">{admin?<><b>Coach Notes · 6 Athletes</b><p>{coachNotes(g.ops)}</p>
  {<><b>{g.strength?"TV2":"TV1"} · {g.pin==="auto"?(g.anchor?"Live clock":"Scheduled time"):g.pin+" pinned"}</b><div className="ns-flex">{["auto","start","A","B","C"].map((v,j)=><button disabled={busy} key={v} onClick={()=>update(v)}>{["Auto","Start Warm-Up","Pin A","Pin B","Pin C"][j]}</button>)}</div></>}
- <Scales rows={g.levels||[]}/></>:<LevelSettings labels={g.labels||[]} onSave={()=>update()}/>}{msg&&<p>{msg}</p>}</section>
+ <Scales rows={g.levels||[]}/></>:null}{msg&&<p>{msg}</p>}</section>
 }

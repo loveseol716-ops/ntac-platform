@@ -1,3 +1,4 @@
+import { LevelSettings } from "./groups/Season01.jsx";
 import { AdminSweatThresholdSettings, SweatPaceSettings } from "./groups/SweatPace.jsx";
 import HeartRateSettings from "./groups/HeartRateSettings.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -108,6 +109,7 @@ export default function ProfileDialog({
         <p>프로필을 불러오는 중…</p>
       ) : (
         <>
+          {!isAdmin && showGroupSettings && <div className="groups nt-personal"><LevelSettings key={targetId}/></div>}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
