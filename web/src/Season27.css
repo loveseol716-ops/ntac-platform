@@ -107,3 +107,14 @@
 .member-shell .setup27 .survey27{padding:20px;border-radius:18px;background:var(--ntac-surface);border:1px solid var(--ntac-line)}
 .member-shell .setup27 .survey27 summary{list-style:none}
 .member-shell .survey27 select{box-sizing:border-box;min-width:0;max-width:100%}
+
+.season27.desk27 .deskHead27{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.season27.desk27 .deskHead27 button{width:auto;min-height:40px;padding:6px 12px;font-size:13px}
+.season27.desk27 .deskTabs27,.season27.desk27 .applicant27{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.season27.desk27 .applicant27{border-top:1px solid var(--ntac-line);padding-top:12px;margin:0}
+.season27.desk27 .applicant27 b{grid-column:1/-1;overflow-wrap:anywhere}
+.season27.desk27 .deskTabs27 button,.season27.desk27 .applicant27 button{width:100%;margin:0;min-width:0;min-height:44px}
+.season27.desk27 .deskTabs27 button[role=tab]{display:grid;place-items:center;gap:3px;font-size:15px;font-weight:700;padding:10px 3px;background:transparent;border:1px solid var(--ntac-line);border-radius:12px;color:var(--ntac-muted)}
+.season27.desk27 .deskTabs27 button[aria-selected=true]{background:#0b4939;color:white;border-color:#419d7a}
+.season27.desk27 .deskTabs27 button small{font-size:12px;color:inherit;font-weight:500}
+.season27.desk27 [role=tabpanel][hidden]{display:none}
