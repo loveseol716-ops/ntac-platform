@@ -265,7 +265,13 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  {current[0]?.assignmentReason&&<p className="logHint">{current[0].assignmentReason}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
-{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} start={x=>launch({...x,actualDate27:today,sample27:!!sample,finish27:workout&&mine&&consent&&!done&&today>=firstDay?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
+{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} start={x=>launch({...x,actualDate27:today,sample27:!!sample,finish27:workout&&mine&&consent&&!done&&today>=firstDay?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}
+ workout={workout} recording={rating}
+ onRecord={workout&&mine&&consent&&!done&&!rating&&today>=firstDay?()=>{
+   setPerformed(day<=today?day:today)
+   setEffort(null)
+   rate(true)
+ }:null}>
  {mine&&workout&&today<firstDay&&<p className="logHint">1월 4일 시즌 시작 후 완료할 수 있어요.</p>}
  {mine&&((workout&&today>=firstDay)||(day<=today&&!current.length&&(assigned||plans.some(x=>x.date===day))))&&(
  !consent?<button ref={activity} className="nrPrimary" onClick={()=>{go('설정');window.scrollTo(0,0)}}>활동 기록 동의하기</button>:
@@ -280,7 +286,7 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    if(src)request({action:'link27',id:done.id,day,...src})
  }}>기록 반영</button>
  <button type="button" onClick={()=>rate(false)}>취소</button></div>)}</>:
- !rating?<button type="button" className="nrPrimary" onClick={()=>{setPerformed(day<=today?day:today);setEffort(null);rate(true)}}>운동 완료</button>:
+ !rating?null:
  <div className="quick27">
  <label className="performed27">운동일<input type="date" value={performed} min={firstDay} max={today} onChange={e=>setPerformed(e.target.value)}/></label>
  {performed&&<RunSource key={performed} ref={sourceRef} day={performed} sample={!!sample}/>}
