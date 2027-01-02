@@ -1,3 +1,4 @@
+import RunSource from './RunSource27.jsx'
 import RunningPaceSection from './RunningPaceSection.jsx'
 import GarminLink from './GarminLink.jsx'
 import {Join27} from './Season27.jsx'
@@ -65,8 +66,8 @@ function Activities({rows,mine,coach,open,request}){
  {months.length>1&&<select aria-label="활동 월 선택" value={month} onChange={e=>{filter(e.target.value);turn(0)}}>
  <option value="">모든 월</option>{months.map(m=><option key={m} value={m}>{m.replace('-','년 ')}월</option>)}</select>}</div>
  {items.slice(page*5,page*5+5).map(e=><details key={e.id}><summary><span>{e.day.slice(2).replaceAll("-",".")}</span><b>{km(e.meters)} km</b><span>{pace(e)} /km</span></summary>
- <p>{e.day} · {e.source27==='plan'?'예상 거리':e.source27==='watch'?'워치 실측':kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?(e.session27?'· 마지막 메인 RPE ':'· RPE ')+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
- {mine&&!coach&&<div className="nrRow"><button onClick={()=>{open(e);window.scrollTo(0,0)}}>수정</button><button onClick={()=>{if(window.confirm('이 러닝 기록을 삭제할까요?'))request({action:'delete',id:e.id})}}>삭제</button></div>}</details>)}
+ <p>{e.day} · {e.garmin_start27?(e.source27?'Garmin · 훈련':'Garmin · 개인 러닝'):e.source27==='plan'?'예상 거리':e.source27==='watch'?'워치 실측':kinds[e.kind]} · {clock(e.seconds)} (분:초) {e.rpe?(e.session27?'· 마지막 메인 RPE ':'· RPE ')+e.rpe:''} {e.trainer?'· 트레이너':''}</p>
+ {mine&&!coach&&<div className="nrRow"><button disabled={!!e.garmin_start27&&!e.source27} onClick={()=>{open(e);window.scrollTo(0,0)}}>수정</button><button onClick={()=>{if(window.confirm('이 러닝 기록을 삭제할까요?'))request({action:'delete',id:e.id})}}>삭제</button></div>}</details>)}
  {pages>1&&<div className="nrRow"><button aria-label="이전 활동 페이지" disabled={!page} onClick={()=>turn(page-1)}>‹</button>
  <strong aria-live="polite">{page+1} / {pages}</strong>
  <button aria-label="다음 활동 페이지" disabled={page+1>=pages} onClick={()=>turn(page+1)}>›</button></div>}
@@ -128,6 +129,8 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
    el.scrollIntoView({block:'center'})
    el.querySelector('input[name="km"]')?.focus({preventScroll:true})
  }
+ const sourceRef=useRef(null)
+ const [effort,setEffort]=useState(null)
  const [rating,rate]=useState(false)
  const [performed,setPerformed]=useState('')
  async function request(body={},id=who,when=day){
@@ -147,11 +150,11 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
      r.results27=scores.data||[]
    }
    set(r);target(id);date(body.day||when||r.today)
-   if(body.action==='complete27')rate(false)
+   if(['complete27','link27'].includes(body.action))rate(false)
    if(body.action==='season27'||body.action==='withdraw')setIntensity?.({})
    if(body.action==='season27'&&home&&r.season27?.length){navigate('training',r.today<start27?start27:r.today);return}
    if(body.action){
-    say(({complete27:'운동 완료 · 기록을 저장했습니다.',season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
+    say(({link27:'실측 기록을 반영했습니다.',complete27:'운동 완료 · 기록을 저장했습니다.',season27:'인천 시즌 배정이 완료되었습니다.',season27_c:'확장 설정을 저장했습니다.',save:'기록을 저장했습니다.',delete:'기록을 삭제했습니다.',settings:'공유 설정을 저장했습니다.',withdraw:'러닝 데이터를 삭제했습니다.',goal:'과제를 저장했습니다.',note:'피드백을 저장했습니다.'})[body.action])
     open(null);bump(v=>v+1)
     if(['settings','withdraw','save'].includes(body.action))go('기록')
     window.scrollTo(0,0)
@@ -205,9 +208,8 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  const choices=mode==='settings'?plans.filter(x=>x.season&&x.adjustable&&x.date>=today&&!list.some(e=>(e.scheduled27||e.day)===x.date&&(e.source27||e.session27)&&e.rpe)).sort((a,b)=>a.date.localeCompare(b.date)):[]
  const run=choices.find(x=>x.date===selectedRun)||choices[0]
  const done=list.find(e=>(e.scheduled27||e.day)===day&&(e.source27||e.session27)&&e.rpe)
- const watch=list.find(e=>(e.scheduled27||e.day)===day&&e.source27==='watch')
- const finishTrainer=async(rpe,started,base)=>{
-   const payload={...completion27(workout,rpe),actual27:today,via:'trainer',started,base,who}
+ const finishTrainer=async(rpe,started,base,src)=>{
+   const payload={...completion27(workout,rpe),actual27:today,via:'trainer',started,base,who,...src}
    const result=sample?sample.request(payload,mode):await supabase.rpc('ntac_runs',{payload})
    if(result.error)throw result.error
  }
@@ -263,19 +265,32 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
  {current[0]?.assignmentReason&&<p className="logHint">{current[0].assignmentReason}</p>}
  {goal?.feedback&&<div className="nrNote"><b>코치 피드백</b><p>{goal.feedback}</p></div>}
 </section>}
-{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} start={x=>launch({...x,finish27:workout&&mine&&consent&&!done&&today>=firstDay?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
+{training&&<TrainingPage day={day} today={today} entries={list} plans={plans} limit={maxDay} select={selectDate} start={x=>launch({...x,actualDate27:today,sample27:!!sample,finish27:workout&&mine&&consent&&!done&&today>=firstDay?finishTrainer:null})} logActivity={mine&&!workout?showActivity:null}>
  {mine&&workout&&today<firstDay&&<p className="logHint">1월 4일 시즌 시작 후 완료할 수 있어요.</p>}
  {mine&&((workout&&today>=firstDay)||(day<=today&&!current.length&&(assigned||plans.some(x=>x.date===day))))&&(
  !consent?<button ref={activity} className="nrPrimary" onClick={()=>{go('설정');window.scrollTo(0,0)}}>활동 기록 동의하기</button>:
- workout?done?<><p className="done27">✓ 운동 완료 · RPE {done.rpe}</p>{done.day!==day&&<p className="logHint">실제 운동일 {done.day}</p>}</>:
- !rating?<button type="button" className="nrPrimary" onClick={()=>{setPerformed(watch?.day||today);rate(true)}}>운동 완료</button>:
+ workout?done?<><p className="done27">✓ 운동 완료 · RPE {done.rpe}</p>{done.day!==day&&<p className="logHint">실제 운동일 {done.day}</p>}
+ {done.garmin_start27?<p>Garmin 연결됨 · {km(done.meters)} km · {clock(done.seconds)}</p>:
+ !sample&&['plan','manual'].includes(done.source27)&&(!rating?
+ <button type="button" onClick={()=>rate(true)}>Garmin 연결 · 실측 기록 입력</button>:
+ <div className="quick27">
+ <RunSource key={done.id} ref={sourceRef} day={done.day} late/>
+ <button className="nrPrimary" type="button" onClick={()=>{
+   const src=sourceRef.current.read()
+   if(src)request({action:'link27',id:done.id,day,...src})
+ }}>기록 반영</button>
+ <button type="button" onClick={()=>rate(false)}>취소</button></div>)}</>:
+ !rating?<button type="button" className="nrPrimary" onClick={()=>{setPerformed(day<=today?day:today);setEffort(null);rate(true)}}>운동 완료</button>:
  <div className="quick27">
  <label className="performed27">운동일<input type="date" value={performed} min={firstDay} max={today} onChange={e=>setPerformed(e.target.value)}/></label>
+ {performed&&<RunSource key={performed} ref={sourceRef} day={performed} sample={!!sample}/>}
  <strong>마지막 메인 구간은 얼마나 힘들었나요?</strong>
- <p>{workout.sessionType==='ZONE 2'?'RPE는 통계에 저장됩니다. 자동 보정에는 반영하지 않아요.':'RPE 선택 시 바로 저장됩니다.'}</p>
- <div>{Array.from({length:10},(_,i)=><button type="button" key={i} aria-label={'RPE '+(i+1)} disabled={!performed||performed<firstDay||performed>today} onClick={()=>request({...completion27(workout,i+1),actual27:performed})}>{i+1}</button>)}</div>
+ <div>{Array.from({length:10},(_,i)=><button type="button" key={i} aria-label={'RPE '+(i+1)} aria-pressed={effort===i+1} style={effort===i+1?{outline:'2px solid currentColor'}:undefined} onClick={()=>setEffort(i+1)}>{i+1}</button>)}</div>
  <small>1 매우 쉬움 · 10 최대 노력</small>
- <p>{watch?'워치 실측':'프로그램 예상'} {km(watch?.meters||completion27(workout,1).meters)} km</p>
+ <button type="button" className="nrPrimary" disabled={!effort||!performed||performed<firstDay||performed>today} onClick={()=>{
+  const src=sourceRef.current.read()
+  if(src)request({...completion27(workout,effort),actual27:performed,...src})
+ }}>운동 완료 저장</button>
  <button type="button" onClick={()=>rate(false)}>취소</button></div>:
  <details ref={activity} key={day+version} className="taskActivity" open={!list.some(e=>e.day===day)}>
  <summary>{list.some(e=>e.day===day)?'활동 추가':'활동 기록'}</summary>
