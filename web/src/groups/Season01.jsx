@@ -39,7 +39,7 @@ export function SeasonDesk({onChange}){
    try{
     const edits=w.items.map((r,j)=>({description:r.description,ops:r.ops,...(i===j?draft:{})}));
     const r=await get("season",{action,d:day,version:w.rev,edits:action==="edit"?edits:null});
-    write(null);confirmWeek(false); await refresh(); say(action==="edit"?"수업과 TV 초안을 저장했습니다. 주간 승인 전까지 회원에게 공개되지 않습니다.":r.created+"개 수업을 공개했습니다.");onChange();
+    write(null);confirmWeek(false); await refresh(); say(action==="edit"?"수업과 TV 초안을 저장했습니다. 주간 승인 전까지 회원에게 공개되지 않습니다.":r.created+"개 수업을 공개했습니다.");onChange?.();
    }catch(e){say(e.message)}finally{lock(false)}
  }
  const [confirming,confirmWeek]=useState(false);
@@ -60,7 +60,7 @@ export function SeasonDesk({onChange}){
  <summary>{item.title} · {item.name}</summary>
  <div className="we-pair"><AthleteBoard title={item.title} description={item.description}/><div className="we-side">
  <strong>TV 전환 · {item.at.map((v,k)=>"ABC"[k]+" "+v+"분").join(" / ")}</strong>
- {item.movements[0]&&<p>{item.movements[0].label} · {item.movements[0].sets.length}세트</p>}
+ {item.movements[0]?.sets?.length>0&&<p>{item.movements[0].label} · {item.movements[0].sets.length}세트</p>}
  {item.movements[0]?.exercise_id==="clean_jerk"&&<p>{trainingNote(item.complex_load)}</p>}
  <Scales rows={item.scales}/></div></div>
  <button disabled={busy} onClick={()=>{confirmWeek(false);tab(j);start(item)}}>이 수업 수정</button></details>)}
@@ -116,7 +116,9 @@ function ClassEditor({x,edit,write,busy,msg,save,cancel,weeks}){
  const index="ABC".indexOf(key),block=index>=0;
  const scales=linkedScales(x,edit),draft={...edit,scales};
  const diff=changes(x,draft);
- const main=edit.movements[0];
+ const omitted=parts.flatMap(part=>loads(part.body).filter(v=>!scales.some(s=>s.block===part.key&&matches([v],s.label).length)).map(v=>part.key+" · "+v.label));
+ const removed=sections(x.description).flatMap(part=>loads(part.body).filter(v=>scales.some(s=>s.block===part.key&&matches([v],s.label).length)&&!loads(parts.find(b=>b.key===part.key)?.body||"").some(cur=>cur.key===v.key)).map(v=>part.key+" · "+v.label));
+ const main=edit.movements.find(m=>m.training_type==="strength");
  const change=patch=>{write({...edit,...patch,reviewed:false});warn("");preview(false)};
  const patchSection=(update,extra={})=>change({description:joinSections(parts.map(p=>p.key===key?{...p,...update}:p)),...extra});
  const pool=[...new Map(weeks.flatMap(w=>w.items.flatMap(item=>item.scales)).map(s=>[signature(s),s])).values()];
@@ -124,13 +126,13 @@ function ClassEditor({x,edit,write,busy,msg,save,cancel,weeks}){
  const updateRow=(i,patch)=>change({scales:replaceAt(edit.scales,i,{...edit.scales[i],...patch})});
  const add=s=>change({scales:[...edit.scales,{...s,block:key}]});
  const updateText=body=>{
-  body=body.replace(/\n[ \t]*\n+/g,"\n");
+  body=body.replace(/\n[ \t]*\n+/g,"\n").replace(/^\n/,"");
   const extra={};
-  if(key==="A"&&main){
+  if(key==="A"&&main&&body!==part.body){
    const match=body.match(/^(\d+) (Deadlifts?|Bench Press(?:es)?|Back Squats?|Front Squats?|Push Press(?:es)?|Overhead Press(?:es)?)\s*(?:@.*)?$/im);
    const id=match&&Object.keys(lifts).find(k=>[lifts[k],lifts[k]+"s",lifts[k]+"es"].some(v=>v.toLowerCase()===match[2].toLowerCase()));
    const count=body.match(/^Every [^\n×]+×\s*(\d+)\b/im)?.[1];
-   if(id&&match[1]>0&&match[1]<=30){
+   if(id&&match[1]>0&&match[1]<=30&&body.split("\n").filter(l=>/^\d/.test(l)).length===1){
     const sets=main.sets.map(s=>({...s,reps:+match[1]}));
     if(+count>0&&+count<=12)while(sets.length<+count)sets.push({...sets.at(-1)});
     if(+count>0&&+count<=12)sets.length=+count;
@@ -163,6 +165,8 @@ function ClassEditor({x,edit,write,busy,msg,save,cancel,weeks}){
  <strong>저장 전 확인 · {x.title}</strong>
  <p>{diff.join("  ·  ")||"변경된 내용이 없습니다."}</p>
  {parts.filter((p,i)=>"ABC".includes(p.key)&&p.body!==sections(x.description)[i]?.body).map(p=><div className="we-notice" key={p.key}>{p.key} 운동표가 바뀌었습니다. 아래 TV 동작과 레벨별 값을 확인하세요.</div>)}
+ {omitted.length>0&&<p>TV와 이름이 다른 운동표 항목 · {omitted.join(", ")}</p>}
+ {removed.length>0&&<p>운동표에서 빠졌지만 TV에 남은 항목 · {removed.join(", ")}</p>}
  <div className="we-pair"><AthleteBoard description={draft.description} title={x.title}/>
  <div className="we-side"><strong>TV 표시 내용</strong>
  <p>{draft.at.map((v,i)=>"ABC"[i]+" "+v+"분").join(" · ")}</p>
@@ -202,7 +206,7 @@ function ClassEditor({x,edit,write,busy,msg,save,cancel,weeks}){
  <div className="we-three">{s.v.map((v,j)=><label key={j}>L{j+1}<input aria-label={scaleLabel(s.label)+" L"+(j+1)} required maxLength={32} value={scaleValue(v)} onChange={e=>row({v:replaceAt(s.v,j,e.target.value)})}/></label>)}</div>
  {linked&&<small className="we-auto">운동표와 연동 · L3 {edit.scales[i].v[2]} → {s.v[2]}</small>}
  {match.length===1&&match[0].value!==s.v[2]&&<button type="button" onClick={()=>row({v:replaceAt(s.v,2,match[0].value)})}>운동표의 {match[0].value}을 L3에 적용</button>}
- <div className="we-tools"><select aria-label={scaleLabel(s.label)+" 교체"} value="" onChange={e=>row({...presets[+e.target.value],block:key})}><option value="" disabled>다른 동작 불러오기</option>{presets.map((r,j)=><option key={j} value={j}>{scaleLabel(r.label)} · {r.v.map(scaleValue).join(" / ")}</option>)}</select>
+ <div className="we-tools"><select className="we-block" aria-label={scaleLabel(s.label)+" 구간"} value={key} onChange={e=>row({block:e.target.value})}>{choices.filter(c=>["A","B","C"].includes(c)).map(b=><option key={b} value={b}>{b} 구간</option>)}</select><select aria-label={scaleLabel(s.label)+" 교체"} value="" onChange={e=>row({...presets[+e.target.value],block:key})}><option value="" disabled>다른 동작 불러오기</option>{presets.map((r,j)=><option key={j} value={j}>{scaleLabel(r.label)} · {r.v.map(scaleValue).join(" / ")}</option>)}</select>
  <button type="button" onClick={()=>change({scales:edit.scales.filter((_,j)=>i!==j)})}>삭제</button></div>
  </div>})}
  {!selected.length&&<p>이 구간에 등록된 TV 항목이 없습니다.</p>}

@@ -1,6 +1,6 @@
 import {scaleLabel} from "./seasonEnglish.js";
 
-export const sections=text=>text.split(/\n[ \t]*\n/).map(part=>{
+export const sections=text=>text.split(/\n[ \t]*\n(?=[^\n]+\s+\/\s+)/).map(part=>{
  const [header,...rest]=part.split("\n");
  return {header,key:header.split(/\s+\/\s+/)[0],body:rest.join("\n")};
 });
@@ -52,13 +52,15 @@ export function changes(x,draft){
  return diff;
 }
 export function validate(d){
+ const empty=sections(d.description).slice(1).find(p=>!p.body.trim());
+ if(empty)return empty.key+" 구간에 내용을 입력하세요.";
  if(!d.ops.trim()||d.ops.length>3000)return "코치 메모를 1~3,000자로 입력하세요.";
  if(/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(d.description))return "회원용 운동표는 영어로 작성하세요. 한국어는 코치 메모에 적을 수 있어요.";
  if(d.at.some((v,i)=>v===""||v<0||v>60||(i&&v<d.at[i-1])))return "TV 시작 시간을 A, B, C 순서로 확인하세요.";
  const invalid=d.scales.find(s=>!s.label.trim()||s.v.some(v=>!v.trim()||v.length>32));
  if(invalid)return invalid.block+" 구간의 TV 항목과 L1~L3 값을 모두 입력하거나 빈 항목을 삭제하세요.";
  const m=d.movements[0];
- if(m&&(!m.label.trim()||m.sets.some(s=>!Number.isInteger(s.reps)||s.reps<1||s.reps>30||s.rir===""||s.rir<0||s.rir>5)))return "A 구간의 종목과 세트별 횟수·RIR를 확인하세요.";
+ if(m?.training_type==="strength"&&(!m.label.trim()||m.sets.some(s=>!Number.isInteger(s.reps)||s.reps<1||s.reps>30||s.rir===""||s.rir<0||s.rir>5)))return "A 구간의 종목과 세트별 횟수·RIR를 확인하세요.";
  if(d.complex_pct!=null&&!(d.complex_pct>=1&&d.complex_pct<=150))return "A 구간의 훈련 중량 비율을 확인하세요.";
  return "";
 }

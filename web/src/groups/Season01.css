@@ -176,3 +176,5 @@
  .groups .ns.ns-desk .we-nav button{padding:6px 2px;font-size:13px}
  .groups .ns.ns-desk .we-actions{position:sticky;bottom:0;z-index:2;background:#252b2f;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 }
+
+.groups .ns.ns-desk .week-edit .we-tools select.we-block{flex:0 0 82px}
