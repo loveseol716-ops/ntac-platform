@@ -67,7 +67,6 @@ export default function Benchmarks(){
  const lifts=[...new Set([...priority,...Object.keys(names)])].filter(id=>best[id]||maxes[id]);
  const empty=priority.filter(id=>!lifts.includes(id));
  const treadmill=pace["트레드밀"];
- const showTread=treadmill&&(!running||Number(running)!==Number(treadmill.seconds)||treadmill.source!=="tt");
  return <section className="bm" aria-label="내 운동 기록">
  <h3>주요 리프팅 <small>1RM 기준</small></h3>
  {lifts.map(id=>{
@@ -81,8 +80,7 @@ export default function Benchmarks(){
  {empty.length>0&&<details><summary>기록 대기 중인 종목 {empty.length}개</summary><p>{empty.map(id=>names[id]).join(" · ")}</p></details>}
  <LiftEntry maxes={maxes} onSaved={(id,value)=>set(old=>({...old,maxes:{...old.maxes,[id]:value}}))}/>
  <h3>기준 페이스 <small>TT · 훈련 보정</small></h3>
- {running>0&&<div className="bm-row"><div>러닝<small>30분 TT</small></div><strong>{time(running)} /km</strong></div>}
- {(!running||showTread)&&<div className="bm-row"><div>트레드밀<small>{treadmill&&treadmill.source!=="tt"?paceLabel(treadmill):"30분 TT"}</small></div><strong>{treadmill?time(treadmill.seconds)+" /km":"미기록"}</strong></div>}
+ <div className="bm-row"><div>러닝<small>{running||treadmill?.source==="tt"||!treadmill?"30분 TT":paceLabel(treadmill)}</small></div><strong>{running||treadmill?time(running||treadmill.seconds)+" /km":"미기록"}</strong></div>
  {erg.map(([name,distance,unit])=>{
  const r=pace[name],tt=r?.source==="tt";
  return <div className="bm-row" key={name}><div>{name}<small>{distance}{tt?" · "+time(r.seconds*4):""}</small></div>
@@ -90,6 +88,6 @@ export default function Benchmarks(){
  {r&&!tt&&<small>{paceLabel(r)}</small>}</div></div>
  })}
  <PaceStart available={[...erg.map(e=>e[0]),...(!running?["트레드밀"]:[])].filter(name=>!pace[name])} onSaved={paces=>set(old=>({...old,paces}))}/>
- <SweatPaceSettings initial={data.paces} onSaved={paces=>set(old=>({...old,paces}))}/>
+ <SweatPaceSettings initial={data.paces} running={running} onSaved={set}/>
  </section>
 }
