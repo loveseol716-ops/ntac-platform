@@ -53,7 +53,7 @@ export function SeasonDesk({onChange}){
  {msg&&<p role="alert">{msg}</p>}
  <button type="submit" className="nt-save" disabled={!edit.reviewed}>Save Class & TV</button> <button type="button" onClick={()=>{write(null);say("")}}>Cancel</button></fieldset></form>:view===0?<AthleteBoard description={x.description} title={x.title}/>:view===1?<div className="nd-panel"><b>Coach Notes · 6 Athletes · {x.name}</b><p>{coachNotes(x.ops)}</p>
  {x.movements?.[0]?.sets?.length>0&&<><b>Working Sets</b><p>{x.movements[0].sets.map((s,j)=>"Set "+(j+1)+"　"+s.reps+" reps · RIR "+s.rir).join("\n")}</p></>}</div>:<div className="nd-panel"><b>Personalized TV Scaling · {x.name}</b><p>{x.at.map((v,j)=>"ABC"[j]+" · "+v+" min").join("　")}</p><Scales rows={x.scales}/></div>}
- <div className="nd-foot"><span>{w.approved?"Published":fmt(-2)+" Sat 09:00 – "+fmt(-1)+" Sun 23:59　·　Final approval by Coach Yoon"}</span>
+ <div className="nd-foot"><span>{w.approved?"Published":fmt(-2)+" Sat 09:00 – "+fmt(-1)+" Sun 23:59　·　Final approval by Coach Seol or Coach Yoon"}</span>
  {data.canApprove&&w.queued&&!w.approved&&<button aria-pressed="true" disabled={!!edit||busy} onClick={()=>commit("approve")}>W{n+1} Approve & Publish All 4 Classes</button>}</div>
  </>}
  </section>
