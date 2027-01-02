@@ -173,7 +173,8 @@ export default function RunningHub({profile,mode,navigate,start:launch,sample,in
      }
      schedule()
      document.addEventListener('visibilitychange',refresh)
-     return ()=>{serial.current++;clearTimeout(midnight);document.removeEventListener('visibilitychange',refresh)}
+     window.addEventListener('ntac-benchmarks-saved',refresh)
+     return ()=>{serial.current++;clearTimeout(midnight);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('ntac-benchmarks-saved',refresh)}
    }
    return()=>{serial.current++}
  },[])

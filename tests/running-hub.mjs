@@ -41,14 +41,17 @@ const measured={...sample,session27:'THRESHOLD',work_pace27:360,rpe:6}
 const estimate=(items,type='THRESHOLD')=>estimate27(items,type,'2027-02-01',6)
 assert.equal(estimate([]),null)
 assert.equal(estimate([sample],'ZONE 2'),null)
-assert.equal(estimate([measured]).avg,360)
-assert.ok(estimate([{...measured,rpe:9}]).avg>360)
-assert.ok(estimate([{...measured,rpe:4}]).avg<360)
+const threeRuns=entry=>[0,1,2].map(i=>({...entry,day:shift(entry.day,i)}))
+assert.equal(estimate([measured]),null)
+assert.equal(estimate(threeRuns(measured).slice(0,2)),null)
+assert.equal(estimate(threeRuns(measured)).avg,360)
+assert.ok(estimate(threeRuns({...measured,rpe:9})).avg>360)
+assert.ok(estimate(threeRuns({...measured,rpe:4})).avg<360)
 assert.equal(estimate([measured],'FARTLEK'),null)
 assert.equal(estimate([{...measured,day:'2027-02-01'},{...measured,rpe:null},{...measured,work_pace27:null}]),null)
 assert.equal(estimate([{...sample,session27:'FARTLEK'}],'FARTLEK'),null)
-assert.equal(estimate([{...measured,session27:'FARTLEK',work_pace27:280}],'FARTLEK').avg,280)
-for(const [n,label] of [[1,'임시'],[4,'추천'],[8,'최근 기록 기반']]){
+assert.equal(estimate(threeRuns({...measured,session27:'FARTLEK',work_pace27:280}),'FARTLEK').avg,280)
+for(const [n,label] of [[3,'추천'],[4,'추천'],[8,'최근 기록 기반']]){
  const history=Array.from({length:n},(_,i)=>({...measured,day:shift(sample.day,i)}))
  assert.ok(estimate(history).label.startsWith(label))
 }
@@ -105,7 +108,9 @@ assert.equal(opening[2].trainer.targetRpeMax,7)
 assert.equal(opening[2].trainer.steps.at(-2).phase,'Recovery')
 assert.equal(opening[1].trainer.steps.at(-2).phase,'Threshold')
 const results=[{id:'a',program_id:'ic27-2027-01-05',program_name:'Threshold',actual_rpe:9,target_rpe_min:6,target_rpe_max:6}]
-assert.ok(sessions27(1,member,{results})[1].trainer.steps[1].pace>sessions27(1,member)[1].trainer.steps[1].pace)
+assert.equal(sessions27(1,member,{results})[1].trainer.steps[1].pace,sessions27(1,member)[1].trainer.steps[1].pace)
+const repeated=[5,12,19].map(day=>({...results[0],id:String(day),program_id:'ic27-2027-01-'+String(day).padStart(2,'0')}))
+assert.ok(sessions27(4,member,{results:repeated})[1].trainer.steps[1].pace>sessions27(4,member)[1].trainer.steps[1].pace)
 for(let i=0;i<19;i++)for(let preview=-1;preview<=4;preview++)for(const freq of [2,3,4]){
  for(const x of sessions27(i,{...member,preview,freq})){
   const main=x.sections[1],steps=x.trainer.steps.filter(y=>y.section==='Main')
@@ -124,7 +129,8 @@ for(let i=0;i<19;i++)for(const x of sessions27(i,member)){
 }
 const baseRunner={...member,tt:null,preview:3,freq:4,experienced:true}
 const firstRun=sessions27(0,baseRunner)[1]
-const nextRun=rpe=>sessions27(1,baseRunner,{},null,[completion27(firstRun,rpe)])[1].trainer.steps[1].pace
+assert.equal(sessions27(1,baseRunner,{},null,[completion27(firstRun,8)])[1].trainer.steps[1].pace,null)
+const nextRun=rpe=>sessions27(4,baseRunner,{},null,[0,1,2].map(i=>completion27(sessions27(i,baseRunner)[1],rpe)))[1].trainer.steps[1].pace
 assert.ok(nextRun(8)>nextRun(6)&&nextRun(6)>nextRun(4))
 assert.equal(estimate([{...measured,source27:'plan'}]),null)
 
@@ -154,12 +160,13 @@ assert.deepEqual(kinds(choose(2,3,twice)),['ZONE 2','FARTLEK','ZONE 2'])
 assert.deepEqual(kinds(choose(5,3,[fk('2027-01-21'),fk('2027-02-04')])),['ZONE 2','THRESHOLD','ZONE 2'])
 assert.deepEqual(kinds(choose(2,2,[...twice,th('2027-01-19')])),['THRESHOLD','ZONE 2'])
 assert.deepEqual(kinds(choose(2,2,[th('2027-01-05'),th('2027-01-19',9)])),['THRESHOLD','ZONE 2'])
-const hardWeek=[th('2027-01-12',8)]
+assert.deepEqual(kinds(choose(2,2,[th('2027-01-12',8)])),['THRESHOLD','ZONE 2'])
+const hardWeek=[th('2027-01-05'),th('2027-01-12',8),th('2027-01-14',8),fk('2027-01-06'),fk('2027-01-08'),{...fk('2027-01-15'),rpe:9}]
 assert.deepEqual(kinds(choose(2,2,hardWeek)),['ZONE 2','ZONE 2'])
 assert.deepEqual(kinds(choose(2,2,[th('2027-01-05',9)])),['THRESHOLD','ZONE 2'])
 assert.deepEqual(kinds(choose(2,2,[th('2027-01-12',7),{day:'2027-01-15',session27:'ZONE 2',high27:3,rpe:4}])),['THRESHOLD','ZONE 2'])
 const timer={id:'only',program_id:'ic27-2027-01-12',program_name:'Threshold',target_rpe_max:6,actual_rpe:8}
-assert.deepEqual(kinds(choose(2,2,[],{results:[timer]})),['ZONE 2','ZONE 2'])
+assert.deepEqual(kinds(choose(2,2,[th('2027-01-05'),th('2027-01-14',8)],{results:[timer]})),['ZONE 2','ZONE 2'])
 assert.deepEqual(kinds(choose(2,2,[{...th('2027-01-12'),trainer:'only'}],{results:[timer]})),['THRESHOLD','ZONE 2'])
 assert.deepEqual(kinds(choose(2,2,[{...th('2027-01-12',9),scheduled27:'2027-01-19'}])),['THRESHOLD','ZONE 2'])
 for(const freq of [3,4]){
@@ -206,11 +213,13 @@ for(const type of ['THRESHOLD','FARTLEK']){
  const d=type==='THRESHOLD'?'2027-01-12':'2027-01-14'
  const hard={day:d,session27:type,rpe:9,low27:6,high27:7,seconds:1800,meters:5000,work_pace27:280}
  const normal=choose(2,4,[])
- const corrected=choose(2,4,[hard,...z2History],{results:z2Timers})
- assert.deepEqual(corrected,choose(2,4,[hard]))
+ const repeatedHard=[hard,{...hard,day:'2027-01-05'},{...hard,day:'2027-01-15'}]
+ assert.deepEqual(choose(2,4,[hard]),normal)
+ const corrected=choose(2,4,[...repeatedHard,...z2History],{results:z2Timers})
+ assert.deepEqual(corrected,choose(2,4,repeatedHard))
  assert.equal(corrected.find(x=>x.sessionType===type).trainer.targetRpeMin,normal.find(x=>x.sessionType===type).trainer.targetRpeMin-1)
  assert.deepEqual(corrected.filter(x=>x.sessionType==='ZONE 2').map(x=>x.trainer.steps),normal.filter(x=>x.sessionType==='ZONE 2').map(x=>x.trainer.steps))
- assert.deepEqual(kinds(choose(2,2,[hard])),['ZONE 2','ZONE 2'])
+ assert.deepEqual(kinds(choose(2,2,repeatedHard)),['ZONE 2','ZONE 2'])
 }
 assert.deepEqual(kinds(choose(2,2,[{...sample,day:'2027-01-18',rpe:3}])),['ZONE 2','FARTLEK'])
 console.log('Quality-only adaptation checks passed')

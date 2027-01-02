@@ -37,6 +37,7 @@ jobs:
           const state={today:'2026-12-30',week:'2026-12-28',staff:true,visible:true,people:[{id:'other',name:'테스트',shared:true}],goal:{meters:10000,runs:2},entries:[]}
           const release={monday:'2027-01-04',prepared:true,active:false,volume:100,effort:0,cue:'리듬 적응'}
           export const supabase={rpc:async(_, {payload:p})=>{
+            if(_==='nolto_my_benchmarks')return {data:{running:null}}
             if(_==='ntac_runs' && location.hash==='#reset')return {data:{
               today:'2026-12-31',week:p.day||'2026-12-28',seasonEligible:true,consent:false,
               staff:true,visible:true,tt27:null,season27:null,entries:null,goal:null,trainer:null,
@@ -56,7 +57,7 @@ jobs:
           supabase.auth={getUser:async()=>({data:{user:{id:'coach'}}})}
           let race={name:null,race_day:null}
           const raceQuery={select:()=>({single:async()=>({data:race})}), update:v=>({eq:()=>{race=v;return raceQuery}})}
-          supabase.from=t=>t==='ntac_personal_race'?{select:()=>({maybeSingle:async()=>({data:null})})}:t==='ntac_home_race'?raceQuery:({
+          supabase.from=t=>t==='run_trainer_records'?{select:()=>({eq:()=>({like:()=>({order:()=>({limit:async()=>({data:[]})})})})})}:t==='ntac_personal_race'?{select:()=>({maybeSingle:async()=>({data:null})})}:t==='ntac_home_race'?raceQuery:({
             select:()=>({order:async()=>({data:[...weeks.values()]})}),
             upsert:row=>({select:()=>({single:async()=>{weeks.set(row.week_key,row);return {data:row}}})})
           })
@@ -96,7 +97,7 @@ jobs:
             await fresh.locator('.calendar-month-card').waitFor()
             await fresh.setViewportSize({width:360,height:780})
             await fresh.getByRole('button',{name:'마이',exact:true}).click()
-            await fresh.getByText('동의 필요',{exact:true}).waitFor()
+            await fresh.locator('summary').getByText('동의 필요',{exact:true}).waitFor()
             assert.deepEqual(failures,[])
             await fresh.close()
             const page=await browser.newPage({viewport:{width:360,height:780}})
@@ -141,8 +142,10 @@ jobs:
             await click('연간')
             await check()
             await click('마이')
+            await page.getByText('Garmin 연결',{exact:true}).click()
             await page.getByRole('button',{name:'가민 연동하기'}).waitFor()
-            assert.deepEqual(await page.locator('.simple-my .sub-tabs button').allTextContents(),['러닝 설정','계정 설정'])
+            await page.getByText('30분 TT 페이스',{exact:true}).click()
+            await page.locator('details[open] > summary').filter({hasText:'30분 TT 페이스'}).first().waitFor()
             assert.equal(await page.getByText(/리더보드|커뮤니티|체성분/).count(),0)
             await check()
             await click('코치 테스트')
@@ -304,8 +307,8 @@ jobs:
             await check()
             await click('신청하고 내 훈련 보기')
             await page.getByText(/인천 시즌 배정이 완료/).waitFor()
-            await click('운동 완료')
-            await click('RPE 3')
+            await page.locator('.runActions button').filter({hasText:'운동 완료'}).click()
+            await click('RPE 3'); await click('운동 완료 저장')
             await page.getByText(/기록을 저장했습니다/).first().waitFor()
             await page.getByRole('button',{name:/1월 8일 .*러닝 일정/}).click()
             await page.getByText(/임시 · 컨디션/).waitFor()
@@ -326,7 +329,7 @@ jobs:
             await page.locator('.selected-training-section .runSlot').getByText(/RPE 3/).first().waitFor()
             for(const title of ['Warm-Up','Main','Cool Down'])await page.getByText(title,{exact:true}).waitFor()
             await click('가볍게')
-            await click('런트레이너 시작')
+            await page.locator('.runActions button').filter({hasText:'훈련 시작'}).click()
             await click('훈련 시작')
             await page.getByText('Warm-Up',{exact:true}).waitFor()
             await click('다음')
@@ -352,7 +355,7 @@ jobs:
             await page.getByText('4:20–4:30 /km',{exact:true}).waitFor()
             await click('강하게')
             await page.getByText('4:10–4:20 /km',{exact:true}).waitFor()
-            await click('런트레이너 시작')
+            await page.locator('.runActions button').filter({hasText:'훈련 시작'}).click()
             await page.getByText('4:10–4:20 /km',{exact:true}).waitFor()
             await click('훈련 시작')
             await click('다음')
@@ -383,15 +386,15 @@ jobs:
               if(example==='nott1'){
                 assert.equal(await slot.locator('.band27 span').count(),0)
                 await page.getByRole('button',{name:/1월 5일 .*러닝 일정/}).click()
-                await click('운동 완료')
+                await page.locator('.runActions button').filter({hasText:'운동 완료'}).click()
                 assert.equal(await page.locator('[name=km]').count(),0)
                 await check()
-                await click('RPE 7')
+                await click('RPE 7'); await click('운동 완료 저장')
                 await page.getByText('✓ 운동 완료 · RPE 7',{exact:true}).waitFor()
                 assert.equal(await page.getByRole('button',{name:'운동 완료',exact:true}).count(),0)
                 await page.getByRole('button',{name:/1월 7일 .*러닝 일정/}).click()
-                await click('운동 완료')
-                await click('RPE 6')
+                await page.locator('.runActions button').filter({hasText:'운동 완료'}).click()
+                await click('RPE 6'); await click('운동 완료 저장')
                 await page.getByText('✓ 운동 완료 · RPE 6',{exact:true}).waitFor()
                 continue
               }
@@ -407,19 +410,19 @@ jobs:
             }
             await page.goto(server.resolvedUrls.local[0]+'?season&example=flex')
             await page.setViewportSize({width:320,height:760})
-            await click('운동 완료')
+            await page.locator('.runActions button').filter({hasText:'운동 완료'}).click()
             const actual=page.locator('.performed27 input')
             assert.equal(await actual.inputValue(),'2027-01-06')
             await actual.fill('2027-01-07')
             assert.ok(await page.getByRole('button',{name:'RPE 3',exact:true}).isDisabled())
             await actual.fill('2027-01-06')
             await check()
-            await click('RPE 3')
+            await click('RPE 3'); await click('운동 완료 저장')
             await page.getByText('실제 운동일 2027-01-06').waitFor()
             await page.getByRole('button',{name:/1월 4일 .*러닝 일정/}).click()
-            await click('운동 완료')
+            await page.locator('.runActions button').filter({hasText:'운동 완료'}).click()
             await actual.fill('2027-01-05')
-            await click('RPE 4')
+            await click('RPE 4'); await click('운동 완료 저장')
             await page.getByText('실제 운동일 2027-01-05').waitFor()
             await page.getByRole('button',{name:/1월 8일 .*러닝 일정 기록 있음/}).click()
             await page.getByText('✓ 운동 완료 · RPE 3',{exact:true}).waitFor()

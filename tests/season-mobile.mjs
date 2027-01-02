@@ -16,7 +16,7 @@ import "./Product.css"
 import "./Dark.css"
 import "./Member.css"
 createRoot(document.getElementById('root')).render(location.search==="?profile"?<ProfileDialog targetId="demo" showGroupSettings onClose={()=>{}}/>:<div className="app ntac-run-app" style={{padding:0}}><div className="groups" style={{width:"calc(100vw - 32px)",margin:"auto"}}><FirstClassSetup active={!location.search}><div className="nt-personal"><LevelSettings labels={["데드"]}/></div><SeasonDesk/></FirstClassSetup></div></div>)`)
-const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={from:()=>({select(){return this},eq(){return this},single:async()=>({data:{id:"demo",full_name:"Test",role:"member"}})}),rpc:async (n,{settings,lift_id,kg,records}={})=>{if(n==="nolto_pace_check")return {data:[{machine:"SkiErg",source:"steady",seconds:155,count:0}]};if(n==="nolto_save_my_max"){if(lift_id!=="back_squat"||kg!==112.5)throw new Error("wrong max");return {data:{updated:1}}}if(n==="group_save_sweat_paces"){if(records.find(r=>r.machine==="RowErg")?.seconds!==115||records.find(r=>r.machine==="BikeErg")?.seconds!==131)throw new Error("TT mismatch");return {data:null}}if(n==="group_bootstrap")return {data:{member:{user_id:"demo"}}};if(n==="group_my_sweat_paces")return {data:[]};if(n==="nolto_my_benchmarks")return {data:window.empty?{best:{},maxes:{},paces:[]}:{running:255,best:{back_squat:{estimate:116.7,lift_date:"2026-12-30"}},maxes:{deadlift:{weight:135,basis:"estimated",lift_date:"2026-12-30"}},paces:[{machine:"RowErg",source:"tt",seconds:120},{machine:"BikeErg",source:"questionnaire",seconds:131}]}};if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks})+'}}}'}}]})
+const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={from:()=>({select(){return this},eq(){return this},single:async()=>({data:{id:"demo",full_name:"Test",role:"member"}})}),rpc:async (n,{settings,lift_id,kg,records}={})=>{if(n==="nolto_pace_check")return {data:[{machine:"SkiErg",source:"steady",seconds:155,count:0}]};if(n==="nolto_save_my_max"){if(lift_id!=="back_squat"||kg!==112.5)throw new Error("wrong max");return {data:{updated:1}}}if(n==="nolto_save_tt"){if(records.find(r=>r.machine==="RowErg")?.seconds!==115||records.find(r=>r.machine==="트레드밀")?.seconds!==260)throw Error("TT mismatch");return {data:{running:260,best:{},maxes:{},paces:records}}}if(n==="group_bootstrap")return {data:{member:{user_id:"demo"}}};if(n==="group_my_sweat_paces")return {data:[]};if(n==="nolto_my_benchmarks")return {data:window.empty?{best:{},maxes:{},paces:[]}:{running:255,best:{back_squat:{estimate:116.7,lift_date:"2026-12-30"}},maxes:{deadlift:{weight:135,basis:"estimated",lift_date:"2026-12-30"}},paces:[{machine:"트레드밀",source:"tt",seconds:270},{machine:"RowErg",source:"tt",seconds:120},{machine:"BikeErg",source:"questionnaire",seconds:131}]}};if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks})+'}}}'}}]})
 await server.listen()
 const browser=await webkit.launch()
 try{
@@ -111,9 +111,14 @@ try{
  await p.getByText('112.5 kg',{exact:true}).waitFor()
  await p.getByText('직접 입력 1RM',{exact:true}).waitFor()
  await p.getByText('TT 입력·수정',{exact:true}).click()
+ if(records.includes("트레드밀")||records.includes("4:30 /km"))throw Error("duplicate TT")
+ const run=p.getByLabel('러닝 실측 TT')
+ if(await run.inputValue()!=="4:15")throw Error("wrong default")
+ await run.fill("4:20")
  await p.getByLabel('RowErg 실측 TT').fill('7:40')
  await p.getByText('TT 기록 저장',{exact:true}).click()
  await p.getByText('1:55 /500m',{exact:true}).waitFor()
+ await p.getByText('4:20 /km',{exact:true}).waitFor()
  await inspect('entry')
  await p.getByRole('button',{name:'프로필 설정',exact:true}).click()
  if(await p.getByText('젠틀 스웻 페이스 기록').count())throw Error('duplicate pace form')
