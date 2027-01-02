@@ -30,31 +30,65 @@ export function createReceiver(bluetooth, publish) {
         return;
       }
       entry.device = device;
-      let measurement;
-      const lost = () => { if (active()) stop(id, "연결이 끊겼습니다. 다시 연결해 주세요."); };
-      const receive = event => {
+      let retries = 0, recovered = 0, seen = false;
+      async function listen() {
         if (!active()) return;
-        const bpm = readHeartRate(event.target.value);
-        publish(id, { connected: true, sample: bpm == null ? null : { bpm, received: Date.now() } });
-      };
-      entry.cleanup = () => {
-        measurement?.removeEventListener("characteristicvaluechanged", receive);
-        device.removeEventListener("gattserverdisconnected", lost);
-        if (device.gatt.connected) device.gatt.disconnect();
-      };
-      device.addEventListener("gattserverdisconnected", lost);
-      const server = await device.gatt.connect();
-      if (!active()) {
-        if (![...slots.values()].some(other => other.device?.id === device.id)) server.disconnect();
-        return;
+        let measurement, timer, disposed = false;
+        const current = () => active() && !disposed;
+        function cleanup() {
+          disposed = true;
+          clearTimeout(timer);
+          measurement?.removeEventListener("characteristicvaluechanged", receive);
+          device.removeEventListener("gattserverdisconnected", retry);
+          if (device.gatt.connected) device.gatt.disconnect();
+        }
+        function retry() {
+          if (!current()) return;
+          cleanup();
+          retries++;
+          publish(id, { pending: true, retries, recovered, sample: null });
+          const wait = setTimeout(listen, Math.min(10000, 1000 * 2 ** Math.min(4, retries - 1)));
+          entry.cleanup = () => clearTimeout(wait);
+        }
+        function receive(event) {
+          if (!current()) return;
+          const bpm = readHeartRate(event.target.value);
+          if (bpm != null) {
+            clearTimeout(timer);
+            timer = setTimeout(retry, 12000);
+            if (seen && retries) recovered++;
+            seen = true;
+            retries = 0;
+          }
+          publish(id, { connected: true, pending: false, retries, recovered,
+            sample: bpm == null ? null : { bpm, received: Date.now() } });
+        }
+        entry.cleanup = cleanup;
+        device.addEventListener("gattserverdisconnected", retry);
+        try {
+          const server = await device.gatt.connect();
+          if (!current()) {
+            if (![...slots.values()].some(other => other.device?.id === device.id)) server.disconnect();
+            return;
+          }
+          const service = await server.getPrimaryService("heart_rate");
+          if (!current()) return;
+          measurement = await service.getCharacteristic("heart_rate_measurement");
+          if (!current()) return;
+          measurement.addEventListener("characteristicvaluechanged", receive);
+          await measurement.startNotifications();
+          if (current() && timer === undefined) {
+            timer = setTimeout(retry, 12000);
+            publish(id, { pending: false, connected: true, retries, recovered });
+          }
+        } catch (error) {
+          if (!current()) return;
+          if (["NotAllowedError","SecurityError","NotSupportedError"].includes(error.name)) {
+            stop(id, "블루투스 권한과 심박 송출 지원 여부를 확인하세요.");
+          } else retry();
+        }
       }
-      const service = await server.getPrimaryService("heart_rate");
-      if (!active()) return;
-      measurement = await service.getCharacteristic("heart_rate_measurement");
-      if (!active()) return;
-      measurement.addEventListener("characteristicvaluechanged", receive);
-      await measurement.startNotifications();
-      if (active()) publish(id, { pending: false, connected: true });
+      await listen();
     } catch (error) {
       if (active()) stop(id, error.name === "NotFoundError" ? "" : "워치의 심박 송출과 블루투스 권한을 확인해 주세요.");
     }
