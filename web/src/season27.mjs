@@ -170,7 +170,9 @@ function response27(samples){
  // Require a repeated directional signal rather than one unusually easy/hard day.
  const positive=last.filter(t=>t.delta>0).length,negative=last.filter(t=>t.delta<0).length
  if(Math.max(positive,negative)<=last.length/2)return 0
- return clamp27(.01*sum(last.map(t=>t.delta))/last.length,-.02,.03)
+ const ordered=last.map(t=>t.delta).sort((a,b)=>a-b)
+ const median=(ordered[Math.floor(ordered.length/2)]+ordered[Math.floor((ordered.length-1)/2)])/2
+ return clamp27(.01*median,-.02,.03)
 }
 function measuredCorrection27(tt,est,type){
  if(!tt||!est)return 0
