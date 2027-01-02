@@ -1,3 +1,4 @@
+import { StationKey } from "./WatchPairing.jsx";
 import HeartRateConnectionTest from "./HeartRateConnectionTest.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase.js";
@@ -130,6 +131,7 @@ export default function WallControl() {
           {message}
         </p>
       )}
+      {wall && <StationKey key={wall} wall={wall} />}
       <HeartRateConnectionTest />
       {walls.length ? (
         <>

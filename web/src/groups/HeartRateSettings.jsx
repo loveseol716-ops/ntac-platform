@@ -1,3 +1,4 @@
+import { MyWatch } from "./WatchPairing.jsx";
 import { useEffect, useState } from "react";
 import { rpc } from "./api.js";
 
@@ -38,6 +39,8 @@ export default function HeartRateSettings() {
   return (
     <details className="profile-settings">
       <summary>수업 TV 심박 설정</summary>
+      <MyWatch />
+      <hr />
       <p className="muted">Pulsoid 심박 위젯 링크를 붙여넣고, 이름과 실시간 심박을 TV에 표시할 때를 선택하세요.</p>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
