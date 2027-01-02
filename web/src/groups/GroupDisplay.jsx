@@ -93,7 +93,8 @@ export default function GroupDisplay({ token }) {
       ? weightMovements[movementIndex]
       : c?.movements.find((movement) => movement.id === data.movement_id) || c?.movements[0],
     movementCount = rotateWeights ? weightMovements.length : c?.movements.length,
-    rows = (heartScreen ? data?.heart_rates : data?.participants) || [],
+    allRows = (heartScreen ? data?.heart_rates : data?.participants) || [],
+    rows = !heartScreen && c?.has_pace_targets ? allRows.map(p=>({...p,pace_targets:p.pace_targets?.filter(t=>t.source==="tt" && t.seconds>0)})).filter(p=>p.pace_targets?.length) : allRows,
     pageSize = heartScreen ? 6 : 9,
     pages = Math.max(1, Math.ceil(rows.length / pageSize)),
     visibleRows = rows.slice((page % pages) * pageSize, (page % pages + 1) * pageSize),
@@ -238,7 +239,7 @@ export default function GroupDisplay({ token }) {
           )}
           {!heartScreen && !rows.length && (
             <div className="tv-empty">
-              수업에 참여한 멤버의 추천 중량이 표시돼요.
+              {c?.has_pace_targets ? "TT를 입력한 멤버의 목표 페이스가 표시돼요." : "수업에 참여한 멤버의 추천 중량이 표시돼요."}
             </div>
           )}
         </>
@@ -259,7 +260,7 @@ export default function GroupDisplay({ token }) {
             : ""}
           {heartScreen
             ? "놀토짐 그룹수업"
-            : "추천 중량은 코치와 확인하고 시작하세요."}
+            : c?.has_pace_targets ? "프로필 → 운동 기록 → TT 입력·수정" : "추천 중량은 코치와 확인하고 시작하세요."}
         </span>
         <span>
           {pages > 1 ? `${index + 1} / ${pages} · ` : ""}
