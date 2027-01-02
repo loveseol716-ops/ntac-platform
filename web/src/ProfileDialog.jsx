@@ -1,3 +1,4 @@
+import Benchmarks from "./groups/Benchmarks.jsx";
 import { LevelSettings } from "./groups/Season01.jsx";
 import { AdminSweatThresholdSettings, SweatPaceSettings } from "./groups/SweatPace.jsx";
 import HeartRateSettings from "./groups/HeartRateSettings.jsx";
@@ -12,6 +13,17 @@ export default function ProfileDialog({
   onClose,
   onSaved,
 }) {
+  const [tab,selectTab]=useState("records");
+  const paceRef=useRef(null);
+  const personal=!isAdmin&&showGroupSettings;
+  const records=personal&&tab==="records";
+  function openPace(){
+    selectTab("settings");
+    requestAnimationFrame(()=>{
+      const details=paceRef.current?.querySelector("details");
+      if(details){details.open=true;details.querySelector("summary")?.focus();details.scrollIntoView({block:"start"})}
+    });
+  }
   const ref = useRef(null),
     lock = useRef(false);
   const [profile, setProfile] = useState(null),
@@ -109,6 +121,12 @@ export default function ProfileDialog({
         <p>프로필을 불러오는 중…</p>
       ) : (
         <>
+          {personal&&<div className="bm-tabs" role="group" aria-label="프로필 메뉴">
+            <button type="button" aria-pressed={records} onClick={()=>selectTab("records")}>운동 기록</button>
+            <button type="button" aria-pressed={!records} onClick={()=>selectTab("settings")}>프로필 설정</button>
+          </div>}
+          {records&&<Benchmarks key={targetId} onSettings={openPace}/>}
+          <div className="bm-settings" hidden={records}>
           {!isAdmin && showGroupSettings && <div className="groups nt-personal"><LevelSettings key={targetId}/></div>}
           <form
             onSubmit={async (e) => {
@@ -233,7 +251,7 @@ export default function ProfileDialog({
             </details>
           )}
           {GROUP_TV_ENABLED && !isAdmin && showGroupSettings && <HeartRateSettings key={targetId} />}
-          {!isAdmin && showGroupSettings && <SweatPaceSettings key={targetId} />}
+          {!isAdmin && showGroupSettings && <div ref={paceRef}><SweatPaceSettings key={targetId} /></div>}
           {isAdmin && <AdminSweatThresholdSettings key={targetId} memberId={targetId} />}
           {(!isAdmin || profile.role === "member") && (
             <details className="password-settings">
@@ -308,6 +326,7 @@ export default function ProfileDialog({
               </form>
             </details>
           )}
+          </div>
         </>
       )}
     </dialog>

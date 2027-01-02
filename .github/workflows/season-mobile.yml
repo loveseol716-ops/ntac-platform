@@ -1,7 +1,7 @@
 name: Group iPhone WebKit
 on:
   pull_request:
-    paths: ['web/src/groups/Season01.*','web/src/groups/AthleteBoard.*','tests/season-mobile.mjs','.github/workflows/season-mobile.yml']
+    paths: ['web/src/groups/Benchmarks.*','web/src/ProfileDialog.jsx','web/src/groups/Season01.*','web/src/groups/AthleteBoard.*','tests/season-mobile.mjs','.github/workflows/season-mobile.yml']
 permissions:
   contents: read
 jobs:
