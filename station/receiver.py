@@ -19,9 +19,9 @@ def save():
     tmp.write_bytes(win32crypt.CryptProtectData(json.dumps(config).encode(),"NTAC",None,None,None,1))
     tmp.replace(path)
 
-def fetch(key, pin=None):
-    req=urllib.request.Request(URL+"/rest/v1/rpc/ntac_station",
-        json.dumps({"station_key":key,"pin":pin}).encode(),
+def fetch(key, pin=None, batch=None):
+    req=urllib.request.Request(URL+"/rest/v1/rpc/"+("sweat_station" if batch is not None else "ntac_station"),
+        json.dumps({"station_key":key,**(batch if batch is not None else {"pin":pin})}).encode(),
         {"Content-Type":"application/json","apikey":KEY})
     with urllib.request.urlopen(req,timeout=6) as r: return json.load(r)
 
@@ -60,18 +60,24 @@ def reconcile(data):
     roster,session=new,data.get("session")
 
 async def poll():
+    allowed={}
+    prior=None
     while True:
+        tick=time.monotonic()
         key=config.get("key")
         if key:
             try:
-                data=await asyncio.to_thread(fetch,key)
+                readings={k:v for k,(ts,v) in samples.items() if k in allowed and 0<=tick-ts<=2 and prior==session and k in roster}
+                data=await asyncio.to_thread(fetch,key,None,{"previous_session":session,"readings":readings})
+                allowed=data.get("record",{})
+                prior=data.get("session")
                 if key==config.get("key"):
                     reconcile(data)
                     state.set("수업 중 · 등록 워치 자동 연결" if session else "수업 대기 · TV 심박 표시가 켜진 수업에서 연결됩니다")
             except Exception:
                 reconcile({})
                 state.set("연결 중지 · 인터넷 또는 수신기 키 확인")
-        await asyncio.sleep(5)
+        await asyncio.sleep(max(.2,5-(time.monotonic()-tick)))
 
 HR_SERVICE="0000180d-0000-1000-8000-00805f9b34fb"
 HR_MEASUREMENT="00002a37-0000-1000-8000-00805f9b34fb"

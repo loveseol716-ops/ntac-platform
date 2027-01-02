@@ -2,9 +2,9 @@ import {SeasonDesk,SeasonGuide} from "./Season01.jsx";
 import WallControl from "./WallControl.jsx";
 import { GROUP_TV_ENABLED } from "./features.js";
 import GroupNotices from "./GroupNotices.jsx";
-import MemberTrainingHistory from "./MemberTrainingHistory.jsx";
+import {RecordTabs} from "./SweatReports.jsx";
 import ClassFloorRoster from "./ClassFloorRoster.jsx";
-import { AdminSweatThresholdSettings, ParticipantSweatPaces } from "./SweatPace.jsx";
+import { ParticipantSweatPaces } from "./SweatPace.jsx";
 import LastSetRecord, { quickLifts } from "./LastSetRecord.jsx";
 import MemberCalendar from "./MemberCalendar.jsx";
 import ProgramArchive from "./ProgramArchive.jsx";
@@ -704,7 +704,7 @@ export default function GroupAdmin({ profile, onManageMembers }) {
           </div>
         </>
       )}
-      {historyMember && <Dialog title="회원 운동 기록 DB" onClose={() => setHistoryMember(null)}><AdminSweatThresholdSettings memberId={historyMember.id}/><MemberTrainingHistory member={historyMember} /></Dialog>}
+      {historyMember && <Dialog title="회원 운동 기록 DB" onClose={() => setHistoryMember(null)}><RecordTabs key={historyMember.id} member={historyMember} /></Dialog>}
       {editing && (
         <ClassEditor
           current={editing.new ? null : editing}

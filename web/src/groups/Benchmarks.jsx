@@ -44,7 +44,7 @@ function LiftEntry({maxes,onSaved}){
  {msg&&<p role="status">{msg}</p>}
  </details>
 }
-export default function Benchmarks(){
+export default function Benchmarks({ttOnly=false}={}){
  const [data,set]=useState(null),[error,fail]=useState(false),[version,retry]=useState(0);
  useEffect(()=>{
   let live=true;
@@ -63,7 +63,7 @@ export default function Benchmarks(){
  const empty=priority.filter(id=>!lifts.includes(id));
  const treadmill=pace["트레드밀"];
  return <section className="bm" aria-label="내 운동 기록">
- <h3>주요 리프팅 <small>1RM 기준</small></h3>
+ {!ttOnly&&<><h3>주요 리프팅 <small>1RM 기준</small></h3>
  {lifts.map(id=>{
  const estimate=best[id],saved=maxes[id];
  const max=estimate?.measured&&estimate.lift_date>saved?.lift_date?null:saved;
@@ -75,7 +75,7 @@ export default function Benchmarks(){
  {!lifts.length&&<p>1RM을 직접 입력하거나 수업에서 중량을 기록하면 여기에 표시돼요.</p>}
  {empty.length>0&&<details><summary>기록 대기 중인 종목 {empty.length}개</summary><p>{empty.map(id=>names[id]).join(" · ")}</p></details>}
  <LiftEntry maxes={maxes} onSaved={(id,value)=>set(old=>({...old,maxes:{...old.maxes,[id]:value}}))}/>
- <h3>기준 페이스 <small>TT · 직접 입력</small></h3>
+ </>}<h3>기준 페이스 <small>TT · 직접 입력</small></h3>
  <div className="bm-row"><div>러닝<small>30분 TT</small></div><strong>{running||treadmill?time(running||treadmill.seconds)+" /km":"미기록"}</strong></div>
  {erg.map(([name,distance,unit])=>{
  const r=pace[name],tt=r?.source==="tt";

@@ -1,7 +1,7 @@
 
 import { MySweatPaces } from "./SweatPace.jsx";
 import GroupNotices from "./GroupNotices.jsx";
-import MemberTrainingHistory from "./MemberTrainingHistory.jsx";
+import {RecordTabs,Reports} from "./SweatReports.jsx";
 import LastSetRecord, { quickLifts } from "./LastSetRecord.jsx";
 import { timedClass, useClassClock } from "./classClock.js";
 import MemberCalendar from "./MemberCalendar.jsx";
@@ -416,6 +416,7 @@ export default function GroupMember({ profile }) {
               </>}
               <Program c={c} exercises={exercises} />
 
+              {sweat && p && <Reports key={c.id} classId={c.id}/>}
               {sweat && <MySweatPaces classId={c.id} description={c.description} />}
               {editing && p && (!sweat && quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && !mandatoryRecord && setEditing(null)} onSave={async (entries) => {
                 if (await act(() => rpc("group_save_last_sets", {pid:editing.id,expected_revision:editing.revision,entries}), "마지막 세트 기록을 저장했어요.")) setEditing(null);
@@ -471,7 +472,7 @@ export default function GroupMember({ profile }) {
       ) : tab === "notices" ? (
         <GroupNotices />
       ) : tab === "history" ? (
-        <MemberTrainingHistory />
+        <RecordTabs />
       ) : (
         <TrainingJourney />
       )}

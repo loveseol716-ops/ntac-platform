@@ -59,7 +59,7 @@ export function MyWatch() {
   }
   return <div>
     <strong>내 워치 자동 연결 · {status==="paired"?"등록 완료":status==="pending"?"등록 대기":"미등록"}</strong>
-    <p className="muted">동의하면 수업 참여 중 체육관 노트북에서 워치를 인식하고 이름과 심박을 표시합니다. 송출 기기 주소는 노트북에 저장되며 NTAC은 심박 기록을 저장하지 않습니다. 프로필에서 언제든 해제할 수 있습니다.</p>
+    <p className="muted">동의하면 수업 참여 중 체육관 노트북에서 워치를 인식하고 이름과 심박을 표시합니다. 송출 기기 주소는 노트북에 저장되며 심박 리포트는 나의 기록 → 스웻에서 별도 동의한 경우에만 저장됩니다. 프로필에서 언제든 해제할 수 있습니다.</p>
     <WatchHelp />
     {code&&<p role="status">코치에게 보여 주세요 · 10분간 유효<br/><strong style={{fontSize:23,letterSpacing:2}}>{code}</strong></p>}
     {error&&<p role="alert">{error}</p>}

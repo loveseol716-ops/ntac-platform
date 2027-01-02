@@ -1,3 +1,4 @@
+import {isSweat} from "./sweatSummary.js";
 import { useEffect, useRef, useState } from "react";
 import { rpc } from "./api.js";
 import { CORE_LIFTS } from "./coreLifts.js";
@@ -24,7 +25,7 @@ export function TrainingHistoryRows({ records }) {
   })}</div>;
 }
 
-export default function MemberTrainingHistory({ member }) {
+export default function MemberTrainingHistory({ member,sweat }) {
   const [filter,setFilter]=useState(""),[page,setPage]=useState({records:[],total:0,completed:0,has_more:false}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[version,setVersion]=useState(0);
   const generation=useRef(0),lock=useRef(false);
   useEffect(()=>{
@@ -42,15 +43,16 @@ export default function MemberTrainingHistory({ member }) {
     catch(e){if(current===generation.current)setError(e.message);}
     finally{if(current===generation.current){setLoading(false);lock.current=false;}}
   }
+  const visible=page.records.filter(r=>sweat==null||isSweat(r.group_classes)===sweat);
   return <section aria-label={member ? `${member.name} 운동 기록` : "나의 운동 기록 DB"}>
     <div className="g-heading"><h2>{member ? `${member.name || "회원"}님의 운동 기록` : "나의 운동 기록"}</h2><button onClick={()=>setVersion((v)=>v+1)} disabled={loading}>새로고침</button></div>
     <p className="g-muted">참여한 수업과 저장한 중량·반복 수·RPE를 모아 볼 수 있어요.</p>
-    <label>운동 종목<select value={filter} onChange={(e)=>setFilter(e.target.value)}><option value="">전체 수업</option>{CORE_LIFTS.map((e)=><option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
-    <div className="g-summary"><span><b>{page.total}</b> 참여 기록</span><span><b>{page.completed}</b> 완료한 수업</span></div>
+    {!sweat&&<label>운동 종목<select value={filter} onChange={(e)=>setFilter(e.target.value)}><option value="">전체 수업</option>{CORE_LIFTS.map((e)=><option key={e.id} value={e.id}>{e.name}</option>)}</select></label>}
+    <div className="g-summary"><span><b>{page.total}</b> 전체 참여</span><span><b>{page.completed}</b> 전체 완료</span></div>
     {error&&<p role="alert" className="g-error">{error}<button onClick={()=>setVersion((v)=>v+1)}>다시 불러오기</button></p>}
-    <TrainingHistoryRows records={page.records} />
+    <TrainingHistoryRows records={visible} />
     {loading&&<p role="status" className="g-muted">기록을 불러오고 있어요.</p>}
-    {!loading&&!error&&!page.records.length&&<p className="g-empty">{filter ? "이 종목으로 저장한 기록이 없어요." : "참여한 수업과 운동 기록이 여기에 쌓여요."}</p>}
+    {!loading&&!error&&!visible.length&&<p className="g-empty">{filter ? "이 종목으로 저장한 기록이 없어요." : "참여한 수업과 운동 기록이 여기에 쌓여요."}</p>}
     {page.has_more&&<button className="g-full" disabled={loading} onClick={loadMore}>이전 기록 더 보기</button>}
   </section>;
 }
