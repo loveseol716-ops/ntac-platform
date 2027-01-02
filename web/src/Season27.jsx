@@ -25,8 +25,9 @@ function surveyHistory(data){
 }
 export function Join27({data,request,compact=false}){
  const p=withProfileTT(data.season27?.at(-1),data.tt27)
+ const recheck=!!p?.setup_review_required
  const history=surveyHistory(data)
- const [auto,setAuto]=useState(!!history&&!data.manualSurvey)
+ const [auto,setAuto]=useState(!!history&&!data.manualSurvey&&!recheck&&!data.applying)
  const [step,go]=useState('freq')
  const saved=p?.tt?Math.round(1800000/p.tt):data.tt27
  const [pace,setPace]=useState(()=>saved?savedLabel(saved):'')
@@ -44,8 +45,8 @@ export function Join27({data,request,compact=false}){
   }
  },[step])
  if(!data.seasonEligible||data.today>end27)return null
- if(data.today<start27&&!data.setup27&&!data.applying)return <p>1월 4일 인천 시즌 시작</p>
- const useLogs=auto&&!!history
+ if(data.today<start27&&!data.setup27&&!data.applying&&!recheck)return <p>1월 4일 인천 시즌 시작</p>
+ const useLogs=!fast&&auto&&!!history&&!recheck&&!data.applying
  const rpe=!fast&&a.continuous<30
  const route=fast?['freq','pace','review']:['freq',...(useLogs?[]:['days']),'continuous',...(useLogs||a.days===0?[]:['time']),'review']
  const pos=route.indexOf(step)
@@ -60,6 +61,10 @@ export function Join27({data,request,compact=false}){
  const longest=days?Math.max(time,a.continuous||0):0
  const manual={days,mins:Math.round((time*(days-1)+longest)/4),longest}
  const input={freq:a.freq,...(useLogs?history:fast?{days:0,mins:0,longest:0}:manual),experienced:!rpe&&experienced,rpe_only:rpe,tt:fast?ttMeters(pace):!rpe&&saved?ttMeters(savedLabel(saved)):null}
+ const valid=(key,value)=>questions[key][1]?.some(([v])=>v===value)
+ const complete=valid('freq',a.freq)&&(fast?!!input.tt:valid('continuous',a.continuous)&&(useLogs||valid('days',a.days)&&(a.days===0||valid('time',a.time))))
+ const evidence=fast?{setup_method:'tt'}:{setup_method:'survey',survey_source:useLogs?'history':'manual',survey_answers:{continuous:a.continuous,...(!useLogs?{days:a.days,time:a.days===0?null:a.time}:{})}}
+
  const recommendation=tier(input)
  const suggested=recommendation.l
  if(level!==''&&!rpe&&suggested>=0)input.selected_level=Number(level)
@@ -69,28 +74,29 @@ export function Join27({data,request,compact=false}){
  const list=step==='review'&&!data.applying?sessions27(i,input,{...data.weeks27?.[i],results:data.results27},data.race27,data.entries):[]
  const send=e=>{
   e.preventDefault()
-  if(step==='pace'&&input.tt){move('review');return}
-  if(step==='review'&&(data.consent||consent)){
-    request({...input,action:'season27',day:data.today<start27?start27:data.today,consent:true})
+  if(step==='pace'&&complete){move('review');return}
+  if(step==='review'&&complete&&(data.consent||consent)){
+    request({...input,...evidence,action:'season27',day:data.today<start27?start27:data.today,consent:true})
   }
  }
- return <details name={compact?"run-options":undefined} className="season27 survey27" open={!compact&&!p&&(!data.applying||data.firstVisit)}>
- <summary>{compact?<><span>러닝 레벨 · 주간 횟수</span><small>{p?(prev.l<0?'적응':names[prev.l])+' · 주 '+p.freq+'회':'설정하기'}</small></>:p?'인천 시즌 · 주 '+p.freq+'회 · '+(prev.l<0?'적응':names[prev.l])+(p.rpe_only?' · RPE':p.tt?' · TT '+savedLabel(saved)+'/km':'')+'　변경':data.applying?'인천 HYROX · 러닝 설정 및 신청':'나의 러닝 설정'}</summary>
+ return <details name={compact?"run-options":undefined} className="season27 survey27" open={recheck||(!compact&&!p&&(!data.applying||data.firstVisit))}>
+ <summary>{compact?<><span>{recheck?'초기 러닝 설정 다시 확인':'러닝 레벨 · 주간 횟수'}</span><small>{p?(prev.l<0?'적응':names[prev.l])+' · 주 '+p.freq+'회':'설정하기'}</small></>:p?'인천 시즌 · 주 '+p.freq+'회 · '+(prev.l<0?'적응':names[prev.l])+(p.rpe_only?' · RPE':p.tt?' · TT '+savedLabel(saved)+'/km':'')+'　변경':data.applying?'인천 HYROX · 러닝 설정 및 신청':'나의 러닝 설정'}</summary>
+ {recheck&&<p role="status">초기 설정을 다시 확인해 주세요. 기존 참여 승인과 운동 기록은 유지됩니다.</p>}
  {prev?.rank===4&&!p.c_ok&&<p>C 확장은 코치 승인 전까지 B로 진행합니다. 승인 요청 시 러닝 설정에서 코치 공유를 켜 주세요.</p>}
  <form onSubmit={send}>
  <div className="surveyTop"><small>{step==='review'?'추천 결과':step==='freq'?'주간 목표':fast?'30분 TT':'러닝 경험'}</small>
- {pos>0&&<button type="button" onClick={()=>{if(step==='pace'){shortcut(false);setLevel('')}move(route[pos-1])}}>이전</button>}</div>
+ {pos>0&&<button type="button" onClick={()=>{if(step==='pace'){shortcut(false);setLevel('');answer({freq:a.freq})}move(route[pos-1])}}>이전</button>}</div>
  <progress aria-label="설문 진행률" max={route.length-1} value={Math.min(pos+1,route.length-1)}/>
  <h3 ref={head} tabIndex={-1} aria-live="polite">{data.applying&&step==='review'?'신청 내용 확인':questions[step][0]}</h3>
  {step==='freq'&&<>
- <button type="button" className="nrPrimary" onClick={()=>{shortcut(true);setLevel('');answer({freq:a.freq||2});move('pace')}}>30분 TT 평균 페이스로 설문 건너뛰기</button>
- <p>TT를 모르면 아래에서 주간 횟수를 선택하세요. 러닝 경험에 맞는 레벨을 추천해 드려요.</p>
+ <button type="button" className="nrPrimary" onClick={()=>{shortcut(true);setLevel('');answer({freq:a.freq||2});move('pace')}}>30분 TT 평균 페이스로 레벨 확인</button>
+ <p>TT를 모르면 아래에서 주간 횟수를 선택하고 러닝 경험 설문을 완료해 주세요.</p>
  </>}
  {step==='pace'&&<>
  <label>주간 횟수<select value={a.freq} onChange={e=>answer({freq:+e.target.value})}>{[2,3,4].map(n=><option key={n} value={n}>주 {n}회</option>)}</select></label>
  <label>평균 페이스 (분:초/km)<input value={pace} onChange={e=>{setPace(e.target.value.trim());setLevel('')}} placeholder="5:30" required/></label>
  <p>예시 5:30은 1km당 5분 30초예요. 2:19~15:00 사이로 입력해 주세요.</p>
- <button key="paceNext" disabled={!input.tt} className="nrPrimary">추천 레벨 확인</button></>}
+ <button key="paceNext" disabled={!complete} className="nrPrimary">추천 레벨 확인</button></>}
  {step==='freq'&&useLogs&&<p>최근 4주에 {history.days}일 달렸어요. 기록이 있는 질문은 건너뜁니다.</p>}
  {step==='continuous'&&<p>30분 미만이면 걷기와 조깅부터 시작해요.</p>}
  {step==='time'&&<p>최근 한 달을 떠올려 주세요. 걷거나 쉬는 시간은 빼고 골라 주세요.</p>}
@@ -114,9 +120,9 @@ export function Join27({data,request,compact=false}){
  {p?.c_ok&&<p>변경 후 C 확장은 다시 승인이 필요합니다.</p>}
  <p>러닝 동의 철회 시 개인 배정에 사용하는 러닝 이력은 삭제됩니다. 코치 공유는 기존 설정을 따릅니다.</p>
  {!data.consent&&<label><input name="accept" type="checkbox" required checked={consent} onChange={e=>accept(e.target.checked)}/> 개인 훈련 배정과 활동 통계를 위한 러닝 기록 및 관련 건강정보 처리에 동의합니다. <a href={import.meta.env.BASE_URL+'privacy.html'}>개인정보처리방침</a></label>}
- <button key="submit27" disabled={!data.consent&&!consent} className="nrPrimary">{p?'이번 주부터 다시 배정':data.applying?'무료 참여 신청':'신청하고 내 훈련 보기'}</button>
+ <button key="submit27" disabled={!complete||(!data.consent&&!consent)} className="nrPrimary">{recheck?'초기 설정 다시 저장':p?'이번 주부터 다시 배정':data.applying?'무료 참여 신청':'신청하고 내 훈련 보기'}</button>
  </>}
- {!fast&&history&&(step==='freq'||step==='review')&&<button type="button" className="surveySwitch" onClick={()=>{setAuto(!auto);move('freq')}}>{useLogs?'기록 대신 직접 답하기':'최근 4주 기록 사용하기'}</button>}
+ {!fast&&history&&!recheck&&!data.applying&&(step==='freq'||step==='review')&&<button type="button" className="surveySwitch" onClick={()=>{setAuto(!auto);answer({freq:a.freq});setLevel('');move('freq')}}>{useLogs?'기록 대신 직접 답하기':'최근 4주 기록 사용하기'}</button>}
  </form></details>
 }
 

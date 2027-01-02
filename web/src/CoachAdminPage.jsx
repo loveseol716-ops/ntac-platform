@@ -514,7 +514,7 @@ export default function CoachAdminPage({
                       : ""}
                   </span>
                   {ownerMemberView && seasonRoster && seasonPeople.has(p.id) && (
-                    <small className="muted">{seasonPeople.get(p.id).status === "pending" ? "인천 HYROX · 승인 대기" : `인천 HYROX · ${seasonPeople.get(p.id).latest?.applied || "설정 없음"} · 주 ${seasonPeople.get(p.id).latest?.freq || "–"}회`}</small>
+                    <small className="muted">{seasonPeople.get(p.id).status === "pending" ? "인천 HYROX · 승인 대기" : `인천 HYROX · ${seasonPeople.get(p.id).latest?.applied || "설정 없음"} · 주 ${seasonPeople.get(p.id).latest?.freq || "–"}회${seasonPeople.get(p.id).latest?.setupReviewRequired ? " · 초기 설정 재확인 필요" : ""}`}</small>
                   )}
                 </div>
                 {tab==="pt"&&<div data-label="담당 코치">{coaches.find(c=>c.id===m?.coach_id)?.full_name || "미배정"}</div>}

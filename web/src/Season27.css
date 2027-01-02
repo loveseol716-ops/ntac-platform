@@ -138,3 +138,7 @@
 .seasonMemberSession27 div{margin-top:9px}
 .seasonMemberSession27 div p{font-size:13px!important;line-height:1.55;margin:4px 0}
 @media(max-width:650px){.manage.member-dialog.season-member-dialog{padding:14px}.seasonMemberDetail27{padding:10px}.seasonMemberTitle27{flex-wrap:wrap}}
+
+.setupRecheck27{display:grid;gap:8px;padding:15px;border:1px solid #55ad89;border-radius:12px;background:var(--ntac-surface);margin:0 0 12px;min-width:0;color:inherit}
+.setupRecheck27 p{margin:0;font-size:13px;line-height:1.5}
+.setupRecheck27 button{width:100%;margin:0}
