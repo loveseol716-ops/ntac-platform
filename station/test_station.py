@@ -29,3 +29,23 @@ async def test():
     assert not r.roster
 asyncio.run(test())
 print("Station checks passed")
+
+from types import SimpleNamespace as Obj
+def source(address,name,services):
+    return (Obj(address=address,name=name),Obj(local_name=name,service_uuids=services))
+sources={i:source(*args) for i,args in enumerate([
+    ("A","T-Rex 3",[]),("B","HeartCast",[]),("C","HeartCast",[]),
+    ("D","Unknown",[r.HR_SERVICE]),("E","Other",[]),("F",None,[])])}
+assert set(r.candidates(sources,{"F"},True))==set("ABCDF")
+assert set(r.candidates(sources,{"B"},False))=={"B"}
+assert not r.candidates(sources,{"old-ios-address"},False)
+asyncio.run(r.verify(object()))
+class Quiet(Fake):
+    async def start_notify(self,uuid,receive): receive(None,bytes([0,0]))
+r.BleakClient=lambda *a,**kw:Quiet()
+async def no_signal():
+    try: await asyncio.wait_for(r.verify(object()),.05)
+    except TimeoutError: return
+    raise AssertionError("invalid pulse accepted")
+asyncio.run(no_signal())
+print("BLE discovery, duplicate names and pulse verification passed")

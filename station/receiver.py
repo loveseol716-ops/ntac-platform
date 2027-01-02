@@ -73,6 +73,29 @@ async def poll():
                 state.set("연결 중지 · 인터넷 또는 수신기 키 확인")
         await asyncio.sleep(5)
 
+HR_SERVICE="0000180d-0000-1000-8000-00805f9b34fb"
+HR_MEASUREMENT="00002a37-0000-1000-8000-00805f9b34fb"
+probing=None
+
+def candidates(devices,registered,manual):
+    # Names are discovery hints only. Never reassign a binding using a name.
+    result={}
+    for device,adv in devices.values():
+        name=(adv.local_name or device.name or "").casefold()
+        heart=any(u.lower() in (HR_SERVICE,"180d") for u in adv.service_uuids or ())
+        hint=any(word in name for word in ("heartcast","amazfit","t-rex","zepp","garmin","forerunner"))
+        if device.address in registered or (manual and (heart or hint)):
+            result[device.address]=device
+    return result
+
+async def verify(device):
+    signal=asyncio.Event()
+    def read(_,data):
+        if pulse(data): signal.set()
+    async with BleakClient(device,timeout=10) as client:
+        await client.start_notify(HR_MEASUREMENT,read)
+        await asyncio.wait_for(signal.wait(),12)
+
 async def scan():
     global found
     while True:
@@ -80,9 +103,8 @@ async def scan():
             wanted=targets(config["pairs"],roster)
             pairing=scan_request.is_set()
             if pairing or any(k not in tasks for k in wanted):
-                devices=await BleakScanner.discover(timeout=4,return_adv=True,
-                    service_uuids=["0000180d-0000-1000-8000-00805f9b34fb"])
-                seen={d.address:d for d,a in devices.values()}
+                devices=await BleakScanner.discover(timeout=4,return_adv=True)
+                seen=candidates(devices,set(wanted.values()),pairing)
                 if pairing:
                     found=list(seen.values())
                     combo["values"]=[(d.name or "워치")+" · "+d.address for d in found]
@@ -90,7 +112,7 @@ async def scan():
                     note.set("워치를 선택하세요" if found else "심박 송출을 켜고 다시 검색하세요")
                     scan_request.clear()
                 for k,address in list(targets(config["pairs"],roster).items()):
-                    if k not in tasks and address in seen and len(tasks)<6:
+                    if address!=probing and k not in tasks and address in seen and len(tasks)<6:
                         tasks[k]=asyncio.create_task(monitor(k,seen[address]))
         except Exception:
             note.set("블루투스가 켜져 있는지 확인하세요")
@@ -111,26 +133,39 @@ def register_key():
     asyncio.create_task(check())
 
 async def enroll():
+    global probing
+    if probing is not None: return
     i=combo.current()
     key=config.get("key")
     code=pin.get().strip()
     if not key or i<0 or len(code)!=12: return note.set("수신기 키 등록 후 워치와 회원 코드 12자리를 확인하세요")
-    address=found[i].address
+    device=found[i]
+    address=device.address
+    if any(config["pairs"].get(k)==address for k in tasks):
+        return note.set("현재 수신 중인 기기입니다. 연결을 해제하고 다시 등록하세요.")
     if address in config["pairs"].values() and not messagebox.askyesno("워치 재등록","이 워치의 기존 연결을 교체할까요?"): return
     enroll_btn["state"]="disabled"
     try:
+        probing=address
+        note.set("심박 신호 확인 중 · 워치에서 운동을 시작하세요")
+        try: await asyncio.wait_for(verify(device),25)
+        except Exception:
+            return note.set("심박을 받지 못했습니다. 송출 설정 또는 HeartCast 시작 여부를 확인하세요.")
+        if key!=config.get("key"): return
         result=await asyncio.to_thread(fetch,key,code)
         if key!=config.get("key"): return
         pairs={k:v for k,v in config["pairs"].items() if v!=address}
         pairs[result["binding"]]=address
         config["pairs"]=pairs
         save()
-        reconcile({})
+        reconcile({"session":session,"members":roster})
         pin.delete(0,"end")
         combo.set("")
         note.set("워치 등록 완료 · 참여한 수업에서 자동 연결됩니다")
     except Exception: note.set("등록 실패 · 회원 코드와 인터넷 연결을 확인하세요")
-    finally: enroll_btn["state"]="normal"
+    finally:
+        probing=None
+        enroll_btn["state"]="normal"
 
 def startup():
     import winreg
@@ -147,7 +182,7 @@ async def main():
     root=tk.Tk()
     root.title("NTAC  |  워치 수신기")
     root.configure(bg="#101615")
-    root.geometry("770x660")
+    root.geometry("800x735")
     scan_request=asyncio.Event()
     found=[]
     state=tk.StringVar(value="수신기 키를 등록하세요")
@@ -166,6 +201,8 @@ async def main():
     ttk.Button(row,text="키 저장",command=register_key).pack(side="left")
     ttk.Checkbutton(root,text="Windows 로그인 시 자동 실행",variable=auto,command=startup).pack(pady=9)
     label("회원 등록  ·  한 명씩 심박 전송을 켜고 해당 워치와 본인 코드를 연결하세요")
+    label("Garmin · 심박수 전송    /    Amazfit · Heart Rate Push    /    Apple Watch · HeartCast 시작",10)
+    label("Apple은 iPhone과 워치에서 HeartCast를 열고 iPhone의 송출 기기를 선택하세요.",10)
     row=ttk.Frame(root);row.pack()
     ttk.Button(row,text="워치 검색",command=lambda:(scan_request.set(),note.set("검색 중…"))).pack(side="left")
     combo=ttk.Combobox(row,width=33,state="readonly");combo.pack(side="left")
