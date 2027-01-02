@@ -11,3 +11,9 @@
 .profile-dialog .bm summary{display:list-item;padding:12px 0;cursor:pointer}
 .profile-dialog .bm button{width:100%;margin-top:16px;background:#1d3931!important;color:#c3f0d8!important}
 .profile-dialog .bm-settings[hidden]{display:none!important}
+
+dialog.manage.profile-dialog:has(.bm-tabs){background:#171e20!important;color:#eef5f1!important;color-scheme:dark;border:1px solid #34413f}
+dialog.manage.profile-dialog:has(.bm-tabs)>.section-heading h2{color:#f3f7f5!important}
+dialog.manage.profile-dialog .bm{background:#171e20!important;color:#eef5f1!important;display:flow-root}
+dialog.manage.profile-dialog .bm :is(.bm-row,.bm-row>div){color:#eef5f1!important}
+dialog.manage.profile-dialog .bm details{background:#171e20!important}
