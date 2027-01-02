@@ -23,7 +23,26 @@ begin
   rec:=private.group_recommend(ids[i],u,'standard')->(m->>'id');
   if rec->>'weight' is not null or rec->'sets'->0->>'estimated_1rm' is not null then raise exception 'first %',rec;end if;
  end loop;
+ -- Each week can be the first one. A test must never get a prescribed maximum.
+ perform public.nolto_save_my_max('clean_jerk',100,(now() at time zone 'Asia/Seoul')::date);
+ for i in 1..6 loop
+  rec:=private.group_recommend(ids[i],u,'standard')->('s1-bomb_strength-'||i);
+  if (rec->>'weight')::numeric is distinct from (array[60,63,54,36,66,null])[i]
+   or (i<6 and rec->>'source' is distinct from 'one_rm')
+   or exists(select from jsonb_array_elements(rec->'sets') s where s->>'weight' is distinct from rec->>'weight')
+  then raise exception 'first with 1RM W% %',i,rec;end if;
+ end loop;
+ update public.group_strength_maxes set measured_on=(now() at time zone 'Asia/Seoul')::date-181 where user_id=u and exercise_id='clean_jerk';
+ if private.group_recommend(ids[1],u,'standard')#>>'{s1-bomb_strength-1,weight}' is not null then raise exception 'expired';end if;
+ perform public.nolto_save_my_max('clean_jerk',100,(now() at time zone 'Asia/Seoul')::date);
+ insert into group_participants(user_id,class_id,status,recommendations) values(u,ids[5],'planned',private.group_recommend(ids[5],u,'standard'));
+ perform public.nolto_save_my_max('clean_jerk',80,(now() at time zone 'Asia/Seoul')::date);
+ if (select (recommendations#>>'{s1-bomb_strength-5,weight}')::numeric from group_participants where class_id=ids[5] and user_id=u) is distinct from 52 then raise exception 'refresh max';end if;
  for i in 1..5 loop
+  if i=5 then
+   if (select recommendations#>>'{s1-bomb_strength-5,source}' from group_participants where class_id=ids[5] and user_id=u) is distinct from 'complex_training' then raise exception 'cached training priority';end if;
+   delete from group_participants where class_id=ids[5] and user_id=u;
+  end if;
   select movements->0 into m from group_classes where id=ids[i];
   insert into group_participants(user_id,class_id,status) values(u,ids[i],'active') returning id,revision into pid,v;
   perform private.group_save_last_sets(pid,v,jsonb_build_array(jsonb_build_object('movement_id',m->>'id','set_index',jsonb_array_length(m->'sets'),'weight',(array[60,60,50,30,65])[i],'reps',(m->>'target_reps')::int,'rpe',case when i=1 then 8 else 7 end)));

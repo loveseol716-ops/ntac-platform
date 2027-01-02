@@ -17,8 +17,10 @@ function Scales({rows}){
 function trainingNote(rule){
  if(!rule)return "";
  if(rule.mode==="test")return "1RM 테스트 · 코치와 시도 중량 결정 · 성공한 최고 중량만 기록";
- return "훈련 기준의 "+rule.pct+"% · RPE "+rule.lo+(rule.lo===rule.hi?"":"–"+rule.hi)
-  +(rule.mode==="deload"?" · 디로딩 기록은 다음 추천에서 제외":" · 첫 참여 시 코치가 중량 결정");
+ if(!rule.pct)return "훈련 중량 비율을 입력하세요.";
+ const firstPct=Math.round(rule.pct*6)/10;
+ return "첫 참여 시 1RM의 "+firstPct+"% · 훈련 기준의 "+rule.pct+"% · RPE "+rule.lo+(rule.lo===rule.hi?"":"–"+rule.hi)
+  +(rule.mode==="deload"?" · 디로딩 기록은 다음 추천에서 제외":" · 기록이 없으면 코치와 결정");
 }
 export function SeasonDesk({onChange}){
  const [data,set]=useState(null),[day,pick]=useState(""),[i,tab]=useState(0),[busy,lock]=useState(false),[msg,say]=useState(""),[edit,write]=useState(null);
@@ -60,7 +62,7 @@ export function SeasonDesk({onChange}){
  {x.complex_load&&edit.movements?.[0]?.exercise_id==="clean_jerk"&&<section className="nd-panel">
  <b>{trainingNote({...x.complex_load,pct:edit.complex_pct})}</b>
  {x.complex_load.mode!=="test"&&<label>훈련 중량 비율 (%)<input type="number" required min="1" max="150" step="0.5" value={edit.complex_pct} onChange={e=>write({...edit,complex_pct:e.target.value===""?"":Number(e.target.value),reviewed:false})}/></label>}
- <small>1주차 훈련 중량을 100%로 봅니다. 중간에 합류해도 첫 일반 훈련의 중량과 RPE로 기준을 계산합니다.</small>
+ <small>같은 강도의 콤플렉스 훈련 기록을 우선합니다. 기록이 없으면 최근 180일 내 등록한 클린앤저크 1RM의 60%에 주차별 비율을 곱합니다. 두 기록이 모두 없으면 코치와 결정합니다.</small>
  </section>}
  <PrescriptionEditor rule={x.complex_load} edit={edit} change={patch=>write({...edit,...patch,reviewed:false})}/>
  <label className="nt-check"><input type="checkbox" required checked={edit.reviewed} onChange={e=>write({...edit,reviewed:e.target.checked})}/>I checked that movements, sets, timing and scaling match the WOD.</label>
