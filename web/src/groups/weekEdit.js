@@ -93,3 +93,38 @@ export function validate(d){
  if(d.complex_pct!=null&&!(d.complex_pct>=1&&d.complex_pct<=150))return "A 구간의 훈련 중량 비율을 확인하세요.";
  return "";
 }
+
+export function equipment(label,blockText=""){
+ const k=scaleLabel(label).toLowerCase();
+ if(/\bkb(?:s|x2)?\b|kettlebell|케틀벨|캐틀벨/i.test(k))return "kb";
+ if(/\bdb(?:s|x2)?\b|dumbbell|덤벨/i.test(k))return "db";
+ if(/^(press|pullover|snatch)$/.test(k)&&/\bdb\b|dumbbell/i.test(blockText))return "db";
+ return "";
+}
+export function nearestLoad(value,weights){
+ const numbers=weightParts(value);
+ if(!weights?.length||!numbers||!numbers.every(Number.isFinite))return value;
+ return numbers.map(n=>n===0?0:weights.reduce((best,x)=>{
+  const delta=Math.abs(x-n)-Math.abs(best-n);
+  return delta<0||delta===0&&x<best?x:best;
+ })).join("/");
+}
+export function stockRow(row,weights){
+ const top=nearestLoad(row.v[2],weights);
+ const calculated=levelRow({...row,v:[row.v[0],row.v[1],top]});
+ return {...calculated,v:calculated.v.map(v=>nearestLoad(v,weights))};
+}
+export function stockDescription(description,inventory,original,rows){
+ return joinSections(sections(description).map(p=>{
+  const body=p.body.replace(/^Load\s*•.*$/gmi,line=>line.replace(/(•|·)([ \t]*)([^·\n]+?)([ \t]+)(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)([ \t]*kg)\b/gi,
+   (full,sep,space,label,gap,value,unit)=>{
+    const weights=inventory[equipment(label,p.body)];
+    if(!weights)return full;
+    const match=list=>list.filter(r=>r.block===p.key&&simple(scaleLabel(r.label))===simple(label));
+    const old=match(original),now=match(rows);
+    const input=old.length===1&&now.length===1&&old[0].v[2]===value&&weightParts(now[0].v[2])?now[0].v[2]:value;
+    return sep+space+label+gap+nearestLoad(input,weights)+unit;
+   }));
+  return {...p,body};
+ }));
+}
