@@ -1,0 +1,66 @@
+import {scaleLabel} from "./seasonEnglish.js";
+
+export const sections=text=>text.split(/\n[ \t]*\n(?=[^\n]+\s+\/\s+)/).map(part=>{
+ const [header,...rest]=part.split("\n");
+ return {header,key:header.split(/\s+\/\s+/)[0],body:rest.join("\n")};
+});
+export const joinSections=parts=>parts.map(p=>p.header+(p.body?"\n"+p.body:"")).join("\n\n");
+export const signature=s=>JSON.stringify([s.label,s.kind,s.v]);
+const simple=s=>s.toLowerCase().replace(/\s/g,"").replace(/x2/g,"×2");
+export function loads(body){
+ const entries=[];
+ for(const line of body.split("\n").filter(l=>/^Load\s*•/i.test(l))){
+  for(const piece of line.replace(/^Load\s*•/i,"").split("·")){
+   const match=piece.trim().match(/^(.+?)\s+(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)\s*(kg|cm)$/i);
+   if(match)entries.push({key:simple(match[1]),label:match[1],value:match[2]+(match[3].toLowerCase()==="cm"?"cm":"")});
+  }
+ }
+ return entries;
+}
+export const matches=(list,label)=>list.filter(e=>e.key===simple(scaleLabel(label)));
+export function linkedScales(original,edit){
+ const old=sections(original.description),now=sections(edit.description);
+ return edit.scales.map(row=>{
+  const base=original.scales.filter(r=>r.block===row.block&&r.label===row.label);
+  if(base.length!==1||base[0].v[2]!==row.v[2])return row;
+  const values=parts=>matches(loads(parts.find(b=>b.key===row.block)?.body||""),row.label);
+  const before=values(old),after=values(now);
+  if(before.length!==1||after.length!==1||simple(before[0].value)!==simple(row.v[2])||before[0].value===after[0].value)return row;
+  return {...row,v:[row.v[0],row.v[1],after[0].value]};
+ });
+}
+export function changes(x,draft){
+ const prev=sections(x.description),next=sections(draft.description);
+ const diff=[];
+ next.forEach((p,i)=>{
+  if(p.body!==prev[i]?.body||p.header!==prev[i]?.header)diff.push(p.key+" 운동표 변경");
+ });
+ if(x.ops!==draft.ops)diff.push("코치 메모 변경");
+ if(draft.complex_pct!=null&&draft.complex_pct!==x.complex_load?.pct)diff.push("콤플렉스 비율 "+draft.complex_pct+"%");
+ for(const [i,k] of [..."ABC"].entries()){
+  if(x.at[i]!==draft.at[i])diff.push(k+" 시작 "+x.at[i]+" → "+draft.at[i]+"분");
+  const rows=o=>o.scales.filter(r=>r.block===k);
+  const old=rows(x),updated=rows(draft);
+  for(const r of updated){
+   const was=old.find(s=>s.label===r.label);
+   if(!was)diff.push(k+" · "+scaleLabel(r.label)+" 추가");
+   else if(signature(was)!==signature(r))diff.push(k+" · "+scaleLabel(r.label)+" 변경");
+  }
+  old.filter(r=>!updated.some(s=>s.label===r.label)).forEach(r=>diff.push(k+" · "+scaleLabel(r.label)+" 삭제"));
+ }
+ if(JSON.stringify(x.movements)!==JSON.stringify(draft.movements))diff.push("메인 중량 추천 조건 변경");
+ return diff;
+}
+export function validate(d){
+ const empty=sections(d.description).slice(1).find(p=>!p.body.trim());
+ if(empty)return empty.key+" 구간에 내용을 입력하세요.";
+ if(!d.ops.trim()||d.ops.length>3000)return "코치 메모를 1~3,000자로 입력하세요.";
+ if(/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(d.description))return "회원용 운동표는 영어로 작성하세요. 한국어는 코치 메모에 적을 수 있어요.";
+ if(d.at.some((v,i)=>v===""||v<0||v>60||(i&&v<d.at[i-1])))return "TV 시작 시간을 A, B, C 순서로 확인하세요.";
+ const invalid=d.scales.find(s=>!s.label.trim()||s.v.some(v=>!v.trim()||v.length>32));
+ if(invalid)return invalid.block+" 구간의 TV 항목과 L1~L3 값을 모두 입력하거나 빈 항목을 삭제하세요.";
+ const m=d.movements[0];
+ if(m?.training_type==="strength"&&(!m.label.trim()||m.sets.some(s=>!Number.isInteger(s.reps)||s.reps<1||s.reps>30||s.rir===""||s.rir<0||s.rir>5)))return "A 구간의 종목과 세트별 횟수·RIR를 확인하세요.";
+ if(d.complex_pct!=null&&!(d.complex_pct>=1&&d.complex_pct<=150))return "A 구간의 훈련 중량 비율을 확인하세요.";
+ return "";
+}

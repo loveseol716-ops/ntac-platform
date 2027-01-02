@@ -1,8 +1,8 @@
 import {webkit,devices} from 'playwright'
 import {createServer} from 'vite'
 import {writeFileSync} from 'node:fs'
-const item={title:'Gentle Strength',name:'Back to Basics',description:'ATHLETE  /  W01  /  Back to Basics\n\nWARM-UP  /  10:00\nHip hinge • Bracing • Deadlift build-up\n\nA  /  16:00\nEvery 4:00 × 4\n6 Deadlifts\n\nB  /  12:00\nRing Row\n\nC  /  08:00\nAMRAP 8\nScore • Total reps\nLoad • 24/16',ops:'Coach notes',at:[10,27,40],scales:[{block:'A',kind:'s',label:'데드',v:['15/10','30/20','40/30']}],movements:[{label:'Deadlift',exercise_id:'deadlift',record_use:'strength_estimate',training_type:'strength',sets:Array(4).fill({reps:6,rir:3})}]}
-const weeks=Array.from({length:12},(_,i)=>({ws:new Date(Date.UTC(2027,0,4+i*7)).toISOString().slice(0,10),items:['Gentle Strength','Bomb Strength','Gentle Sweat','Bomb Sweat'].map((title,j)=>({...item,title,class_type_id:String(j)}))}))
+const item={title:'Gentle Strength',name:'Back to Basics',description:'ATHLETE  /  W01  /  Back to Basics\n\nWARM-UP  /  10:00\nHip hinge • Bracing • Deadlift build-up\n\nA  /  16:00\nEvery 4:00 × 4\n6 Deadlifts\n\nB  /  12:00\nRing Row\n\nC  /  08:00\nAMRAP 8\nScore • Total reps\nLoad • KB 24/16 kg',ops:'Coach notes',at:[10,27,40],scales:[{block:'A',kind:'s',label:'데드',v:['15/10','30/20','40/30']},{block:'C',kind:'s',label:'KB',v:['8/4','16/12','24/16']}],movements:[{label:'Deadlift',exercise_id:'deadlift',record_use:'strength_estimate',training_type:'strength',sets:Array(4).fill({reps:6,rir:3})}]}
+const weeks=Array.from({length:12},(_,i)=>({ws:new Date(Date.UTC(2027,0,4+i*7)).toISOString().slice(0,10),queued:i===0,rev:1,items:['Gentle Strength','Bomb Strength','Gentle Sweat','Bomb Sweat'].map((title,j)=>({...item,title,class_type_id:String(j)}))}))
 writeFileSync('mobile.html','<meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/src/mobile.jsx"></script>')
 writeFileSync('src/mobile.jsx',`import React from "react"
 import {createRoot} from "react-dom/client"
@@ -16,7 +16,7 @@ import "./Product.css"
 import "./Dark.css"
 import "./Member.css"
 createRoot(document.getElementById('root')).render(location.search==="?profile"?<ProfileDialog targetId="demo" showGroupSettings onClose={()=>{}}/>:<div className="app ntac-run-app" style={{padding:0}}><div className="groups" style={{width:"calc(100vw - 32px)",margin:"auto"}}><FirstClassSetup active={!location.search}><div className="nt-personal"><LevelSettings labels={["데드"]}/></div><SeasonDesk/></FirstClassSetup></div></div>)`)
-const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={from:()=>({select(){return this},eq(){return this},single:async()=>({data:{id:"demo",full_name:"Test",role:"member"}})}),rpc:async (n,{settings,lift_id,kg,records}={})=>{if(n==="nolto_pace_check")return {data:[{machine:"SkiErg",source:"steady",seconds:155,count:0}]};if(n==="nolto_save_my_max"){if(lift_id!=="back_squat"||kg!==112.5)throw new Error("wrong max");return {data:{updated:1}}}if(n==="nolto_save_tt"){if(records.find(r=>r.machine==="RowErg")?.seconds!==115||records.find(r=>r.machine==="트레드밀")?.seconds!==260)throw Error("TT mismatch");return {data:{running:260,best:{},maxes:{},paces:records}}}if(n==="group_bootstrap")return {data:{member:{user_id:"demo"}}};if(n==="group_my_sweat_paces")return {data:[]};if(n==="nolto_my_benchmarks")return {data:window.empty?{best:{},maxes:{},paces:[]}:{running:255,best:{back_squat:{estimate:116.7,lift_date:"2026-12-30"}},maxes:{deadlift:{weight:135,basis:"estimated",lift_date:"2026-12-30"}},paces:[{machine:"트레드밀",source:"tt",seconds:270},{machine:"RowErg",source:"tt",seconds:120},{machine:"BikeErg",source:"questionnaire",seconds:131}]}};if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks})+'}}}'}}]})
+const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={from:()=>({select(){return this},eq(){return this},single:async()=>({data:{id:"demo",full_name:"Test",role:"member"}})}),rpc:async (n,{settings,lift_id,kg,records,action,edits}={})=>{if(n==="nolto_season"&&action==="edit"){window.savedDraft=edits;return {data:{saved:true}}}if(n==="nolto_season"&&action==="approve")throw Error("Unexpected approval");if(n==="nolto_pace_check")return {data:[{machine:"SkiErg",source:"steady",seconds:155,count:0}]};if(n==="nolto_save_my_max"){if(lift_id!=="back_squat"||kg!==112.5)throw new Error("wrong max");return {data:{updated:1}}}if(n==="nolto_save_tt"){if(records.find(r=>r.machine==="RowErg")?.seconds!==115||records.find(r=>r.machine==="트레드밀")?.seconds!==260)throw Error("TT mismatch");return {data:{running:260,best:{},maxes:{},paces:records}}}if(n==="group_bootstrap")return {data:{member:{user_id:"demo"}}};if(n==="group_my_sweat_paces")return {data:[]};if(n==="nolto_my_benchmarks")return {data:window.empty?{best:{},maxes:{},paces:[]}:{running:255,best:{back_squat:{estimate:116.7,lift_date:"2026-12-30"}},maxes:{deadlift:{weight:135,basis:"estimated",lift_date:"2026-12-30"}},paces:[{machine:"트레드밀",source:"tt",seconds:270},{machine:"RowErg",source:"tt",seconds:120},{machine:"BikeErg",source:"questionnaire",seconds:131}]}};if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks,canApprove:true})+'}}}'}}]})
 await server.listen()
 const browser=await webkit.launch()
 try{
@@ -89,13 +89,30 @@ try{
  await p.locator('summary').first().click()
  await p.locator('details').evaluateAll(list=>list.forEach(d=>d.open=true))
  await p.locator('.nt-q button').first().click()
- await p.getByText('Coach',{exact:true}).click()
+ await p.getByText('코치 메모',{exact:true}).click()
  await inspect('coach-level')
- await p.getByText('TV Scaling',{exact:true}).click()
+ await p.getByText('TV 미리보기',{exact:true}).click()
  await inspect('tv')
- await p.getByText('Edit Class & TV',{exact:true}).click()
+ await p.getByText('수업·TV 함께 수정',{exact:true}).click()
  await p.locator('details').evaluateAll(list=>list.forEach(d=>d.open=true))
  await inspect('editor')
+ await p.getByLabel('A 운동표').fill('Every 4:00 × 3\n5 Bench Presses')
+ await p.getByText('TV 1 · Bench Press · 3세트 · 5/5/5회',{exact:true}).waitFor()
+ await p.locator('.we-nav').getByText('C',{exact:true}).click()
+ await p.getByLabel('C 운동표').fill('AMRAP 8\nLoad • KB 28/20 kg')
+ if(await p.getByLabel('KB L3').inputValue()!=='28/20'||await p.getByLabel('KB L2').inputValue()!=='16/12')throw Error('load link')
+ await inspect('load-link')
+ await p.getByText('변경 내용 확인',{exact:true}).click()
+ await p.locator('.we-review').waitFor()
+ await inspect('review')
+ await p.getByText('수업·TV 초안 저장',{exact:true}).click()
+ await p.locator('.we-edit').waitFor()
+ const draft=await p.evaluate(()=>window.savedDraft)
+ if(!draft[0].reviewed||draft[0].movements[0].exercise_id!=='bench_press'||draft[0].scales[1].v[2]!=='28/20'||draft[1].scales)throw Error('bad weekly payload')
+ await p.getByText('주간 승인 검토',{exact:true}).click()
+ if(await p.locator('.we-approval details').count()!==4)throw Error('missing approval preview')
+ await p.locator('.we-approval summary').first().click()
+ await inspect('weekly-approval')
  await p.evaluate(()=>localStorage.removeItem('level'))
  await p.goto(server.resolvedUrls.local[0]+'mobile.html?inactive')
  await p.waitForSelector('.aw')
