@@ -123,3 +123,22 @@
   .groups .ns .ns-scroll tbody td {padding:8px 5px;border:0;text-align:center;overflow-wrap:anywhere}
   .groups .ns .ns-scroll td::before {content:attr(data-level);display:block;color:#a6e1be;font-size:13px;font-weight:700;margin-bottom:4px}
 }
+
+.groups.nt-intro{display:block;width:min(100%,500px);margin:0 auto;padding:clamp(18px,7vh,72px) 16px 28px;box-sizing:border-box;color-scheme:dark}
+.groups.nt-intro .ns.nt-level{margin:0;padding:clamp(18px,5vw,28px);background:#171f20!important;border-radius:20px}
+.nt-intro .nt-caption{color:#a5dbbc;font-size:12px;font-weight:750;letter-spacing:.12em}
+.nt-intro .nt-progress{display:flex;gap:6px;margin:22px 0 18px}
+.nt-intro .nt-progress span{flex:1;border-radius:4px;height:4px;background:#374747}
+.nt-intro .nt-progress .filled{background:#abe6b9}
+.groups.nt-intro .ns h1{margin:10px 0;font-size:clamp(22px,5.8vw,28px);line-height:1.4;color:#f6faf8!important;letter-spacing:-.035em;word-break:keep-all}
+.groups.nt-intro .ns p{font-size:14px;color:#c2d1cc!important;word-break:keep-all}
+.nt-intro .nt-choices{display:grid;gap:10px;margin-top:20px}
+.groups.nt-intro .ns.nt-level .nt-choices button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:62px;width:100%;padding:14px;font-size:16px;word-break:keep-all}
+.nt-intro .nt-choices span{color:#ade4bf;font-size:22px}
+.groups.nt-intro .ns.nt-level button.nt-save{width:100%;min-height:52px;font-size:16px}
+.nt-intro .nt-review>div{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #394945}
+.groups.nt-intro .ns.nt-level button.nt-previous,.groups.nt-intro button.nt-exit{background:transparent!important;border:none!important;color:#b8c9c2!important;min-height:44px;margin-top:8px;box-shadow:none}
+.groups.nt-intro button.nt-exit{display:block;margin:6px auto}
+.profile-dialog .groups.nt-personal{display:block;min-width:0;padding:0;margin:0;width:100%}
+.profile-dialog .nt-personal .nt-q>div{grid-template-columns:1fr}
+.profile-dialog .nt-personal .nt-q button{width:100%;font-size:15px}

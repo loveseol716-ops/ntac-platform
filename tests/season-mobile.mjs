@@ -9,19 +9,19 @@ import {createRoot} from "react-dom/client"
 import "./index.css"
 import "./App.css"
 import "./groups/Groups.css"
-import {SeasonDesk,LevelSettings} from "./groups/Season01.jsx"
+import {SeasonDesk,LevelSettings,FirstClassSetup} from "./groups/Season01.jsx"
 import "./Product.css"
 import "./Dark.css"
 import "./Member.css"
-createRoot(document.getElementById('root')).render(<div className="app ntac-run-app" style={{padding:0}}><div className="groups" style={{width:"calc(100vw - 32px)",margin:"auto"}}><LevelSettings labels={["데드"]}/><SeasonDesk/></div></div>)`)
-const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={rpc:async n=>({data:n==="nolto_profile"?{strength:1,gym:1,ref:"both",overrides:{}}:'+JSON.stringify({weeks})+'})}'}}]})
+createRoot(document.getElementById('root')).render(<div className="app ntac-run-app" style={{padding:0}}><div className="groups" style={{width:"calc(100vw - 32px)",margin:"auto"}}><FirstClassSetup active={!location.search}><div className="nt-personal"><LevelSettings labels={["데드"]}/></div><SeasonDesk/></FirstClassSetup></div></div>)`)
+const server=await createServer({configFile:false,esbuild:{jsx:'automatic'},plugins:[{name:'fixture',enforce:'pre',load(id){if(id.endsWith('/lib/supabase.js'))return 'export const supabase={rpc:async (n,{settings}={})=>{if(n==="nolto_profile"){if(settings){if(window.failSave)return {error:{message:"failed"}};localStorage.setItem("level",JSON.stringify({...settings,configured:true,overrides:settings.overrides||{}}))}return {data:JSON.parse(localStorage.getItem("level"))||{configured:false,strength:1,gym:1,ref:"both",overrides:{}}}}return {data:'+JSON.stringify({weeks})+'}}}'}}]})
 await server.listen()
 const browser=await webkit.launch()
 try{
  const p=await browser.newPage({...devices['iPhone 13']})
  p.on('pageerror',e=>console.log('QA error',e.message))
  await p.goto(server.resolvedUrls.local[0]+'mobile.html')
- await p.waitForSelector('.aw',{timeout:10000})
+ p.setDefaultTimeout(9000)
  const problems=new Set()
  async function inspect(state){
  for(const width of [375,390,430]){
@@ -50,6 +50,36 @@ try{
  result.forEach(v=>problems.add(state+' '+v))
  }
  }
+ await p.waitForSelector('.nt-choices')
+ const choose=async i=>p.locator('.nt-choices button').nth(i).click()
+ if(await p.locator('.nt-choices [aria-pressed=true]').count())throw Error('preselected')
+ await inspect('barbell')
+ await choose(1)
+ await inspect('gym')
+ await choose(0)
+ await inspect('load')
+ await choose(2)
+ await inspect('review')
+ await p.locator('.nt-previous').click()
+ await choose(1)
+ await p.evaluate(()=>window.failSave=true)
+ await p.locator('.nt-intro .nt-save').click()
+ await p.waitForSelector('.nt-intro [role=alert]')
+ await p.evaluate(()=>window.failSave=false)
+ await p.locator('.nt-intro .nt-save').click()
+ await p.waitForSelector('.aw')
+ const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('level')))
+ const initial=await saved()
+ if(initial.strength!==2||initial.gym!==1||initial.ref!=='male')throw Error('wrong answers')
+ await p.reload()
+ await p.waitForSelector('.aw')
+ await p.locator('.nt-personal summary').first().click()
+ await p.locator('.nt-q button').first().click()
+ await p.locator('.nt-personal .nt-save').click()
+ await p.waitForSelector('.nt-personal [role=status]')
+ if((await saved()).strength!==1)throw Error('edit not saved')
+ await p.reload()
+ await p.waitForSelector('.aw')
  await inspect('athlete')
  await p.locator('.nd-tabs button').last().click()
  await inspect('sweat')
@@ -64,6 +94,9 @@ try{
  await p.getByText('Edit Class & TV',{exact:true}).click()
  await p.locator('details').evaluateAll(list=>list.forEach(d=>d.open=true))
  await inspect('editor')
+ await p.evaluate(()=>localStorage.removeItem('level'))
+ await p.goto(server.resolvedUrls.local[0]+'mobile.html?inactive')
+ await p.waitForSelector('.aw')
  console.log('QA results',JSON.stringify([...problems]))
  if(problems.size)process.exitCode=1
 }finally{await browser.close();await server.close()}

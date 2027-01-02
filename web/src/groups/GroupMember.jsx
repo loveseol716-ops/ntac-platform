@@ -1,4 +1,4 @@
-import {LevelSettings,SeasonGuide} from "./Season01.jsx";
+
 import { MySweatPaces } from "./SweatPace.jsx";
 import GroupNotices from "./GroupNotices.jsx";
 import MemberTrainingHistory from "./MemberTrainingHistory.jsx";
@@ -219,7 +219,7 @@ export default function GroupMember({ profile }) {
   };
   return (
     <main className="groups g-member" aria-label="그룹수업">
-      {!selected && !mandatoryRecord && tab==="today" && <LevelSettings/>}
+
       {!selected && (tab === "today" || (tab === "programs" && weeks.some((w) => w.status === "published"))) && (
         <TrainingPositionBar date={tab === "programs" ? day : undefined} onOpen={() => openTab("journey")} />
       )}
@@ -410,7 +410,7 @@ export default function GroupMember({ profile }) {
               /></details>
               </>}
               <Program c={c} exercises={exercises} />
-              <SeasonGuide key={c.id} cid={c.id} difficulty={p?.difficulty}/>
+
               {!c.description?.startsWith("ATHLETE  /  W") && c.class_type_id === "gentle_sweat" && <MySweatPaces classId={c.id} description={c.description} />}
               {editing && p && (quickLifts(c).length ? <LastSetRecord participant={editing} c={c} exercises={exercises} busy={busy} error={error} onClose={() => !busy && !mandatoryRecord && setEditing(null)} onSave={async (entries) => {
                 if (await act(() => rpc("group_save_last_sets", {pid:editing.id,expected_revision:editing.revision,entries}), "마지막 세트 기록을 저장했어요.")) setEditing(null);
