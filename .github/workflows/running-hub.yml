@@ -96,7 +96,7 @@ jobs:
             await fresh.locator('.calendar-month-card').waitFor()
             await fresh.setViewportSize({width:360,height:780})
             await fresh.getByRole('button',{name:'마이',exact:true}).click()
-            await fresh.getByText('동의 필요',{exact:true}).waitFor()
+            await fresh.locator('summary').getByText('동의 필요',{exact:true}).waitFor()
             assert.deepEqual(failures,[])
             await fresh.close()
             const page=await browser.newPage({viewport:{width:360,height:780}})
