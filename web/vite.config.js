@@ -25,8 +25,8 @@ export default defineConfig(({ mode }) => ({
         short_name: 'NTAC',
         description: 'NTAC Athlete Training Platform',
 
-        theme_color: '#061712',
-        background_color: '#061712',
+        theme_color: '#18191D',
+        background_color: '#18191D',
 
         display: 'standalone',
         start_url: '/ntac-platform/',
