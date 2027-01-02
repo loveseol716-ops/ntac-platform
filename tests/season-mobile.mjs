@@ -1,7 +1,7 @@
 import {webkit,devices} from 'playwright'
 import {createServer} from 'vite'
 import {writeFileSync} from 'node:fs'
-const item={title:'Gentle Strength',name:'Back to Basics',description:'ATHLETE  /  W01  /  Back to Basics\n\nWARM-UP  /  10:00\nHip hinge • Bracing • Deadlift build-up\n\nA  /  16:00\nEvery 4:00 × 4\n6 Deadlifts\n\nB  /  12:00\nRing Row\n\nC  /  08:00\nAMRAP 8\nScore • Total reps\nLoad • 24/16',ops:'Coach notes',at:[10,27,40],scales:[{block:'A',kind:'s',label:'데드',v:['15/10','30/20','40/30']}],movements:[{label:'Deadlift',exercise_id:'deadlift',record_use:'strength_estimate',training_type:'strength',sets:Array(4).fill({reps:6,rir:3})}]}
+const item={title:'Gentle Strength',name:'Back to Basics',description:'ATHLETE  /  W01  /  Back to Basics\n\nWARM-UP  /  10:00\nHip hinge • Bracing • Deadlift build-up\n\nA  /  16:00\nEvery 4:00 × 4\n6 Deadlifts\n\nB  /  12:00\nRing Row\n\nC  /  08:00\nAMRAP 8\nScore • Total reps\nLoad • KB 24/16 kg',ops:'Coach notes',at:[10,27,40],scales:[{block:'A',kind:'s',label:'데드',v:['15/10','30/20','40/30']},{block:'C',kind:'s',label:'KB',v:['8/4','16/12','24/16']}],movements:[{label:'Deadlift',exercise_id:'deadlift',record_use:'strength_estimate',training_type:'strength',sets:Array(4).fill({reps:6,rir:3})}]}
 const weeks=Array.from({length:12},(_,i)=>({ws:new Date(Date.UTC(2027,0,4+i*7)).toISOString().slice(0,10),items:['Gentle Strength','Bomb Strength','Gentle Sweat','Bomb Sweat'].map((title,j)=>({...item,title,class_type_id:String(j)}))}))
 writeFileSync('mobile.html','<meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/src/mobile.jsx"></script>')
 writeFileSync('src/mobile.jsx',`import React from "react"
@@ -89,13 +89,24 @@ try{
  await p.locator('summary').first().click()
  await p.locator('details').evaluateAll(list=>list.forEach(d=>d.open=true))
  await p.locator('.nt-q button').first().click()
- await p.getByText('Coach',{exact:true}).click()
+ await p.getByText('코치 메모',{exact:true}).click()
  await inspect('coach-level')
- await p.getByText('TV Scaling',{exact:true}).click()
+ await p.getByText('TV 미리보기',{exact:true}).click()
  await inspect('tv')
- await p.getByText('Edit Class & TV',{exact:true}).click()
+ await p.getByText('수업·TV 함께 수정',{exact:true}).click()
  await p.locator('details').evaluateAll(list=>list.forEach(d=>d.open=true))
  await inspect('editor')
+ await p.getByLabel('A 운동표').fill('Every 4:00 × 3\n5 Bench Presses')
+ await p.getByText('TV 1 · Bench Press · 3세트 · 5/5/5회',{exact:true}).waitFor()
+ await p.locator('.we-nav').getByText('C',{exact:true}).click()
+ await p.getByLabel('C 운동표').fill('AMRAP 8\nLoad • KB 28/20 kg')
+ if(await p.getByLabel('KB L3').inputValue()!=='28/20'||await p.getByLabel('KB L2').inputValue()!=='16/12')throw Error('load link')
+ await inspect('load-link')
+ await p.getByText('변경 내용 확인',{exact:true}).click()
+ await p.locator('.we-review').waitFor()
+ await inspect('review')
+ await p.getByText('수업·TV 초안 저장',{exact:true}).click()
+ await p.locator('.we-edit').waitFor()
  await p.evaluate(()=>localStorage.removeItem('level'))
  await p.goto(server.resolvedUrls.local[0]+'mobile.html?inactive')
  await p.waitForSelector('.aw')

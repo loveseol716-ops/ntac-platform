@@ -142,3 +142,37 @@
 .profile-dialog .groups.nt-personal{display:block;min-width:0;padding:0;margin:0;width:100%}
 .profile-dialog .nt-personal .nt-q>div{grid-template-columns:1fr}
 .profile-dialog .nt-personal .nt-q button{width:100%;font-size:15px}
+
+/* Season review and paired class / TV editor */
+.groups .ns.ns-desk :is(.we-side,.we-approval,.we-row,.we-review,.week-edit){box-sizing:border-box;min-width:0;max-width:100%}
+.groups .ns.ns-desk .we-approval{background:#152720;border:1px solid #385748;padding:12px 15px;margin:15px 0;border-radius:12px;color:#cde7db;font-size:14px}
+.groups .ns.ns-desk .we-approval details{padding:12px 0;border-top:1px solid #40564c;margin-top:10px}
+.groups .ns.ns-desk :is(.we-edit,.we-approval button,.we-actions .nt-save){background:#125440!important;color:#effff5!important;border:1px solid #498775!important;font-weight:750;margin:0;min-height:44px}
+.groups .ns.ns-desk .we-nav,.groups .ns.ns-desk .we-tools,.groups .ns.ns-desk .we-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.groups .ns.ns-desk .we-nav{margin:12px 0;justify-content:start}
+.groups .ns.ns-desk .we-nav button{flex:1 0 48px;font-weight:750;min-height:44px;white-space:nowrap}
+.groups .ns.ns-desk .we-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px;align-items:start;margin:12px 0}
+.groups .ns.ns-desk .we-side{display:grid;grid-template-columns:minmax(0,1fr);background:#182122;border:1px solid #384844;border-radius:14px;padding:16px;gap:10px}
+.groups .ns.ns-desk .we-row{border-top:1px solid #40514c;padding-top:12px}
+.groups .ns.ns-desk :is(.we-two,.we-three){display:grid;gap:8px;margin-bottom:9px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.groups .ns.ns-desk .we-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.groups .ns.ns-desk .week-edit label{display:block;min-width:0;font-size:13px;font-weight:600;color:#c4d8cf}
+.groups .ns.ns-desk .week-edit :is(input,select,textarea){display:block;max-width:100%;min-width:0;width:100%;box-sizing:border-box;font-size:16px;margin:5px 0;min-height:44px;padding:8px}
+.groups .ns.ns-desk .week-edit .we-tools select{flex:1;width:0}
+.groups .ns.ns-desk .week-edit .we-notice{padding:10px;border-radius:10px;background:#253e32;color:#d3f7c2;font-size:14px;line-height:1.5;margin-bottom:5px}
+.groups .ns.ns-desk .we-auto{color:#aef3c9!important;font-weight:700}
+.groups .ns.ns-desk .we-actions{margin:10px 0;padding:12px 0;border-top:1px solid #41514c}
+.groups .ns.ns-desk .we-actions .nt-save{flex:1;text-align:center}
+.groups .ns.ns-desk .week-edit .ns-flex>label{flex:1 1 135px}
+.groups .ns.ns-desk .week-edit summary{padding:12px 0;color:#b9eed4}
+.groups .ns.ns-desk .week-edit [role=alert]{color:#ffc4a9}
+.groups .ns.ns-desk .we-pair .ns-scroll table{min-width:0;width:100%;table-layout:fixed}
+.groups .ns.ns-desk .we-pair .ns-scroll :is(td,th){padding:6px 3px;overflow-wrap:anywhere}
+@media(max-width:920px){
+ .groups .ns.ns-desk .we-pair{grid-template-columns:minmax(0,1fr)}
+ .groups .ns.ns-desk .we-side{padding:11px;gap:7px}
+ .groups .ns.ns-desk .we-approval .we-tools button{width:100%}
+ .groups .ns.ns-desk .we-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .groups .ns.ns-desk .we-nav button{padding:6px 2px;font-size:13px}
+ .groups .ns.ns-desk .we-actions{position:sticky;bottom:0;z-index:2;background:#252b2f;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}

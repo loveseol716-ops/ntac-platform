@@ -1,3 +1,4 @@
+import {sections,joinSections,signature,loads,matches,linkedScales,changes,validate} from "./weekEdit.js";
 import {scaleLabel,scaleValue,coachNotes} from "./seasonEnglish.js";
 import {AthleteBoard} from "./AthleteBoard.jsx";
 import { useState, useEffect } from "react";
@@ -9,10 +10,10 @@ async function get(name,params={}) {
   if(error) throw error;
   return data;
 }
-const hint="Loads in kg (M/F). ×2 indicates load per hand. The starting bar is for warm-up only. Use your training history, RIR and technique to guide working sets.";
+const hint="중량은 남/여 순서로 표시합니다. ×2는 한 손 기준이며 첫 봉은 웜업용입니다.";
 function Scales({rows}){
-  return <><div className="ns-scroll"><table><thead><tr>{["Block · Movement","L1","L2","L3"].map(t=><th key={t}>{t}</th>)}</tr></thead>
-    <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {scaleLabel(s.label)}<small>{s.kind==="g"?"Gymnastics":"Strength"}</small></th>{s.v.map((v,j)=><td key={j} data-level={"L"+(j+1)}>{scaleValue(v)}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
+  return <><div className="ns-scroll"><table><thead><tr>{["구간 · 동작","L1","L2","L3"].map(t=><th key={t}>{t}</th>)}</tr></thead>
+    <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {scaleLabel(s.label)}<small>{s.kind==="g"?"짐네스틱":"근력"}</small></th>{s.v.map((v,j)=><td key={j} data-level={"L"+(j+1)}>{scaleValue(v)}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
 }
 function trainingNote(rule){
  if(!rule)return "";
@@ -30,47 +31,51 @@ export function SeasonDesk({onChange}){
  }
  useEffect(()=>{refresh().catch(e=>say(e.message))},[]);
  const w=data?.weeks.find(x=>x.ws===day),x=w?.items[i];
- async function commit(action){
+ async function commit(action,draft){
    const bomb=w.items.find(r=>r.class_type_id==="bomb_strength");
    const note=bomb?.movements?.[0]?.exercise_id==="clean_jerk" ? trainingNote(bomb.complex_load):"";
    if(action==="approve"&&!window.confirm(day+" 주간 수업 4개를 공개할까요?"+(note?"\\nBomb Strength · "+note:"")))return;
    lock(true);say("");
    try{
-    const edits=w.items.map((r,j)=>({description:r.description,ops:r.ops,...(i===j?edit:{})}));
+    const edits=w.items.map((r,j)=>({description:r.description,ops:r.ops,...(i===j?draft:{})}));
     const r=await get("season",{action,d:day,version:w.rev,edits:action==="edit"?edits:null});
-    write(null); await refresh(); say(action==="edit"?"Draft saved":r.created+" classes published");onChange();
+    write(null);confirmWeek(false); await refresh(); say(action==="edit"?"수업과 TV 초안을 저장했습니다. 주간 승인 전까지 회원에게 공개되지 않습니다.":r.created+"개 수업을 공개했습니다.");onChange();
    }catch(e){say(e.message)}finally{lock(false)}
  }
+ const [confirming,confirmWeek]=useState(false);
  const [view,mode]=useState(0);
- const status=v=>v.approved?"Published":v.queued?"Pending approval":"Scheduled";
+ const status=v=>v.approved?"공개 완료":v.queued?"승인 대기":"승인 예정";
  const n=data?.weeks.findIndex(r=>r.ws===day)??0;
+ const start=item=>{say("");confirmWeek(false);write({description:item.description,ops:item.ops,scales:item.scales,at:item.at,movements:item.movements,...(item.complex_load?.pct?{complex_pct:item.complex_load.pct}:{}),reviewed:false})};
  const fmt=offset=>new Date(Date.parse(day)+offset*86400000).toISOString().slice(5,10).replace("-",".");
  return <section className="ns ns-desk">
- <div className="nd-head"><div><div className="nd-tag">NOLTO　/　2027 SEASON 01</div><div className="nd-title">Weekly Program Review</div></div>
+ <div className="nd-head"><div><div className="nd-tag">NOLTO　/　2027 SEASON 01</div><div className="nd-title">주간 프로그램 검토</div></div>
  {x&&<div className="nd-date">{fmt(0)} – {fmt(6)}　<b>{status(w)}</b></div>}
- <button disabled={busy||!!edit} onClick={()=>refresh().catch(e=>say(e.message))}>Refresh</button></div>
+ <button disabled={busy||!!edit} onClick={()=>refresh().catch(e=>say(e.message))}>새로고침</button></div>
+ {w&&!edit&&<div className="we-approval"><div className="we-tools">
+ <span>{w.approved?"회원에게 공개된 주간 프로그램":fmt(-2)+" 토 09시 ~ "+fmt(-1)+" 일 23:59 · 네 수업 일괄 공개"}</span>
+ {data.canApprove&&w.queued&&!w.approved&&<button disabled={busy} aria-expanded={confirming} onClick={()=>confirmWeek(!confirming)}>{confirming?"검토 닫기":"주간 승인 검토"}</button>}</div>
+ {confirming&&!w.approved&&<>
+ {w.items.map((item,j)=><details key={item.class_type_id}>
+ <summary>{item.title} · {item.name}</summary>
+ <div className="we-pair"><AthleteBoard title={item.title} description={item.description}/><div className="we-side">
+ <strong>TV 전환 · {item.at.map((v,k)=>"ABC"[k]+" "+v+"분").join(" / ")}</strong>
+ {item.movements[0]&&<p>{item.movements[0].label} · {item.movements[0].sets.length}세트</p>}
+ {item.movements[0]?.exercise_id==="clean_jerk"&&<p>{trainingNote(item.complex_load)}</p>}
+ <Scales rows={item.scales}/></div></div>
+ <button disabled={busy} onClick={()=>{confirmWeek(false);tab(j);start(item)}}>이 수업 수정</button></details>)}
+ <button className="nt-save" disabled={busy} onClick={()=>commit("approve")}>W{n+1} 수업 4개 승인 및 공개</button></>}
+ </div>}
  {msg&&<p role="status">{msg}</p>}
  {x&&<>
- <div className="nd-weeks">{data.weeks.map((v,j)=><button title={v.ws+" · "+status(v)} key={v.ws} disabled={busy||!!edit} aria-pressed={v.ws===day} onClick={()=>{pick(v.ws);say("")}}>W{String(j+1).padStart(2,"0")}</button>)}</div>
+ <div className="nd-weeks">{data.weeks.map((v,j)=><button title={v.ws+" · "+status(v)} key={v.ws} disabled={busy||!!edit} aria-pressed={v.ws===day} onClick={()=>{pick(v.ws);confirmWeek(false);say("")}}>W{String(j+1).padStart(2,"0")}</button>)}</div>
  <div className="nd-tabs">{w.items.map((r,j)=><button disabled={busy||!!edit} key={r.class_type_id} aria-pressed={i===j} onClick={()=>{tab(j);say("")}}>{r.title}</button>)}</div>
- <div className="nd-tools"><div>{["Athlete","Coach","TV Scaling"].map((v,j)=><button key={j} disabled={!!edit} aria-pressed={j===view} onClick={()=>mode(j)}>{v}</button>)}</div>
- {!edit&&!w.approved&&<button disabled={busy} onClick={()=>write({description:x.description,ops:x.ops,scales:x.scales,at:x.at,movements:x.movements,...(x.complex_load?.pct?{complex_pct:x.complex_load.pct}:{}),reviewed:false})}>Edit Class & TV</button>}</div>
+ <div className="nd-tools"><div>{["회원 화면","코치 메모","TV 미리보기"].map((v,j)=><button key={j} disabled={!!edit} aria-pressed={j===view} onClick={()=>mode(j)}>{v}</button>)}</div>
+ {!edit&&!w.approved&&<button disabled={busy} className="we-edit" onClick={()=>start(x)}>수업·TV 함께 수정</button>}</div>
  {!edit&&x.complex_load&&x.movements?.[0]?.exercise_id==="clean_jerk"&&<p>{trainingNote(x.complex_load)}</p>}
- {edit?<form onSubmit={e=>{e.preventDefault();if(!busy)commit("edit")}}><fieldset disabled={busy}>
- <small>Write the athlete WOD in English. Update the TV settings below to match any changes.</small>
- {["description","ops"].map(k=><label key={k}>{k==="ops"?"Coach Notes · 6 Athletes":"ATHLETE WOD"}<textarea required rows={k==="ops"?4:16} value={k==="ops"?coachNotes(edit[k]):edit[k]} onChange={e=>write({...edit,[k]:e.target.value,reviewed:false})}/></label>)}
- {x.complex_load&&edit.movements?.[0]?.exercise_id==="clean_jerk"&&<section className="nd-panel">
- <b>{trainingNote({...x.complex_load,pct:edit.complex_pct})}</b>
- {x.complex_load.mode!=="test"&&<label>훈련 중량 비율 (%)<input type="number" required min="1" max="150" step="0.5" value={edit.complex_pct} onChange={e=>write({...edit,complex_pct:e.target.value===""?"":Number(e.target.value),reviewed:false})}/></label>}
- <small>같은 강도의 콤플렉스 훈련 기록을 우선합니다. 기록이 없으면 최근 180일 내 등록한 클린앤저크 1RM의 60%에 주차별 비율을 곱합니다. 두 기록이 모두 없으면 코치와 결정합니다.</small>
- </section>}
- <PrescriptionEditor rule={x.complex_load} edit={edit} change={patch=>write({...edit,...patch,reviewed:false})}/>
- <label className="nt-check"><input type="checkbox" required checked={edit.reviewed} onChange={e=>write({...edit,reviewed:e.target.checked})}/>I checked that movements, sets, timing and scaling match the WOD.</label>
- {msg&&<p role="alert">{msg}</p>}
- <button type="submit" className="nt-save" disabled={!edit.reviewed}>Save Class & TV</button> <button type="button" onClick={()=>{write(null);say("")}}>Cancel</button></fieldset></form>:view===0?<AthleteBoard description={x.description} title={x.title}/>:view===1?<div className="nd-panel"><b>Coach Notes · 6 Athletes · {x.name}</b><p>{coachNotes(x.ops)}</p>
- {x.movements?.[0]?.sets?.length>0&&<><b>Working Sets</b><p>{x.movements[0].sets.map((s,j)=>"Set "+(j+1)+"　"+s.reps+" reps · RIR "+s.rir).join("\n")}</p></>}</div>:<div className="nd-panel"><b>Personalized TV Scaling · {x.name}</b><p>{x.at.map((v,j)=>"ABC"[j]+" · "+v+" min").join("　")}</p><Scales rows={x.scales}/></div>}
- <div className="nd-foot"><span>{w.approved?"Published":fmt(-2)+" Sat 09:00 – "+fmt(-1)+" Sun 23:59　·　Final approval by Coach Seol or Coach Yoon"}</span>
- {data.canApprove&&w.queued&&!w.approved&&<button aria-pressed="true" disabled={!!edit||busy} onClick={()=>commit("approve")}>W{n+1} Approve & Publish All 4 Classes</button>}</div>
+ {edit?<ClassEditor x={x} edit={edit} write={write} weeks={data.weeks} busy={busy} msg={msg} save={draft=>commit("edit",draft)} cancel={()=>{if(!changes(x,edit).length||window.confirm("수정한 내용을 버릴까요?")){write(null);say("")}}}/>:view===0?<AthleteBoard description={x.description} title={x.title}/>:view===1?<div className="nd-panel"><b>코치 메모 · {x.name}</b><p>{coachNotes(x.ops)}</p>
+ {x.movements?.[0]?.sets?.length>0&&<><b>메인 세트</b><p>{x.movements[0].sets.map((s,j)=>"Set "+(j+1)+"　"+s.reps+" reps · RIR "+s.rir).join("\n")}</p></>}</div>:<div className="nd-panel"><b>레벨별 TV 안내 · {x.name}</b><p>{x.at.map((v,j)=>"ABC"[j]+" · "+v+" min").join("　")}</p><Scales rows={x.scales}/></div>}
+
  </>}
  </section>
 }
@@ -80,46 +85,141 @@ const lifts={
  double_db_bp:"DB Bench Press", double_kb_dl:"KB Deadlift"
 };
 const replaceAt=(a,i,v)=>a.map((r,j)=>j===i?v:r);
-function PrescriptionEditor({edit,change,rule}){
- const {scales,at,movements}=edit;
+function MainEditor({edit,change,rule}){
+ const {movements}=edit;
  const m=movements?.[0];
  const main=patch=>change({movements:[{...m,...patch,...(patch.sets?{target_reps:patch.sets[0].reps}:{})}]});
  const complex=rule&&m?.exercise_id==="clean_jerk";
- const blocks=["A","B","C"];
+
  return <>
  {m?.training_type==="strength"&&<section className="nd-panel">
- <strong>TV1 · Recommended Loads</strong>
- {!complex&&<small>Loads use each athlete’s history, reps and RIR. If no record is available, the coach sets the load.</small>}
+ <strong>TV 1 · 메인 중량</strong>
+ {!complex&&<small>운동 기록과 횟수, RIR로 추천합니다.</small>}
  <div className="ns-flex">
- <label>Exercise History<select value={m.exercise_id} onChange={e=>{
+ <label>기록 기준 종목<select value={m.exercise_id} onChange={e=>{
  const id=e.target.value;
  main({exercise_id:id,label:lifts[id],load_basis:id.startsWith("double_")?"each":"total",record_use:id==="clean_jerk"&&rule?.mode==="test"?"strength_estimate":"log_only"});
  }}>{Object.entries(lifts).map(([id,t])=><option key={id} value={id}>{t}</option>)}</select></label>
- <label>TV Display Name<input required maxLength={48} value={m.label} onChange={e=>main({label:e.target.value})}/></label>
- {!complex&&<label>Use of Today’s Result<select value={m.record_use} onChange={e=>main({record_use:e.target.value})}><option value="log_only">Log only</option><option value="strength_estimate">Estimate future loads</option></select></label>}</div>
- <div className="nt-sets">{m.sets.map((s,i)=><div key={i}><b>Set {i+1}</b>{["reps","rir"].map(k=><label key={k}>{k==="reps"?"Reps":"RIR"}<input type="number" required min={k==="reps"?1:0} max={k==="reps"?30:5} step={k==="reps"?1:0.5} value={s[k]} onChange={e=>main({sets:replaceAt(m.sets,i,{...s,[k]:e.target.value===""?"":+e.target.value})})}/></label>)}</div>)}</div>
- <div className="ns-flex"><button type="button" disabled={m.sets.length>=12} onClick={()=>main({sets:[...m.sets,m.sets.at(-1)]})}>+ Add Set</button>
- <button type="button" disabled={m.sets.length<=1} onClick={()=>main({sets:m.sets.slice(0,-1)})}>Remove Last Set</button></div>
- {m.sets.some(s=>+s.reps + +s.rir>15)&&<p>Check with the coach when reps plus RIR exceed 15.</p>}
+ <label>TV 표시명<input required maxLength={48} value={m.label} onChange={e=>main({label:e.target.value})}/></label>
+ {!complex&&<label>기록 사용<select value={m.record_use} onChange={e=>main({record_use:e.target.value})}><option value="log_only">기록만 저장</option><option value="strength_estimate">다음 중량 추정</option></select></label>}</div>
+ <div className="nt-sets">{m.sets.map((s,i)=><div key={i}><b>Set {i+1}</b>{["reps","rir"].map(k=><label key={k}>{k==="reps"?"횟수":"RIR"}<input type="number" required min={k==="reps"?1:0} max={k==="reps"?30:5} step={k==="reps"?1:0.5} value={s[k]} onChange={e=>main({sets:replaceAt(m.sets,i,{...s,[k]:e.target.value===""?"":+e.target.value})})}/></label>)}</div>)}</div>
+ <div className="ns-flex"><button type="button" disabled={m.sets.length>=12} onClick={()=>main({sets:[...m.sets,m.sets.at(-1)]})}>+ 세트 추가</button>
+ <button type="button" disabled={m.sets.length<=1} onClick={()=>main({sets:m.sets.slice(0,-1)})}>마지막 세트 삭제</button></div>
+ {m.sets.some(s=>+s.reps + +s.rir>15)&&<p>횟수와 RIR 합이 15를 넘으면 코치와 확인하세요.</p>}
  </section>}
- <section className="nd-panel"><strong>{m?.training_type==="strength"?"TV2":"TV1"} · Movements & Loads by Block</strong>
- <small>Enter minutes from the start of class, including transitions. Use 0.5 for 30 seconds.</small>
- <div className="ns-flex">{blocks.map((b,i)=><label key={b}>{b} Start (min)<input type="number" required min={0} max={60} step="any" value={at[i]} onChange={e=>change({at:replaceAt(at,i,e.target.value===""?"":+e.target.value)})}/></label>)}</div>
- <small>Enter loads in kg as M/F (e.g. 20/15). Matching movement names use the athlete’s saved level.</small>
- {scales.map((s,i)=>{
- const row=patch=>change({scales:replaceAt(scales,i,{...s,...patch})});
- return <div key={i} className="nt-scale">
- <label>Block<select value={s.block} onChange={e=>row({block:e.target.value})}>{blocks.map(b=><option key={b}>{b}</option>)}</select></label>
- <label>Category<select value={s.kind} onChange={e=>row({kind:e.target.value})}><option value="s">Strength</option><option value="g">Gymnastics</option></select></label>
- <label>Movement<input required maxLength={24} value={scaleLabel(s.label)} onChange={e=>row({label:e.target.value})}/></label>
- {s.v.map((v,j)=><label key={j}>L{j+1}<input required maxLength={32} value={scaleValue(v)} onChange={e=>row({v:replaceAt(s.v,j,e.target.value)})}/></label>)}
- <button type="button" onClick={()=>change({scales:scales.filter((_,j)=>i!==j)})}>Remove</button></div>
- })}
- <button type="button" disabled={scales.length>=24} onClick={()=>change({scales:[...scales,{block:"A",kind:"s",label:"",v:["","",""]}]})}>+ Add TV Movement</button>
- <details><summary>TV Scaling Preview</summary><Scales rows={scales}/></details></section>
  </>;
 }
-
+function ClassEditor({x,edit,write,busy,msg,save,cancel,weeks}){
+ const [key,select]=useState("A"),[review,preview]=useState(false),[error,warn]=useState("");
+ const parts=sections(edit.description);
+ const part=parts.find(p=>p.key===key);
+ const index="ABC".indexOf(key),block=index>=0;
+ const scales=linkedScales(x,edit),draft={...edit,scales};
+ const diff=changes(x,draft);
+ const main=edit.movements[0];
+ const change=patch=>{write({...edit,...patch,reviewed:false});warn("");preview(false)};
+ const patchSection=(update,extra={})=>change({description:joinSections(parts.map(p=>p.key===key?{...p,...update}:p)),...extra});
+ const pool=[...new Map(weeks.flatMap(w=>w.items.flatMap(item=>item.scales)).map(s=>[signature(s),s])).values()];
+ const presets=pool.filter(s=>!scales.some(r=>r.block===key&&signature(r)===signature(s)));
+ const updateRow=(i,patch)=>change({scales:replaceAt(edit.scales,i,{...edit.scales[i],...patch})});
+ const add=s=>change({scales:[...edit.scales,{...s,block:key}]});
+ const updateText=body=>{
+  body=body.replace(/\n[ \t]*\n+/g,"\n");
+  const extra={};
+  if(key==="A"&&main){
+   const match=body.match(/^(\d+) (Deadlifts?|Bench Press(?:es)?|Back Squats?|Front Squats?|Push Press(?:es)?|Overhead Press(?:es)?)\s*(?:@.*)?$/im);
+   const id=match&&Object.keys(lifts).find(k=>[lifts[k],lifts[k]+"s",lifts[k]+"es"].some(v=>v.toLowerCase()===match[2].toLowerCase()));
+   const count=body.match(/^Every [^\n×]+×\s*(\d+)\b/im)?.[1];
+   if(id&&match[1]>0&&match[1]<=30){
+    const sets=main.sets.map(s=>({...s,reps:+match[1]}));
+    if(+count>0&&+count<=12)while(sets.length<+count)sets.push({...sets.at(-1)});
+    if(+count>0&&+count<=12)sets.length=+count;
+    extra.movements=[{...main,label:lifts[id],exercise_id:id,load_basis:"total",target_reps:+match[1],sets}];
+    if(id!==main.exercise_id)extra.scales=edit.scales.map(s=>s.block==="A"&&scaleLabel(s.label)===main.label?{...s,label:pool.find(r=>scaleLabel(r.label)===lifts[id])?.label||lifts[id]}:s);
+   }
+  }
+  patchSection({body},extra);
+ };
+ const check=()=>{
+  const issue=validate(draft);
+  if(issue){warn(issue);return}
+  warn("");preview(true);
+ };
+ const time=part?.header.match(/(\d+):([0-5]\d)$/);
+ const updateTime=v=>{
+  if(v===""||+v<=0||+v>60||!Number.isInteger(+v*2))return;
+  const delta=+v-Number(time[1])-Number(time[2])/60;
+  const header=part.header.replace(/\d+:[0-5]\d$/,String(Math.floor(v)).padStart(2,"0")+(+v%1?":30":":00"));
+  patchSection({header},{at:edit.at.map((start,i)=>i>index&&start!==""?+(start+delta).toFixed(3):start)});
+ };
+ const choices=parts.slice(1).map(p=>p.key);
+ const names={"WARM-UP":"웜업",PACE:"페이스",NOTES:"안내",ops:"코치 메모"};
+ const inputs=loads(part?.body||"");
+ const missing=inputs.filter(v=>!scales.some(s=>s.block===key&&matches([v],s.label).length));
+ const selected=scales.map((s,i)=>({s,i})).filter(({s})=>s.block===key);
+ return <form className="week-edit" onSubmit={e=>{e.preventDefault();if(!busy&&review)save({...draft,reviewed:true});else if(!busy)check()}}>
+ <fieldset disabled={busy}>
+ {review?<div className="we-review">
+ <strong>저장 전 확인 · {x.title}</strong>
+ <p>{diff.join("  ·  ")||"변경된 내용이 없습니다."}</p>
+ {parts.filter((p,i)=>"ABC".includes(p.key)&&p.body!==sections(x.description)[i]?.body).map(p=><div className="we-notice" key={p.key}>{p.key} 운동표가 바뀌었습니다. 아래 TV 동작과 레벨별 값을 확인하세요.</div>)}
+ <div className="we-pair"><AthleteBoard description={draft.description} title={x.title}/>
+ <div className="we-side"><strong>TV 표시 내용</strong>
+ <p>{draft.at.map((v,i)=>"ABC"[i]+" "+v+"분").join(" · ")}</p>
+ {main&&<p>{main.label} · {main.sets.length}세트<br/>{main.sets.map(s=>s.reps+"회 / RIR "+s.rir).join(" · ")}</p>}
+ {x.complex_load&&main?.exercise_id==="clean_jerk"&&<p>{trainingNote({...x.complex_load,pct:draft.complex_pct})}</p>}
+ <Scales rows={scales}/><p>{coachNotes(edit.ops)}</p></div></div>
+ </div>:<>
+ <div className="we-nav">{[...choices,"ops"].map(k=><button type="button" key={k} aria-pressed={key===k} onClick={()=>{select(k);warn("")}}>{names[k]||k}</button>)}</div>
+ {key==="ops"?<label>코치 메모<textarea rows={6} value={coachNotes(edit.ops)} onChange={e=>change({ops:e.target.value})}/></label>:part&&<>
+ <div className="we-pair">
+ <div className="we-side">
+ <strong>{part.header}</strong>
+ {time&&(block||key==="WARM-UP")&&<label>구간 길이 · 분<select value={Number(time[1])+Number(time[2])/60} onChange={e=>updateTime(e.target.value)}>{Array.from({length:120},(_,i)=><option key={i} value={(i+1)/2}>{(i+1)/2}</option>)}</select><small>이후 구간의 TV 시작 시간도 함께 이동합니다.</small></label>}
+ <label>{key==="PACE"?"TV 페이스 기준":"회원용 운동표 · 영어"}<textarea aria-label={key+" 운동표"} rows={Math.max(5,part.body.split("\n").length+1)} value={part.body} onChange={e=>updateText(e.target.value)}/></label>
+ {key==="PACE"&&<small>입력한 기준이 개인 TT에 적용됩니다. 예시 Row / Ski @+15~+22s</small>}
+ {block&&<label>TV 전환 시점 · 수업 시작 후 (분)<input type="number" min="0" max="60" step="any" value={edit.at[index]} onChange={e=>change({at:replaceAt(edit.at,index,e.target.value===""?"":+e.target.value)})}/></label>}
+ {key==="A"&&main&&<><div className="we-notice">TV 1 · {main.label} · {main.sets.length}세트 · {main.sets.map(s=>s.reps).join("/") }회</div>
+ <small>단일 리프트의 횟수와 종목을 인식하면 추천 기준도 바뀝니다. 콤플렉스와 세트별 RIR는 직접 확인하세요.</small>
+ <details><summary>추천 중량 · 종목 및 세트 수정</summary>
+ <MainEditor rule={x.complex_load} edit={edit} change={change}/>
+ </details>
+ {x.complex_load&&main.exercise_id==="clean_jerk"&&<section className="nd-panel">
+ <b>{trainingNote({...x.complex_load,pct:edit.complex_pct})}</b>
+ {x.complex_load.mode!=="test"&&<label>훈련 중량 비율 (%)<input type="number" required min="1" max="150" step="0.5" value={edit.complex_pct} onChange={e=>change({complex_pct:e.target.value===""?"":Number(e.target.value)})}/></label>}</section>}
+ </>}
+ </div>
+ {block&&<div className="we-side">
+ <strong>TV {main?2:1} · {key} 구간 레벨별 안내</strong>
+ <small>운동표의 Load 항목과 기존 L3 값이 같으면 함께 바뀝니다. L1·L2와 동작 변경은 직접 확인하세요.</small>
+ {selected.map(({s,i})=>{
+ const linked=s!==edit.scales[i];
+ const match=matches(inputs,s.label);
+ const row=patch=>updateRow(i,patch);
+ return <div key={i} className="we-row">
+ <div className="we-two"><label>TV 항목<input aria-label={key+" TV 항목 "+(i+1)} required maxLength={24} value={scaleLabel(s.label)} onChange={e=>row({label:e.target.value})}/></label>
+ <label>레벨 기준<select value={s.kind} onChange={e=>row({kind:e.target.value})}><option value="s">근력</option><option value="g">짐네스틱</option></select></label></div>
+ <div className="we-three">{s.v.map((v,j)=><label key={j}>L{j+1}<input aria-label={scaleLabel(s.label)+" L"+(j+1)} required maxLength={32} value={scaleValue(v)} onChange={e=>row({v:replaceAt(s.v,j,e.target.value)})}/></label>)}</div>
+ {linked&&<small className="we-auto">운동표와 연동 · L3 {edit.scales[i].v[2]} → {s.v[2]}</small>}
+ {match.length===1&&match[0].value!==s.v[2]&&<button type="button" onClick={()=>row({v:replaceAt(s.v,2,match[0].value)})}>운동표의 {match[0].value}을 L3에 적용</button>}
+ <div className="we-tools"><select aria-label={scaleLabel(s.label)+" 교체"} value="" onChange={e=>row({...presets[+e.target.value],block:key})}><option value="" disabled>다른 동작 불러오기</option>{presets.map((r,j)=><option key={j} value={j}>{scaleLabel(r.label)} · {r.v.map(scaleValue).join(" / ")}</option>)}</select>
+ <button type="button" onClick={()=>change({scales:edit.scales.filter((_,j)=>i!==j)})}>삭제</button></div>
+ </div>})}
+ {!selected.length&&<p>이 구간에 등록된 TV 항목이 없습니다.</p>}
+ {missing.map((v,j)=><button key={j} type="button" disabled={scales.length>=24} onClick={()=>add({kind:"s",label:v.label,v:["","",v.value]})}>+ {v.label} · {v.value} 추가</button>)}
+ <div className="we-tools"><select aria-label="기존 TV 설정 추가" disabled={scales.length>=24} value="" onChange={e=>add(presets[+e.target.value])}><option value="" disabled>기존 레벨 설정 불러오기</option>{presets.map((r,j)=><option key={j} value={j}>{scaleLabel(r.label)} · {r.v.map(scaleValue).join(" / ")}</option>)}</select>
+ <button type="button" disabled={scales.length>=24} onClick={()=>add({kind:"s",label:"",v:["","",""]})}>+ 직접 추가</button></div>
+ </div>}
+ </div>
+ </>}
+ </>}
+ {(error||msg)&&<p role="alert">{error||msg}</p>}
+ <div className="we-actions">
+ <button type="button" onClick={()=>review?preview(false):cancel()}>{review?"계속 수정":"취소"}</button>
+ <button key={String(review)} className="nt-save" type={review?"submit":"button"} disabled={!diff.length} onClick={review?undefined:check}>{review?"수업·TV 초안 저장":"변경 내용 확인"}</button>
+ </div><small>초안은 관리자만 볼 수 있습니다. 주간 승인 후 네 수업이 함께 공개됩니다.</small>
+ </fieldset></form>
+}
 const questions=[
  ["strength","바벨 운동을 할 때 어느 정도 도움이 필요한가요?",["기본 자세부터 배우고 있어요","코치가 중량을 정해 주면 자세를 유지해요","목표 횟수와 남은 힘에 맞춰 직접 중량을 조절해요"]],
  ["gym","맨몸 운동을 반복할 때 보통 어느 정도 보조가 필요한가요?",["높이를 낮추거나 지지대가 필요해요","밴드나 부분 동작으로 반복해요","보조 없이 전체 범위로 반복해요"]],
