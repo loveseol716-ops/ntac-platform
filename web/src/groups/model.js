@@ -28,6 +28,7 @@ export const kinds = {
   participation: "참여",
 };
 export const sourceLabels = {
+  complex_training: "최근 콤플렉스 중량·RPE와 주차별 비율 적용",
   recent_last_set: "최근 마지막 세트·RPE 기반 추천",
   one_rm: "등록된 1RM 기반 추정",
   recent_set: "최근 동일 세트 기록",

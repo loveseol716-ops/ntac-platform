@@ -14,6 +14,12 @@ function Scales({rows}){
   return <><div className="ns-scroll"><table><thead><tr>{["Block · Movement","L1","L2","L3"].map(t=><th key={t}>{t}</th>)}</tr></thead>
     <tbody>{rows.map((s,i)=><tr key={i}><th>{s.block} · {scaleLabel(s.label)}<small>{s.kind==="g"?"Gymnastics":"Strength"}</small></th>{s.v.map((v,j)=><td key={j} data-level={"L"+(j+1)}>{scaleValue(v)}</td>)}</tr>)}</tbody></table></div><small>{hint}</small></>
 }
+function trainingNote(rule){
+ if(!rule)return "";
+ if(rule.mode==="test")return "1RM 테스트 · 코치와 시도 중량 결정 · 성공한 최고 중량만 기록";
+ return "훈련 기준의 "+rule.pct+"% · RPE "+rule.lo+(rule.lo===rule.hi?"":"–"+rule.hi)
+  +(rule.mode==="deload"?" · 디로딩 기록은 다음 추천에서 제외":" · 첫 참여 시 코치가 중량 결정");
+}
 export function SeasonDesk({onChange}){
  const [data,set]=useState(null),[day,pick]=useState(""),[i,tab]=useState(0),[busy,lock]=useState(false),[msg,say]=useState(""),[edit,write]=useState(null);
  async function refresh(){
@@ -23,7 +29,9 @@ export function SeasonDesk({onChange}){
  useEffect(()=>{refresh().catch(e=>say(e.message))},[]);
  const w=data?.weeks.find(x=>x.ws===day),x=w?.items[i];
  async function commit(action){
-   if(action==="approve"&&!window.confirm("Publish all four classes for the week of "+day+"?"))return;
+   const bomb=w.items.find(r=>r.class_type_id==="bomb_strength");
+   const note=bomb?.movements?.[0]?.exercise_id==="clean_jerk" ? trainingNote(bomb.complex_load):"";
+   if(action==="approve"&&!window.confirm(day+" 주간 수업 4개를 공개할까요?"+(note?"\\nBomb Strength · "+note:"")))return;
    lock(true);say("");
    try{
     const edits=w.items.map((r,j)=>({description:r.description,ops:r.ops,...(i===j?edit:{})}));
@@ -44,11 +52,17 @@ export function SeasonDesk({onChange}){
  <div className="nd-weeks">{data.weeks.map((v,j)=><button title={v.ws+" · "+status(v)} key={v.ws} disabled={busy||!!edit} aria-pressed={v.ws===day} onClick={()=>{pick(v.ws);say("")}}>W{String(j+1).padStart(2,"0")}</button>)}</div>
  <div className="nd-tabs">{w.items.map((r,j)=><button disabled={busy||!!edit} key={r.class_type_id} aria-pressed={i===j} onClick={()=>{tab(j);say("")}}>{r.title}</button>)}</div>
  <div className="nd-tools"><div>{["Athlete","Coach","TV Scaling"].map((v,j)=><button key={j} disabled={!!edit} aria-pressed={j===view} onClick={()=>mode(j)}>{v}</button>)}</div>
- {!edit&&!w.approved&&<button disabled={busy} onClick={()=>write({description:x.description,ops:x.ops,scales:x.scales,at:x.at,movements:x.movements,reviewed:false})}>Edit Class & TV</button>}</div>
+ {!edit&&!w.approved&&<button disabled={busy} onClick={()=>write({description:x.description,ops:x.ops,scales:x.scales,at:x.at,movements:x.movements,...(x.complex_load?.pct?{complex_pct:x.complex_load.pct}:{}),reviewed:false})}>Edit Class & TV</button>}</div>
+ {!edit&&x.complex_load&&x.movements?.[0]?.exercise_id==="clean_jerk"&&<p>{trainingNote(x.complex_load)}</p>}
  {edit?<form onSubmit={e=>{e.preventDefault();if(!busy)commit("edit")}}><fieldset disabled={busy}>
  <small>Write the athlete WOD in English. Update the TV settings below to match any changes.</small>
  {["description","ops"].map(k=><label key={k}>{k==="ops"?"Coach Notes · 6 Athletes":"ATHLETE WOD"}<textarea required rows={k==="ops"?4:16} value={k==="ops"?coachNotes(edit[k]):edit[k]} onChange={e=>write({...edit,[k]:e.target.value,reviewed:false})}/></label>)}
- <PrescriptionEditor edit={edit} change={patch=>write({...edit,...patch,reviewed:false})}/>
+ {x.complex_load&&edit.movements?.[0]?.exercise_id==="clean_jerk"&&<section className="nd-panel">
+ <b>{trainingNote({...x.complex_load,pct:edit.complex_pct})}</b>
+ {x.complex_load.mode!=="test"&&<label>훈련 중량 비율 (%)<input type="number" required min="1" max="150" step="0.5" value={edit.complex_pct} onChange={e=>write({...edit,complex_pct:e.target.value===""?"":Number(e.target.value),reviewed:false})}/></label>}
+ <small>1주차 훈련 중량을 100%로 봅니다. 중간에 합류해도 첫 일반 훈련의 중량과 RPE로 기준을 계산합니다.</small>
+ </section>}
+ <PrescriptionEditor rule={x.complex_load} edit={edit} change={patch=>write({...edit,...patch,reviewed:false})}/>
  <label className="nt-check"><input type="checkbox" required checked={edit.reviewed} onChange={e=>write({...edit,reviewed:e.target.checked})}/>I checked that movements, sets, timing and scaling match the WOD.</label>
  {msg&&<p role="alert">{msg}</p>}
  <button type="submit" className="nt-save" disabled={!edit.reviewed}>Save Class & TV</button> <button type="button" onClick={()=>{write(null);say("")}}>Cancel</button></fieldset></form>:view===0?<AthleteBoard description={x.description} title={x.title}/>:view===1?<div className="nd-panel"><b>Coach Notes · 6 Athletes · {x.name}</b><p>{coachNotes(x.ops)}</p>
@@ -64,22 +78,23 @@ const lifts={
  double_db_bp:"DB Bench Press", double_kb_dl:"KB Deadlift"
 };
 const replaceAt=(a,i,v)=>a.map((r,j)=>j===i?v:r);
-function PrescriptionEditor({edit,change}){
+function PrescriptionEditor({edit,change,rule}){
  const {scales,at,movements}=edit;
  const m=movements?.[0];
  const main=patch=>change({movements:[{...m,...patch,...(patch.sets?{target_reps:patch.sets[0].reps}:{})}]});
+ const complex=rule&&m?.exercise_id==="clean_jerk";
  const blocks=["A","B","C"];
  return <>
  {m?.training_type==="strength"&&<section className="nd-panel">
  <strong>TV1 · Recommended Loads</strong>
- <small>Loads use each athlete’s history, reps and RIR. If no record is available, the coach sets the load.</small>
+ {!complex&&<small>Loads use each athlete’s history, reps and RIR. If no record is available, the coach sets the load.</small>}
  <div className="ns-flex">
  <label>Exercise History<select value={m.exercise_id} onChange={e=>{
  const id=e.target.value;
- main({exercise_id:id,label:lifts[id],load_basis:id.startsWith("double_")?"each":"total",record_use:"log_only"});
+ main({exercise_id:id,label:lifts[id],load_basis:id.startsWith("double_")?"each":"total",record_use:id==="clean_jerk"&&rule?.mode==="test"?"strength_estimate":"log_only"});
  }}>{Object.entries(lifts).map(([id,t])=><option key={id} value={id}>{t}</option>)}</select></label>
  <label>TV Display Name<input required maxLength={48} value={m.label} onChange={e=>main({label:e.target.value})}/></label>
- <label>Use of Today’s Result<select value={m.record_use} onChange={e=>main({record_use:e.target.value})}><option value="log_only">Log only</option><option value="strength_estimate">Estimate future loads</option></select></label></div>
+ {!complex&&<label>Use of Today’s Result<select value={m.record_use} onChange={e=>main({record_use:e.target.value})}><option value="log_only">Log only</option><option value="strength_estimate">Estimate future loads</option></select></label>}</div>
  <div className="nt-sets">{m.sets.map((s,i)=><div key={i}><b>Set {i+1}</b>{["reps","rir"].map(k=><label key={k}>{k==="reps"?"Reps":"RIR"}<input type="number" required min={k==="reps"?1:0} max={k==="reps"?30:5} step={k==="reps"?1:0.5} value={s[k]} onChange={e=>main({sets:replaceAt(m.sets,i,{...s,[k]:e.target.value===""?"":+e.target.value})})}/></label>)}</div>)}</div>
  <div className="ns-flex"><button type="button" disabled={m.sets.length>=12} onClick={()=>main({sets:[...m.sets,m.sets.at(-1)]})}>+ Add Set</button>
  <button type="button" disabled={m.sets.length<=1} onClick={()=>main({sets:m.sets.slice(0,-1)})}>Remove Last Set</button></div>

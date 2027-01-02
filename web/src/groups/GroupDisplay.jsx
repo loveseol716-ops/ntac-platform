@@ -208,7 +208,7 @@ export default function GroupDisplay({ token }) {
                           {m.sets.map((s, i) => (
                             <span key={i}>
                               <small>Set {i + 1}</small>
-                              {p.recommendations?.[m.id]?.sets?.[i]?.weight != null ? <>{p.recommendations[m.id].sets[i].weight}<small>{m.unit}</small></> : <small>Ask your coach</small>}
+                              {p.recommendations?.[m.id]?.sets?.[i]?.weight != null ? <>{p.recommendations[m.id].sets[i].weight}<small>{m.unit}</small></> : <small>{m.id==="s1-bomb_strength-6"?"Coach · 1RM":m.exercise_id==="clean_jerk"&&/^s1-bomb_strength-[1-5]$/.test(m.id)?"코치와 시작 중량 결정":"Ask your coach"}</small>}
                             </span>
                           ))}
                         </span>
