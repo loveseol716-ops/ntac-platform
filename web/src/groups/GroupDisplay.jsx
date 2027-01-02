@@ -1,4 +1,5 @@
-import { sections } from "./weekEdit.js";
+import { blockCue } from "./tvCue.js";
+import { TvBoard, loadCards } from "./TvBoard.jsx";
 import { tvStage, tvView } from "./tvStage.js";
 import { PaceTargets } from "./SweatPace.jsx";
 import { useEffect, useState } from "react";
@@ -25,28 +26,12 @@ const client = createClient(
     },
   },
 );
-import {scaleLabel, scaleValue} from "./seasonEnglish.js";
+
 function Reminder({ reminder }) {
   if (!(reminder?.pending_count > 0)) return null;
   return <div role="alert" style={{position:"fixed",bottom:0,left:0,right:0,zIndex:9,background:"#ffdf75",color:"#10251c",fontSize:"3.2vh",fontWeight:800,textAlign:"center",lineHeight:"8vh"}}>
     운동 기록 미입력 {reminder.pending_count}명 · {reminder.phase==="closing"?"수업 종료 5분 전 · 기록을 입력해 주세요":"다음 수업 시작 전까지 입력해 주세요"}
   </div>;
-}
-
-function BlockGuide({ plan, stage, reminder, now }) {
-  const part = sections(plan.description || "").find(p=>p.key===stage);
-  const lines = (part?.body || "").split("\n").filter(l=>l.trim() && !/^Load\s*•/i.test(l));
-  const offset = Math.floor(now/8000) % Math.max(1, Math.ceil(lines.length/4)) * 4;
-  const visible = lines.slice(offset,offset+4);
-  const size = Math.min(5.6, 88 / Math.max(1,...visible.map(l=>l.length)) * 1.65);
-  return <main style={{background:"#0b1114",color:"#eff4e9",height:"100vh",boxSizing:"border-box",padding:"5vh 5vw",fontFamily:"system-ui"}}>
-    <div style={{fontSize:"2.2vw",color:"#a7d6c3",fontWeight:700}}>{plan.name}　/　{plan.pin && plan.pin!=="auto"?"MANUAL":"AUTO"}</div>
-    <div style={{fontSize:"4vw",fontWeight:850,color:"#d8f589",margin:"3vh 0"}}>{part?.header || stage}</div>
-    <section style={{background:"#103c32",borderRadius:"1.4vw",padding:"3vh 3vw",display:"grid",gap:"2vh"}}>
-      {visible.length ? visible.map((line,i)=><div key={i} style={{fontWeight:700,fontSize:"min(9vh,"+size+"vw)",lineHeight:1.2}}>{line}</div>) : <div style={{fontSize:"3vw"}}>코치의 안내를 확인하세요</div>}
-    </section>
-    <Reminder reminder={reminder}/>
-  </main>;
 }
 
 function campaignOpen(data, now, error) {
@@ -161,29 +146,18 @@ export default function GroupDisplay({ token }) {
     return <BreakScreen src={poster.src} heart={heartScreen} pending={data.record_reminder?.pending_count} onFail={()=>setPoster(null)}/>
   }
   const plan = c && !error && !stale && (data.guide27 || data.s1);
-  const stage = plan ? tvStage(plan,c.starts_at,Date.now()+(data.serverOffset||0)) : null;
+  const serverNow = Date.now()+(data?.serverOffset||0);
+  const stage = plan ? tvStage(plan,c.starts_at,serverNow) : null;
   const view = tvView(plan,stage,heartScreen,c?.has_pace_targets);
-  if (view==="work") return <BlockGuide plan={plan} stage={stage} now={now} reminder={data.record_reminder}/>;
-  if (view==="scale" && data.s1) {
-    const {pin,rows:members,name,type}=data.s1;
-    const sweat=type?.endsWith("_sweat");
-    const block=stage==="WARM-UP"?"A":stage;
-    return <main style={{background:"#062f28",color:"#fff",padding:"3vh 3vw",height:"100dvh",boxSizing:"border-box"}}>
-      <div style={{fontSize:"2.4vw",fontWeight:700,color:"#c4ff92"}}>{stage} · {name}　{pin&&pin!=="auto"?"MANUAL":"AUTO"}　{sweat?"PERSONAL TARGETS":block==="A"?"MAIN LOAD ON TV1":block==="B"?"ACCESSORY":"GAME"}</div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gridTemplateRows:"repeat(3,1fr)",gap:"1.4vh",height:data.record_reminder?.pending_count>0?"76vh":"82vh",marginTop:"2vh"}}>
-        {!members.length&&<p style={{fontSize:"2vw"}}>Waiting for athletes to join.</p>}
-        {members.slice(0,6).map((r,j)=>{
-          const next=r.skills.filter(s=>block==="ALL" || s.block===block);
-          const start=(Math.floor(now/8000)%Math.max(1,Math.ceil(next.length/3)))*3;
-          return <section key={j} style={{background:"#11473d",padding:"1.5vh 1.5vw",borderRadius:"1vw",overflow:"hidden"}}>
-            <div style={{fontSize:"3.7vh",fontWeight:800,color:"#c4ff92",whiteSpace:"nowrap",textOverflow:"ellipsis",overflow:"hidden"}}>{r.name}</div>
-            {!next.length&&<div>No scaling for this block</div>}{next.slice(start,start+3).map((s,k)=><div key={k} style={{display:"flex",justifyContent:"space-between",gap:"1vw",fontSize:"min(2.9vh,1.62vw)",lineHeight:1.6}}><span>{s.block!==block?s.block+" · ":""}{scaleLabel(s.label)}</span><b style={{textAlign:"right"}}>{scaleValue(s.value)}</b></div>)}
-          </section>
-        })}
-      </div>
-      <div style={{fontSize:"2vh"}}>×2 = PER HAND　 /　 FIRST BAR = WARM-UP ONLY　 /　 FOLLOW COACH ADJUSTMENTS</div>
+  const cards = plan && !heartScreen && plan.type.endsWith("_strength") &&
+    view==="default" && movementCount===1 && loadCards(rows,m);
+  if (cards || view==="work" || (view==="scale" && data.s1)) {
+    const cue=blockCue(plan,stage);
+    return <div>
+      <TvBoard plan={plan} stage={stage} cue={cue} members={cards || data.s1?.rows || []}
+        work={view==="work"} load={cards ? movementLabel(m) : false} page={page} reminder={data.record_reminder}/>
       <Reminder reminder={data.record_reminder}/>
-    </main>
+    </div>;
   }
   return (
     <main

@@ -148,20 +148,31 @@ export default function RunningHome({sample,day,wk,goal,pct,plans,list,navigate}
  const next=plans.filter(x=>x.date>=day&&(!x.season||!list.some(e=>(e.scheduled27||e.day)===x.date&&e.rpe&&(e.source27||e.session27)))).sort((a,b)=>a.date.localeCompare(b.date))
  const logged=list.filter(x=>!x.source27&&!x.session27&&x.day===day).length
  const upcoming=next.filter(x=>x.date===day)[logged]||next.find(x=>x.date>day)
- return <div className="nr nr-home"><div className="runOverview">
-  <RaceCard sample={sample} day={day}/>
-  <section className="homeWeek">
-   <div className="overviewHead"><h3>이번 주 러닝</h3><button onClick={()=>navigate('stats')}>통계 보기 ›</button></div>
-   <div className="nrSummary"><div><h2>{km(wk.meters)}{goal?.meters>0&&<span> / {km(goal.meters)}</span>} km</h2>
-    <p>{wk.runs}{goal?.runs>0?' / '+goal.runs:''}회</p></div>
-    {pct!==null&&<div className="nrRing" style={{'--fill':pct+'%'}}><b>{pct}%</b></div>}</div>
-   {goal?.task&&<p>{goal.task}</p>}
-  </section>
-  <section className="homeNext">
-   <div className="overviewHead"><h3>다음 훈련</h3></div>
-   {upcoming?<><small>{upcoming.date===day?'오늘':when(upcoming.date)} · {upcoming.sessionType}</small>
-    <h2>{upcoming.title}</h2>{upcoming.target&&<p>{upcoming.target}</p>}</>:<p>예정된 러닝이 없습니다.</p>}
-   <button className="nrPrimary" onClick={()=>navigate("training",upcoming?.date)}>{upcoming?"훈련 시작":"훈련 캘린더"}</button>
-  </section>
- </div></div>
+ const current=upcoming?.date===day
+ const split=goal?.runs>0&&goal.runs<=12&&!goal?.meters
+ return <div className="nr nr-home">
+  <h2 className="clubTitle">나의 NTAC</h2>
+  <div className="runOverview">
+   <section className="homeNext clubHero">
+    <h3>{current?'오늘의 훈련':'다음 훈련'}{upcoming&&!current&&<small>{when(upcoming.date)}</small>}</h3>
+    {upcoming?<><h2>{upcoming.sessionType||upcoming.title}</h2>
+      {upcoming.sessionType&&upcoming.title&&upcoming.title.toUpperCase()!==upcoming.sessionType.toUpperCase()&&<p>{upcoming.title}</p>}
+      {upcoming.target&&<p>{upcoming.target}</p>}</>:<p>예정된 러닝이 없습니다.</p>}
+    <button className="nrPrimary" onClick={()=>navigate("training",upcoming?.date)}>{current?"훈련 시작":upcoming?"훈련 보기":"훈련 캘린더"} <span aria-hidden="true">→</span></button>
+   </section>
+   <section className="homeWeek">
+    <div className="overviewHead"><h3>이번 주 러닝</h3><b>{wk.runs}{goal?.runs>0?' / '+goal.runs:''}회</b></div>
+    {pct!=null&&(split?<div className="clubSegments" role="img" aria-label={`주간 목표 달성률 ${pct}%`}>
+     {Array.from({length:goal.runs},(_,i)=><i key={i} className={i<wk.runs?'filled':''}/>)}
+    </div>:<progress aria-label="주간 목표 달성률" value={pct} max="100"/>)}
+    <div className="overviewHead clubTotals">
+     <strong>{km(wk.meters)}{goal?.meters>0&&<small> / {km(goal.meters)}</small>} km</strong>
+     <strong>{Math.floor(wk.seconds/60)}분{wk.seconds%60>0?` ${Math.floor(wk.seconds%60)}초`:''}</strong>
+     <button onClick={()=>navigate('stats')}>통계 보기 ›</button>
+    </div>
+    {goal?.task&&<p>{goal.task}</p>}
+   </section>
+   <RaceCard sample={sample} day={day}/>
+  </div>
+ </div>
 }

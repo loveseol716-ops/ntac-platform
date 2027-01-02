@@ -10,6 +10,9 @@
   },
   "scripts": {
     "build:web": "npm --prefix .. run build -- --mode native",
-    "sync": "npm run build:web && cap sync"
+    "sync": "npm run build:web && cap sync && node icons.mjs"
+  },
+  "devDependencies": {
+    "sharp": "0.34.5"
   }
 }

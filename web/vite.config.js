@@ -25,8 +25,8 @@ export default defineConfig(({ mode }) => ({
         short_name: 'NTAC',
         description: 'NTAC Athlete Training Platform',
 
-        theme_color: '#101214',
-        background_color: '#101214',
+        theme_color: '#061712',
+        background_color: '#061712',
 
         display: 'standalone',
         start_url: '/ntac-platform/',
@@ -34,17 +34,17 @@ export default defineConfig(({ mode }) => ({
 
         icons: [
           {
-            src: '/ntac-platform/lanes-192.png',
+            src: '/ntac-platform/club-192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: '/ntac-platform/lanes-512.png',
+            src: '/ntac-platform/club-512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: '/ntac-platform/lanes-maskable.png',
+            src: '/ntac-platform/club-maskable.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

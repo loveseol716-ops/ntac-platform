@@ -345,7 +345,7 @@ export default function EntryGate() {
         </span>
         {view === "welcome" ? (
           <>
-            <p className="eyebrow">YOUR TRAINING, IN ONE PLACE</p>
+            <p className="eyebrow">EVERY DAY FEELS LIKE SATURDAY.</p>
             <h1>
               꾸준함을
               <br />
