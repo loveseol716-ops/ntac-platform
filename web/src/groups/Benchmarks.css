@@ -17,3 +17,13 @@ dialog.manage.profile-dialog:has(.bm-tabs)>.section-heading h2{color:#f3f7f5!imp
 dialog.manage.profile-dialog .bm{background:#171e20!important;color:#eef5f1!important;display:flow-root}
 dialog.manage.profile-dialog .bm :is(.bm-row,.bm-row>div){color:#eef5f1!important}
 dialog.manage.profile-dialog .bm details{background:#171e20!important}
+
+.profile-dialog .bm .bm-edit{border:1px solid #3e5950;border-radius:12px;margin:8px 0;padding:0 13px;min-width:0}
+.profile-dialog .bm .bm-edit summary{cursor:pointer;color:#b4edce!important;font-size:15px;font-weight:700;min-height:44px;box-sizing:border-box}
+.profile-dialog .bm-edit :is(form,fieldset,label){display:block;min-width:0;width:100%;margin:0;padding:0;border:none;box-sizing:border-box;color:#e7f3ed!important;font-size:14px}
+.profile-dialog .bm-edit :is(select,input){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;background:#101617!important;color:#f5faf8!important;border:1px solid #455e57!important;font-size:16px!important;border-radius:9px;padding:10px;margin:6px 0 14px;min-height:44px;color-scheme:dark}
+.profile-dialog .bm-edit input[type=date]{appearance:none}
+.profile-dialog .bm-edit button{margin:4px 0 12px}
+.profile-dialog .bm-edit button[type=submit],.profile-dialog .bm-edit .primary{background:#10543e!important;color:white!important;margin-top:10px}
+.profile-dialog .bm-edit input::placeholder{color:#a5bcb5;opacity:1}
+.profile-dialog .bm-edit .g-fields{display:block}

@@ -9,19 +9,20 @@ function parseTime(value, machine) {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
-export function SweatPaceSettings() {
-  const [records, setRecords] = useState(null);
+export function SweatPaceSettings({initial,onSaved}={}) {
+  const [records, setRecords] = useState(()=>initial?Object.fromEntries(initial.map(r=>[r.machine,r])):null);
   const [drafts, setDrafts] = useState({});
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if(initial)return;
     let live = true;
     rpc("group_my_sweat_paces").then((data) => {
       if (live) setRecords(Object.fromEntries(data.map((record) => [record.machine, record])));
     }).catch((e) => { if (live) setFeedback(e.message); });
     return () => { live = false; };
-  }, []);
+  }, [initial]);
 
   function change(machine, patch) {
     setDrafts((current) => ({ ...current, [machine]: { ...current[machine], ...patch } }));
@@ -54,6 +55,8 @@ export function SweatPaceSettings() {
       }
       await rpc("group_save_sweat_paces", { records: rows });
       setRecords(Object.fromEntries(rows.map((record) => [record.machine, record])));
+      onSaved?.(rows);
+      window.dispatchEvent(new Event("ntac-benchmarks-saved"));
       setDrafts({});
       setFeedback("페이스 기록을 저장했어요.");
     } catch (e) {
@@ -63,8 +66,9 @@ export function SweatPaceSettings() {
     }
   }
 
-  return <details className="profile-settings">
-    <summary>젠틀 스웻 페이스 기록</summary>
+  return <details className="bm-edit">
+    <summary>TT 입력·수정</summary>
+    <p>에르그는 완주 시간, 트레드밀은 30분 평균 페이스를 분:초로 입력하세요. 그룹수업에 적용되며 러닝 프로그램 설정은 유지돼요.</p>
     {records && <form onSubmit={save}>
       <fieldset disabled={busy}>
         {machines.map(([machine, unit, test, factor]) => {
@@ -111,7 +115,7 @@ export function SweatPaceSettings() {
             </>}
           </section>;
         })}
-        <button className="primary full">페이스 기록 저장</button>
+        <button className="primary full">TT 기록 저장</button>
       </fieldset>
     </form>}
     {feedback && <p role="status">{feedback}</p>}

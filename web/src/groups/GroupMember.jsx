@@ -59,6 +59,11 @@ export default function GroupMember({ profile }) {
     [loading, setLoading] = useState(true),
     [version, setVersion] = useState(0);
   const lock = useRef(false);
+  useEffect(()=>{
+    const reload=()=>setVersion(v=>v+1);
+    window.addEventListener("ntac-benchmarks-saved",reload);
+    return ()=>window.removeEventListener("ntac-benchmarks-saved",reload);
+  },[]);
   const refreshPendingRecords = useCallback(async () => {
     const rows = await rpc("group_my_pending_records");
     setPendingRecords(Array.isArray(rows) ? rows : []);
