@@ -17,7 +17,7 @@ function availableViews(profile, ptMember, groupContext, reviewerEnrollment) {
   const views = [];
   if (["owner", "admin", "coach"].includes(profile?.role))
     views.push("management");
-  if (profile?.ntac_enabled || ["owner","admin"].includes(profile?.role)) views.push("ntac");
+  if (profile?.ntac_enabled === true) views.push("ntac");
   if (reviewerEnrollment?.active) views.push("reviewer");
   if (ptMember?.active) views.push("pt");
   if (groupContext?.member?.active || groupContext?.has_history)
@@ -101,7 +101,7 @@ export default function EntryGate() {
         .eq("active", true)
         .maybeSingle();
       if (re) throw re;
-      if (p.ntac_enabled || ["owner", "admin"].includes(p.role))
+      if (p.ntac_enabled === true)
         await loadWeeklyProgramsFromSupabase();
       if (live) {
         setProfile(p);
@@ -138,10 +138,12 @@ export default function EntryGate() {
     if (!session?.user?.id) return;
     let live = true;
     const check = async () => {
-      const { data, error } = await supabase.from("profiles").select("full_name,deleted_at").eq("id", session.user.id).single();
+      const { data, error } = await supabase.from("profiles").select("full_name,deleted_at,ntac_enabled").eq("id", session.user.id).single();
       if (!live) return;
       if (error?.code === "PT403" || data?.deleted_at) {
         setAccountDeleted(true); setPTMember(null); setGroupContext(null); setMode("");
+      } else if (data && profile?.id === session.user.id && data.ntac_enabled !== profile.ntac_enabled) {
+        setRefresh((v) => v + 1);
       } else if (data && needsMemberName(data.full_name)) {
         setProfile((p) => p ? { ...p, full_name: data.full_name } : p);
       }
@@ -149,7 +151,7 @@ export default function EntryGate() {
     const timer = setInterval(check, 30000);
     window.addEventListener("focus", check);
     return () => { live = false; clearInterval(timer); window.removeEventListener("focus", check); };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, profile?.id, profile?.ntac_enabled]);
   async function logout() {
     const { error: e } = await supabase.auth.signOut({ scope: "local" });
     if (e) setError(e.message);
@@ -306,7 +308,7 @@ export default function EntryGate() {
                 onServicesChanged={() => setRefresh((v) => v + 1)}
               />
             )}
-            {mode === "ntac" && <App key={profile.id} profile={profile} />}
+            {mode === "ntac" && views.includes("ntac") && <App key={profile.id} profile={profile} />}
             {mode === "reviewer" && <ReviewerMember profile={profile} enrollment={reviewerEnrollment} />}
             {mode === "pt" && <PTMember profile={profile} embedded />}
             {mode === "group" && <GroupMember profile={profile} />}
