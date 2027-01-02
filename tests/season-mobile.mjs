@@ -115,7 +115,7 @@ try{
  await p.getByText('수업·TV 초안 저장',{exact:true}).click()
  await p.locator('.we-edit').waitFor()
  const draft=await p.evaluate(()=>window.savedDraft)
- if(!draft[0].reviewed||draft[0].movements[0].exercise_id!=='bench_press'||draft[0].scales[1].v.join(',')!=='9.33/5,18.67/15,28/20'||JSON.stringify(draft).includes('_basis')||draft[1].scales)throw Error('bad weekly payload')
+ if(!draft[0].reviewed||draft[0].movements[0].exercise_id!=='bench_press'||draft[0].scales[1].v.join(',')!=='9.33/5,18.67/15,28/20'||draft[0].scales.some(row=>'_basis' in row||'_manual' in row)||draft[1].scales)throw Error('bad weekly payload')
  await p.getByText('주간 승인 검토',{exact:true}).click()
  if(await p.locator('.we-approval details').count()!==4)throw Error('missing approval preview')
  await p.locator('.we-approval summary').first().click()
