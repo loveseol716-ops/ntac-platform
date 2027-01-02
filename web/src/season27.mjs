@@ -377,12 +377,11 @@ export function withProfileTT(p,seconds){
 }
 export const memberAt=(data,d)=>withProfileTT(data.season27?.filter(p=>p.effective<=d).at(-1),data.tt27)
 export function assigned27(data,other,intensity={}){
- const preview=!data.season27?.length&&data.seasonEligible&&data.today<start27
- if(!preview&&!data.season27?.length)return other
+ if(!data.season27?.length)return []
  const added=(data.weeks27||[]).flatMap(rule=>{
-   const p=preview?{freq:4,preview:3,experienced:true}:memberAt(data,rule.monday)
+   const p=memberAt(data,rule.monday)
    if(!p||!rule.active)return []
    return sessions27(index27(rule.monday),withProfileTT(p,data.tt27),{...rule,intensity,results:data.results27},data.race27,data.entries)
  })
- return [...other.filter(x=>x.date<(preview?start27:data.season27[0].effective)||x.date>end27),...added].sort((a,b)=>a.date.localeCompare(b.date))
+ return [...other.filter(x=>x.date<data.season27[0].effective||x.date>end27),...added].sort((a,b)=>a.date.localeCompare(b.date))
 }
