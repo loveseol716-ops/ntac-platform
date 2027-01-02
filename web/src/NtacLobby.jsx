@@ -79,7 +79,7 @@ export default function NtacLobby({children}){
  },[gate])
  useEffect(()=>{if(opening)form.current?.scrollIntoView({block:'start'})},[opening])
  if(gate?.approved===true&&!gate.pending)return children
- const early=gate?.today<'2027-01-04',ended=gate?.today>'2027-05-16'
+ const early=gate?.today<'2027-01-02',ended=gate?.today>'2027-05-16'
  return <div className="app ntac-run-app">
   <div className="arc27">
    {error&&<div className="panel27" role="alert">{error}<button disabled={busy} onClick={()=>check()}>다시 확인</button></div>}
@@ -89,12 +89,12 @@ export default function NtacLobby({children}){
      <div className="mono27">NTAC / 19 WEEKS</div>
      <h2>인천 HYROX 러닝 챌린지</h2>
      <div className="score27">01.04 — 05.16</div>
-     <p>주 2~4회, 내 페이스로 달려요. 매주 목표를 채우고 연속 달성 기록을 쌓아 보세요.</p>
+     <p>1월 4일 시즌 시작 · 주 2~4회, 내 페이스로 달려요. 매주 목표를 채우고 연속 달성 기록을 쌓아 보세요.</p>
      {gate.pending?<div role="status">
       <h3>신청 완료 · 승인 대기 중</h3><p>관장님이 승인하면 이곳에서 첫 훈련을 확인할 수 있어요.</p>
       <button className="join27" disabled={busy} onClick={()=>check()}>승인 상태 확인</button>
       <button style={{marginTop:8}} disabled={busy} onClick={()=>{if(window.confirm('참여 신청을 취소할까요?'))check({action:'cancel'})}}>신청 취소</button>
-     </div>:ended?<h3>이번 시즌이 종료됐어요.</h3>:!gate.seasonEligible?<p>참여 자격은 데스크에 문의해 주세요.</p>:early?<h3>1월 4일 무료 신청 오픈</h3>:
+     </div>:ended?<h3>이번 시즌이 종료됐어요.</h3>:!gate.seasonEligible?<p>참여 자격은 데스크에 문의해 주세요.</p>:early?<h3>1월 2일 무료 신청 오픈</h3>:
      <button className="join27" disabled={busy} onClick={()=>open(!opening)}>{opening?'신청서 접기':'무료 참여 신청하기'}</button>}
     </div>
     <Podium/>
